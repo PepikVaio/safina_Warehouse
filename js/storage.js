@@ -1,6 +1,24 @@
 // UKLÁDÁNÍ SOUBORŮ
 // =========================================================
 
+let movementSavePending=false;
+let movementSaveRunning=false;
+let commitQueue=Promise.resolve();
+let manualCommitCount=0;
+
+async function gitBlobSha(content) {
+  const data=new TextEncoder().encode(content);
+  const header=new TextEncoder().encode(`blob ${data.length}\0`);
+  const blob=new Uint8Array(header.length+data.length);
+  blob.set(header);
+  blob.set(data,header.length);
+  const digest=await crypto.subtle.digest("SHA-1",blob);
+
+  return [...new Uint8Array(digest)]
+    .map(value=>value.toString(16).padStart(2,"0"))
+    .join("");
+}
+
 async function writeFile(path,content,expectedSha) {
   if(!requireWriter()) {
     throw new Error("Nemáš oprávnění k zápisu.");
@@ -9,6 +27,10 @@ async function writeFile(path,content,expectedSha) {
   const current=await apiGet(path,REPO_NAME,false);
 
   if((current?.sha||null)!==(expectedSha||null)) {
+    if(current?.sha===await gitBlobSha(content)) {
+      return current.sha;
+    }
+
     throw new Error(`Soubor ${path} byl mezitím změněn.\nObnov data a opakuj akci.`);
   }
 
@@ -37,7 +59,19 @@ async function writeFile(path,content,expectedSha) {
   return j.content?.sha||null;
 }
 
-async function commitAll(newParts,newHistory) {
+function enqueueCommit(action) {
+  const result=commitQueue.then(action,action);
+  commitQueue=result.catch(()=>{});
+  return result;
+}
+
+function commitAll(newParts,newHistory,applyState=true) {
+  manualCommitCount++;
+  return enqueueCommit(()=>commitAllNow(newParts,newHistory,applyState))
+    .finally(()=>manualCommitCount--);
+}
+
+async function commitAllNow(newParts,newHistory,applyState=true) {
   if(!requireWriter()) {
     throw new Error("Nemáš oprávnění k zápisu.");
   }
@@ -62,21 +96,73 @@ async function commitAll(newParts,newHistory) {
     fileState.history=historySha;
 
   } catch(e) {
-    await loadAll();
+    if(applyState) {
+      await loadAll();
+      throw new Error(
+        `Sklad byl uložen, ale historii se nepodařilo uložit: ${e.message}`
+      );
+    }
 
     throw new Error(
-      `Sklad byl uložen, ale historii se nepodařilo uložit: ${e.message}`
+      `Sklad byl uložen, ale historie čeká na uložení: ${e.message}`
     );
   }
 
-  parts=newParts;
-  historyItems=newHistory;
+  if(applyState) {
+    parts=newParts;
+    historyItems=newHistory;
+  }
 
-  setState(`GitHub · ${isWriter()?"Správa":"Pouze prohlížení"}`);
+  if(applyState) {
+    setState(`GitHub · ${roleLabel(currentRole)}`);
+    applyPermissions();
+    render();
+    updateUserSettings();
+  }
+}
 
-  applyPermissions();
-  render();
-  updateUserSettings();
+function queueMovementSave() {
+  movementSavePending=true;
+
+  if(movementSaveRunning) {
+    setState("Ukládám · další pohyby čekají…");
+    return;
+  }
+
+  void flushMovementSaves();
+}
+
+async function flushMovementSaves() {
+  if(movementSaveRunning||!movementSavePending) return;
+
+  movementSaveRunning=true;
+
+  try {
+    while(movementSavePending) {
+      movementSavePending=false;
+      setState("Ukládám pohyb na GitHub…");
+      await enqueueCommit(()=>{
+        const partsSnapshot=parts.map(p=>({
+          ...p,
+          locations:(p.locations||[]).map(l=>({...l}))
+        }));
+        const historySnapshot=historyItems.map(h=>({...h}));
+        return commitAllNow(partsSnapshot,historySnapshot,false);
+      });
+    }
+
+  } catch(error) {
+    movementSavePending=true;
+    setState("Uložení selhalo");
+    toast(`Pohyb se nepodařilo plně uložit na GitHub. ${error.message}`);
+
+  } finally {
+    movementSaveRunning=false;
+  }
+
+  if(!movementSavePending) {
+    setState(`GitHub · ${roleLabel(currentRole)}`);
+  }
 }
 
 async function uploadImage(file,id) {
@@ -85,32 +171,34 @@ async function uploadImage(file,id) {
   }
 
   const optimized=await optimizeImage(file);
-  const path=`images/${id}.jpg`;
-  const current=await apiGet(path,REPO_NAME,false);
+  return enqueueCommit(async()=>{
+    const path=`images/${id}.jpg`;
+    const current=await apiGet(path,REPO_NAME,false);
 
-  const body={
-    message:`Nahrání obrázku ${id}`,
-    content:optimized,
-    branch:profile().branch||"main"
-  };
+    const body={
+      message:`Nahrání obrázku ${id}`,
+      content:optimized,
+      branch:profile().branch||"main"
+    };
 
-  if(current?.sha) {
-    body.sha=current.sha;
-  }
+    if(current?.sha) {
+      body.sha=current.sha;
+    }
 
-  const r=await fetch(apiUrl(path),{
-    method:"PUT",
-    headers:apiHeaders(),
-    body:JSON.stringify(body)
+    const r=await fetch(apiUrl(path),{
+      method:"PUT",
+      headers:apiHeaders(),
+      body:JSON.stringify(body)
+    });
+
+    const j=await r.json();
+
+    if(!r.ok) {
+      throw new Error(j.message||"Obrázek se nepodařilo nahrát.");
+    }
+
+    return path;
   });
-
-  const j=await r.json();
-
-  if(!r.ok) {
-    throw new Error(j.message||"Obrázek se nepodařilo nahrát.");
-  }
-
-  return path;
 }
 
 

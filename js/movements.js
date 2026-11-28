@@ -69,6 +69,10 @@ async function saveMovement(e,mode=movementMode) {
   e.preventDefault();
 
   if(!requireWriter()) return;
+  if(manualCommitCount>0) {
+    toast("Počkej, až se dokončí ukládání změny karty.");
+    return;
+  }
 
   const partSelect=movementElement("part",mode);
   const locationSelect=movementElement("location",mode);
@@ -158,35 +162,21 @@ async function saveMovement(e,mode=movementMode) {
     qty
   };
 
-  try {
-    await commitAll(
-      parts.map(x=>({
-        ...x,
-        locations:(x.locations||[]).map(l=>({...l}))
-      })),
-      [...historyItems,h]
-    );
+  historyItems=[...historyItems,h];
+  render();
+  updateUserSettings();
 
-    qtyInput.value=1;
+  qtyInput.value=1;
 
-    const rackInput=movementElement("rack",mode);
-    const boxInput=movementElement("box",mode);
+  const rackInput=movementElement("rack",mode);
+  const boxInput=movementElement("box",mode);
 
-    if(rackInput) rackInput.value="";
-    if(boxInput) boxInput.value="";
+  if(rackInput) rackInput.value="";
+  if(boxInput) boxInput.value="";
 
-    toast(
-      mode==="in"
-        ? "Příjem uložen."
-        : "Výdej uložen."
-    );
-
-    switchView("stock");
-
-  } catch(err) {
-    toast(err.message);
-    setState("Chyba ukládání");
-  }
+  switchView("stock");
+  toast(mode==="in"?"Příjem zaznamenán, ukládám na GitHub…":"Výdej zaznamenán, ukládám na GitHub…");
+  queueMovementSave();
 }
 
 

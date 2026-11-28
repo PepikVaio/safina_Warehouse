@@ -180,7 +180,7 @@ async function savePart(e) {
 
       $("partDialog").close();
 
-      toast("Karta byla uložena do GitHubu.");
+      toast("Karta byla uložena.");
 
     } catch(err) {
       toast(err.message);

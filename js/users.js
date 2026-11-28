@@ -49,14 +49,6 @@ function readInviteFromUrl() {
   history.replaceState(null,"",location.pathname+location.search);
 }
 
-
-
-
-
-
-
-
-
 async function verifyPendingInvite() {
   if(!pendingInvite?.inviteExpiresAt) {
     throw new Error("Pozvánka nemá nastavenou platnost. Požádej správce o novou.");
@@ -159,7 +151,7 @@ async function saveInvite() {
     await verifyPendingInvite();
 
     if(saveStatus) {
-      saveStatus.textContent="Ověřuji přístup ke skladu…";
+      saveStatus.textContent="Ověřuji přístup do skladu…";
     }
 
     const allowed=await loadAll();
@@ -202,12 +194,18 @@ async function saveInvite() {
   }
 }
 
-function logout() {
+async function logout() {
+  if(movementSavePending||movementSaveRunning) {
+    toast("Před odhlášením počkej, až se pohyby uloží na GitHub.");
+    return;
+  }
+
   if(!confirm("Opravdu se chceš odhlásit z tohoto zařízení? Pro další přihlášení bude potřeba znovu vložit GitHub token.")) {
     return;
   }
 
   localStorage.removeItem(PROFILE_KEY);
+  await clearWarehouseCache();
   window.location.reload();
 }
 
@@ -546,7 +544,7 @@ async function saveUsersDraft() {
 
     $("listUsersDialog")?.close();
 
-    toast("Změny uživatelů byly uloženy.");
+    toast("Změny byly uloženy.");
 
   } catch(e) {
     usersData=original;

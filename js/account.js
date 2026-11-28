@@ -72,7 +72,7 @@ function apiUrl(path,repoName=REPO_NAME) {
 
 async function apiGet(path,repoName=REPO_NAME,includeLargeContent=true) {
   const r=await fetch(apiUrl(path,repoName),{
-    headers:apiHeaders(),
+    headers:{...apiHeaders(),Accept:"application/vnd.github.object+json"},
     cache:"no-store"
   });
 
@@ -175,6 +175,20 @@ async function setCachedJson(path,sha,value) {
   } catch {}
 }
 
+async function clearWarehouseCache() {
+  try {
+    const db=await openWarehouseCache();
+    await new Promise(resolve=>{
+      const transaction=db.transaction("files","readwrite");
+      transaction.oncomplete=resolve;
+      transaction.onerror=resolve;
+      transaction.onabort=resolve;
+      transaction.objectStore("files").clear();
+    });
+    db.close();
+  } catch {}
+}
+
 async function fetchRawJson(path) {
   const headers={...apiHeaders(),Accept:"application/vnd.github.raw+json"};
   const response=await fetch(apiUrl(path),{headers,cache:"no-store"});
@@ -206,7 +220,7 @@ async function readJson(path,fallback) {
   const value=JSON.parse(text);
 
   if(f.size>1024*1024) {
-    await setCachedJson(path,f.sha,value);
+    setCachedJson(path,f.sha,value);
   }
 
   return {value,sha:f.sha};
@@ -237,60 +251,61 @@ async function loadRole() {
   currentLastLogin=null;
   currentAccessStatus="";
   updateIdentity();
+  applyPermissions();
   setState("Ověřuji uživatele…");
 
   try {
-  const p=profile();
-  const [usersFile,tokenHash]=await Promise.all([
-    apiGet("users.json"),
-    sha256Token(p.token)
-  ]);
+    const p=profile();
+    const [usersFile,tokenHash]=await Promise.all([
+      apiGet("users.json"),
+      sha256Token(p.token)
+    ]);
 
-  if(!usersFile?.content) {
-    throw new Error("Nelze načíst users.json. Zkontroluj přístupový token, oprávnění k repozitáři a soubor v kořeni výchozí větve.");
-  }
+    if(!usersFile?.content) {
+      throw new Error("Nelze načíst users.json. Zkontroluj přístupový token, oprávnění k repozitáři a soubor v kořeni výchozí větve.");
+    }
 
-  const data=JSON.parse(decodeContent(usersFile.content));
+    const data=JSON.parse(decodeContent(usersFile.content));
 
-  const match=(Array.isArray(data.users)?data.users:[]).find(
-    u=>typeof u.tokenHash==="string"&&u.tokenHash.toLowerCase()===tokenHash
-  );
+    const match=(Array.isArray(data.users)?data.users:[]).find(
+      u=>typeof u.tokenHash==="string"&&u.tokenHash.toLowerCase()===tokenHash
+    );
 
-  usersData=data;
-  usersFileSha=usersFile.sha;
+    usersData=data;
+    usersFileSha=usersFile.sha;
 
-  if(!match) {
-    currentAccessStatus="removed";
-    return false;
-  }
+    if(!match) {
+      currentAccessStatus="removed";
+      return false;
+    }
 
-  if(!match.firstName||!match.lastName) {
-    throw new Error("Uživatel v users.json nemá vyplněné jméno a příjmení.");
-  }
+    if(!match.firstName||!match.lastName) {
+      throw new Error("Uživatel v users.json nemá vyplněné jméno a příjmení.");
+    }
 
-  if(!["read","write","admin"].includes(match.role)) {
-    throw new Error("Uživatel v users.json má neplatnou roli.");
-  }
+    if(!["read","write","admin"].includes(match.role)) {
+      throw new Error("Uživatel v users.json má neplatnou roli.");
+    }
 
-  currentUser={
-    firstName:match.firstName,
-    lastName:match.lastName
-  };
+    currentUser={
+      firstName:match.firstName,
+      lastName:match.lastName
+    };
 
-  currentRole=match.role;
+    currentRole=match.role;
 
-  const loginKey=`sklad-last-login-${tokenHash}`;
+    const loginKey=`sklad-last-login-${tokenHash}`;
 
-  if(!isUserActive(match)) {
-    currentAccessStatus="deactive";
-    currentLastLogin=localStorage.getItem(loginKey);
-    return false;
-  }
+    if(!isUserActive(match)) {
+      currentAccessStatus="deactive";
+      currentLastLogin=localStorage.getItem(loginKey);
+      return false;
+    }
 
-  currentLastLogin=new Date().toISOString();
-  localStorage.setItem(loginKey,currentLastLogin);
+    currentLastLogin=new Date().toISOString();
+    localStorage.setItem(loginKey,currentLastLogin);
 
-  return true;
+    return true;
   } catch(error) {
     currentAccessStatus="error";
     throw error;
@@ -325,7 +340,7 @@ async function loadAll() {
     historyItems=[];
     stockLoadMessage=currentAccessStatus==="deactive"
       ? "Přístup uživatele je deaktivovaný."
-      : "Přístup ke skladu není aktivní.";
+      : "Přístup do skladu není aktivní.";
     fileState={data:null,history:null};
 
     setState(
@@ -373,7 +388,7 @@ async function loadAll() {
   };
 
   stockLoadMessage="";
-  setState(`GitHub · ${isWriter()?"Správa":"Pouze prohlížení"}`);
+  setState(`GitHub · ${roleLabel(currentRole)}`);
 
   applyPermissions();
   render();

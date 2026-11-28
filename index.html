@@ -122,11 +122,6 @@
         qrScript.src =
           "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
 
-        qrScript.onerror = () => {
-          const state = document.getElementById("saveState");
-          if (state) state.textContent = "QR skener není dostupný";
-        };
-
         document.body.appendChild(qrScript);
         loadApp();
       } catch (error) {

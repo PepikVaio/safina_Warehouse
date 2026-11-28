@@ -108,6 +108,17 @@ function bind() {
 
   on("logoutBtn","click",logout);
   on("settingsForm","submit",saveSettings);
+  window.addEventListener("online",()=>{
+    if(movementSavePending&&!movementSaveRunning) {
+      void flushMovementSaves();
+    }
+  });
+  window.addEventListener("beforeunload",e=>{
+    if(movementSavePending||movementSaveRunning) {
+      e.preventDefault();
+      e.returnValue="";
+    }
+  });
 
   on("closeSettings","click",()=>$("settingsDialog")?.close());
   on("closeSettings2","click",()=>$("settingsDialog")?.close());
@@ -245,9 +256,9 @@ function updateIdentity() {
       ? "Přístup odebrán"
       : currentAccessStatus==="error"
         ? "Ověření selhalo"
-      : checking
-        ? "Ověřuji účet…"
-        : "Přihlásit";
+        : checking
+          ? "Ověřuji účet…"
+          : "Přihlásit";
 
   const settingsButton=$("settingsBtn");
   if(settingsButton) settingsButton.disabled=checking;
@@ -367,7 +378,7 @@ function toast(s) {
 function requireWriter() {
   if(!currentUser) {
     openSettings();
-    toast("Nejdříve se přihlas ke skladu.");
+    toast("Nejdříve se přihlas do skladu.");
     return false;
   }
 
