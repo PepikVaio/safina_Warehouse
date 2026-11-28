@@ -137,6 +137,7 @@ async function savePart(e) {
   const id=$("partId").value||$("partInternalId").value;
   const old=parts.find(p=>p.id===id);
 
+  const isNew=!old;
   const p={
     ...(old||{}),
     id,
@@ -158,35 +159,56 @@ async function savePart(e) {
     locations:old?.locations||[]
   };
 
-  const button=$("partForm").querySelector('button[type="submit"]');
+  const imageFile=currentImageData;
+  currentImageData=null;
 
-  await withButtonLoading(button,"Ukládám…",async()=>{
-    try {
-      if(currentImageData) {
-        setState("Nahrávám obrázek…");
-        p.image=await uploadImage(currentImageData,id);
-      }
+  const next=parts.slice();
+  const i=next.findIndex(x=>x.id===id);
 
-      const next=parts.slice();
-      const i=next.findIndex(x=>x.id===id);
+  if(i>=0) {
+    next[i]=p;
+  } else {
+    next.push(p);
+  }
 
-      if(i>=0) {
-        next[i]=p;
-      } else {
-        next.push(p);
-      }
+  // Pokud karta vzniká rovnou s naskladněnými kusy, zaeviduj každý
+  // nenulový skladový řádek jako příjem. Prázdná karta historii nemění.
+  if(isNew) {
+    const user=currentUser
+      ? `${currentUser.firstName} ${currentUser.lastName}`
+      : "Neznámý uživatel";
+    const receipts=(p.locations||[])
+      .filter(loc=>Number(loc.qty)>0)
+      .map(loc=>({
+        at:new Date().toISOString(),
+        user,
+        type:"in",
+        partId:p.id,
+        partName:p.name,
+        location:`${loc.rack||""} / ${loc.box||""}`.trim(),
+        qty:Number(loc.qty)
+      }));
+    if(receipts.length) historyItems=[...historyItems,...receipts];
+  }
 
-      await commitAll(next,historyItems);
+  parts=next;
+  render();
+  updateUserSettings();
+  $("partDialog").close();
+  toast(isNew?"Karta přidána, ukládám na GitHub…":"Karta upravena, ukládám na GitHub…");
+  queueMovementSave();
 
-      $("partDialog").close();
-
-      toast("Karta byla uložena.");
-
-    } catch(err) {
-      toast(err.message);
-      setState("Chyba ukládání");
-    }
-  });
+  // Nahrání obrázku běží na pozadí; uložení karty na něj nečeká.
+  if(imageFile) {
+    void uploadImage(imageFile,id)
+      .then(path=>{
+        const savedPart=parts.find(item=>item.id===id);
+        if(!savedPart) return;
+        savedPart.image=path;
+        queueMovementSave();
+      })
+      .catch(error=>toast(`Karta je uložená, ale obrázek se nepodařilo nahrát. ${error.message}`));
+  }
 }
 
 

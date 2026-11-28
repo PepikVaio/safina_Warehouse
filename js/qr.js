@@ -36,52 +36,9 @@ function loadQrScannerLibrary() {
 }
 
 function createQrScannerDialog() {
-  let dialog=$("qrScannerDialog");
-
-  if(dialog) return dialog;
-
-  dialog=document.createElement("dialog");
-  dialog.id="qrScannerDialog";
-  dialog.className="dialog qr-scanner-dialog";
-
-  dialog.innerHTML=`
-    <div class="qr-scanner-header">
-      <h2>Skenovat štítek</h2>
-
-      <button
-        type="button"
-        id="closeQrScanner"
-        class="btn btn-light"
-        aria-label="Zavřít"
-      >×</button>
-    </div>
-
-    <div class="qr-scanner-stage">
-      <video
-        id="qrScannerVideo"
-        autoplay
-        muted
-        playsinline
-        class="qr-scanner-video"
-      ></video>
-
-      <div class="qr-scanner-frame"></div>
-    </div>
-
-    <p id="qrScannerStatus" class="qr-scanner-status">
-      Připravuji kameru…
-    </p>
-
-    <button
-      type="button"
-      id="qrScannerCancel"
-      class="btn btn-light qr-scanner-cancel"
-    >Zavřít skener</button>
-
-    <canvas id="qrScannerCanvas" hidden></canvas>
-  `;
-
-  document.body.appendChild(dialog);
+  const dialog=$("qrScannerDialog");
+  if(!dialog) throw new Error("Dialog skeneru se nenačetl.");
+  if(dialog.dataset.eventsBound) return dialog;
 
   $("closeQrScanner").addEventListener("click",()=>{
     dialog.close();
@@ -92,11 +49,12 @@ function createQrScannerDialog() {
   });
 
   dialog.addEventListener("close",stopQrScanner);
+  dialog.dataset.eventsBound="true";
 
   return dialog;
 }
 
-async function openQrScanner() {
+async function openQrScanner(readyMessage="Namiř kameru na QR kód štítku.") {
   if(!hasActiveAccess()) {
     openSettings();
     return;
@@ -107,7 +65,13 @@ async function openQrScanner() {
     return;
   }
 
-  const dialog=createQrScannerDialog();
+  let dialog;
+  try {
+    dialog=createQrScannerDialog();
+  } catch(error) {
+    toast(error.message);
+    return;
+  }
 
   if(dialog.open) return;
 
@@ -141,7 +105,7 @@ async function openQrScanner() {
 
     await video.play();
 
-    status.textContent="Namiř kameru na QR kód štítku.";
+    status.textContent=readyMessage;
 
     scanQrFrame();
 
@@ -211,7 +175,7 @@ function scanQrFrame() {
       if(part) {
         selectedPartId=part.id;
         render();
-        showDetail(part.id);
+        showDetail(part.id,true);
       } else {
         toast(`QR kód obsahuje ID ${id}, ale karta nebyla nalezena.`);
       }

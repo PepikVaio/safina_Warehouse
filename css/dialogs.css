@@ -107,14 +107,22 @@
 
 .detail-stock-actions {
     grid-area: stock;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
     gap: var(--dialog-action-gap);
     width: 100%;
 }
 
-.detail-stock-actions .btn {
-    width: 100%;
+.detail-stock-movements {
+    display: flex;
+    align-items: center;
+    gap: var(--dialog-action-gap);
+}
+
+.detail-stock-actions .detail-wishlist {
+    margin-left: auto;
 }
 
 .detail-qr-action {

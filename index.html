@@ -19,7 +19,7 @@
   <!-- Main stock screen -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark">S</div>
+      <div class="brand-mark" id="brandMark" role="button" tabindex="0" aria-label="Obnovit stránku">S</div>
       <div>
         <strong>Sklad - T6</strong>
         <small>Safina, a.s.</small>
@@ -27,7 +27,7 @@
     </div>
 
     <div class="top-actions">
-      <span class="save-state" id="saveState">Nepřipojeno</span>
+      <span class="save-state" id="saveState" aria-hidden="true">Nepřipojeno</span>
       <button class="btn btn-primary" id="newPartBtn">＋ Nová karta</button>
       <button class="btn btn-light" id="settingsBtn">
         <span id="userIdentity">Ověřuji účet…</span>
@@ -66,6 +66,7 @@
       <button class="nav-btn" data-view="in">Příjem</button>
       <button class="nav-btn" data-view="out">Výdej</button>
       <button class="nav-btn" data-view="history">◷ Historie</button>
+      <button class="nav-btn" data-view="wishlist">♡ Wishlist</button>
     </nav>
 
     <div id="appView"></div>
@@ -82,6 +83,7 @@
 
     const viewFiles = [
       "pages/cards/stock.html",
+      "pages/cards/wishlist.html",
       "pages/cards/receipt.html",
       "pages/cards/issue.html",
       "pages/cards/history.html"
@@ -95,6 +97,7 @@
       "pages/dialogs/new-card.html",
       "pages/dialogs/part-detail.html",
       "pages/dialogs/print-label.html",
+      "pages/dialogs/qr-scanner.html",
       "pages/dialogs/user.html"
     ];
 

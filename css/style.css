@@ -59,7 +59,10 @@ body {
 
 .save-state {
     font-size: 12px;
-    color: #c5cfdf
+    color: #c5cfdf;
+    visibility: hidden;
+    width: 120px;
+    flex: 0 0 120px
 }
 
 .container {

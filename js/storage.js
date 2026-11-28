@@ -3,6 +3,8 @@
 
 let movementSavePending=false;
 let movementSaveRunning=false;
+let wishlistSavePending=false;
+let wishlistSaveRunning=false;
 let commitQueue=Promise.resolve();
 let manualCommitCount=0;
 
@@ -163,6 +165,84 @@ async function flushMovementSaves() {
   if(!movementSavePending) {
     setState(`GitHub · ${roleLabel(currentRole)}`);
   }
+}
+
+function queueWishlistSave() {
+  wishlistSavePending=true;
+  if(wishlistSaveRunning) return;
+  void flushWishlistSaves();
+}
+
+async function flushWishlistSaves() {
+  if(wishlistSaveRunning||!wishlistSavePending) return;
+
+  wishlistSaveRunning=true;
+  try {
+    while(wishlistSavePending) {
+      wishlistSavePending=false;
+      await enqueueCommit(saveWishlistNow);
+    }
+  } catch(error) {
+    wishlistSavePending=false;
+    toast(`Požadavek je v tomto zařízení, ale nepodařilo se ho uložit do sdíleného wishlistu. ${error.message}`);
+  } finally {
+    wishlistSaveRunning=false;
+  }
+
+  if(wishlistSavePending) void flushWishlistSaves();
+}
+
+async function saveWishlistNow() {
+  if(!hasActiveAccess()) {
+    throw new Error("Uživatel už nemá aktivní přístup.");
+  }
+
+  for(let attempt=0;attempt<3;attempt++) {
+    const current=await readJson("wishlist.json",{items:[]});
+    const sharedItems=Array.isArray(current.value.items)
+      ? current.value.items
+      : [];
+
+    const merged=[...sharedItems];
+    const knownIds=new Set(sharedItems.map(item=>item.id));
+
+    wishlistItems.forEach(item=>{
+      if(!knownIds.has(item.id)) {
+        merged.push(item);
+        knownIds.add(item.id);
+      }
+    });
+
+    const body={
+      message:"Přidání požadavku do wishlistu",
+      content:encodeContent(JSON.stringify({items:merged},null,2)),
+      branch:profile().branch||"main"
+    };
+
+    if(current.sha) body.sha=current.sha;
+
+    const response=await fetch(apiUrl("wishlist.json",REPO_NAME),{
+      method:"PUT",
+      headers:apiHeaders(),
+      body:JSON.stringify(body)
+    });
+    const result=await response.json();
+
+    if(response.status===409) continue;
+    if(!response.ok) {
+      const reason=response.status===403
+        ? "GitHub token tohoto účtu musí mít oprávnění zapisovat soubory v datovém repozitáři."
+        : result.message||`GitHub API: ${response.status}`;
+      throw new Error(reason);
+    }
+
+    fileState.wishlist=result.content?.sha||null;
+    wishlistItems=merged;
+    renderWishlist();
+    return;
+  }
+
+  throw new Error("Seznam mezitím upravil jiný uživatel. Zkus požadavek znovu.");
 }
 
 async function uploadImage(file,id) {

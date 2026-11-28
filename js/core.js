@@ -4,8 +4,8 @@ const REPO_OWNER = "PepikVaio";
 const REPO_NAME = "safina_Warehouse_Data";
 const $ = id => document.getElementById(id);
 
-let parts = [], historyItems = [], selectedPartId = null, movementMode = "in", currentDetailId = null;
-let fileState = { data: null, history: null };
+let parts = [], historyItems = [], wishlistItems = [], selectedPartId = null, movementMode = "in", currentDetailId = null;
+let fileState = { data: null, history: null, wishlist: null };
 let currentRole = "read";
 let currentUser = null;
 let usersData = { users: [] }, usersFileSha = null, pendingInvite = null;
@@ -16,6 +16,7 @@ let currentLastLogin = null;
 let currentAccessStatus = "";
 let accountResolved = false;
 let stockLoadMessage = "";
+let stockSearchTimer = null;
 
 let qrScannerStream = null;
 let qrScannerFrame = null;
@@ -94,6 +95,17 @@ async function withButtonLoading(button, loadingText, action) {
 // =========================================================
 
 function bind() {
+  const brandMark=$("brandMark");
+  if(brandMark) {
+    brandMark.addEventListener("click",()=>window.location.reload());
+    brandMark.addEventListener("keydown",e=>{
+      if(e.key==="Enter"||e.key===" ") {
+        e.preventDefault();
+        window.location.reload();
+      }
+    });
+  }
+
   const on=(id,event,fn)=>{
     const el=$(id);
     if(el) el.addEventListener(event,fn);
@@ -154,7 +166,10 @@ function bind() {
   on("partImage","change",previewImage);
 
   // Vyhledávání, filtry a QR skener
-  on("searchInput","input",render);
+  on("searchInput","input",()=>{
+    clearTimeout(stockSearchTimer);
+    stockSearchTimer=setTimeout(render,300);
+  });
   on("stockFilter","change",render);
   on("takePhotoBtn","click",openQrScanner);
   on("partsTable","click",e=>{
@@ -221,6 +236,7 @@ function bind() {
 
   on("detailStockIn","click",()=>openMovementFromDetail("in"));
   on("detailStockOut","click",()=>openMovementFromDetail("out"));
+  on("detailWishlist","click",addToWishlist);
 
   // Tisk QR štítku
 on("detailPrint","click",()=>showPrint(currentDetailId));

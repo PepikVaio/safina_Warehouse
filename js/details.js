@@ -1,7 +1,9 @@
 // DETAIL NÁHRADNÍHO DÍLU
 // =========================================================
 
-function showDetail(id) {
+let detailReturnToScanner=false;
+
+function showDetail(id,returnToScanner=false) {
   if(!hasActiveAccess()) return;
 
   const p=parts.find(x=>x.id===id);
@@ -9,6 +11,7 @@ function showDetail(id) {
   if(!p) return;
 
   currentDetailId=id;
+  detailReturnToScanner=returnToScanner;
 
   $("detailTitle").textContent=p.name;
 
@@ -83,6 +86,47 @@ function showDetail(id) {
       const el=$("detailImage");
       if(el) el.src=src;
     }).catch(()=>{});
+  }
+}
+
+
+function addToWishlist() {
+  if(!hasActiveAccess()) {
+    openSettings();
+    return;
+  }
+
+  const p=parts.find(item=>item.id===currentDetailId);
+  if(!p) {
+    toast("Položka nebyla nalezena.");
+    return;
+  }
+
+  const location=(p.locations||[])
+    .map(item=>`${item.rack||""} / ${item.box||""}`.trim())
+    .filter(Boolean)
+    .join(", ")||"—";
+
+  wishlistItems=[...wishlistItems,{
+    id:crypto.randomUUID?.()||`W-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    at:new Date().toISOString(),
+    user:`${currentUser.firstName} ${currentUser.lastName}`,
+    partId:p.id,
+    partName:p.name,
+    location
+  }];
+
+  renderWishlist();
+  queueWishlistSave();
+  $("detailDialog").close();
+
+  const returnToScanner=detailReturnToScanner;
+  detailReturnToScanner=false;
+
+  if(returnToScanner) {
+    void openQrScanner("Požadavek přidán. Namiř kameru na další QR kód.");
+  } else {
+    toast("Požadavek přidán do Wishlistu.");
   }
 }
 

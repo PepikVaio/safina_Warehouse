@@ -23,7 +23,8 @@ function switchView(view) {
     stock: "stockView",
     in: "receiptView",
     out: "issueView",
-    history: "historyView"
+    history: "historyView",
+    wishlist: "wishlistView"
   }[view];
 
   $(activeScreen)?.classList.remove("hidden");
@@ -48,6 +49,11 @@ function switchView(view) {
       eyebrow:"SKLADOVÁ EVIDENCE",
       title:"Historie pohybů",
       description:"Přehled zaznamenaných příjmů a výdejů ve skladu."
+    },
+    wishlist:{
+      eyebrow:"POŽADAVKY NA DOPLNĚNÍ",
+      title:"Wishlist",
+      description:"Seznam dílů požadovaných k doplnění skladu."
     }
   }[view];
 
@@ -86,6 +92,10 @@ function switchView(view) {
   if(view==="history") {
     renderHistory();
   }
+
+  if(view==="wishlist") {
+    renderWishlist();
+  }
 }
 
 
@@ -121,7 +131,7 @@ function render() {
   });
 
   $("partsTable").innerHTML=stockLoadMessage
-    ? `<tr><td colspan="8" class="table-message">${esc(stockLoadMessage)}</td></tr>`
+    ? ""
     : filtered.map(p=>{
     const qty=total(p);
     const min=Number(p.minimumQty)||0;
@@ -192,6 +202,28 @@ function renderHistory() {
       <td class="qty">${h.type==="in"?"+":"−"}${h.qty} ks</td>
     </tr>
   `).join("")||'<tr><td colspan="6">Historie je prázdná.</td></tr>';
+}
+
+
+// =========================================================
+// WISHLIST
+// =========================================================
+
+function renderWishlist() {
+  const table=$("wishlistTable");
+  if(!table) return;
+
+  const rows=wishlistItems
+    .slice()
+    .reverse();
+
+  table.innerHTML=rows.map(item=>`
+    <tr>
+      <td>${dateTimeText(item.at)}</td>
+      <td>${esc(item.partName||"—")}</td>
+      <td>${esc(item.location||"—")}</td>
+    </tr>
+  `).join("")||'<tr><td colspan="3">Wishlist je prázdný.</td></tr>';
 }
 
 

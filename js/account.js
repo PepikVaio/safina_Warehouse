@@ -338,10 +338,11 @@ async function loadAll() {
   if(!allowed) {
     parts=[];
     historyItems=[];
+    wishlistItems=[];
     stockLoadMessage=currentAccessStatus==="deactive"
       ? "Přístup uživatele je deaktivovaný."
       : "Přístup do skladu není aktivní.";
-    fileState={data:null,history:null};
+    fileState={data:null,history:null,wishlist:null};
 
     setState(
       currentAccessStatus==="deactive"
@@ -360,11 +361,12 @@ async function loadAll() {
   stockLoadMessage="Načítám položky skladu…";
   render();
 
-  let d,h;
+  let d,h,w;
   try {
-    [d,h]=await Promise.all([
+    [d,h,w]=await Promise.all([
       readJson("data.json",{parts:[]}),
-      readJson("history.json",{items:[]})
+      readJson("history.json",{items:[]}),
+      readJson("wishlist.json",{items:[]})
     ]);
   } catch(error) {
     stockLoadMessage="Sklad se nepodařilo načíst.";
@@ -381,10 +383,12 @@ async function loadAll() {
   }));
 
   historyItems=h.value.items||[];
+  wishlistItems=w.value.items||[];
 
   fileState={
     data:d.sha,
-    history:h.sha
+    history:h.sha,
+    wishlist:w.sha
   };
 
   stockLoadMessage="";
@@ -392,6 +396,7 @@ async function loadAll() {
 
   applyPermissions();
   render();
+  renderWishlist();
   updateUserSettings();
 
   return true;
