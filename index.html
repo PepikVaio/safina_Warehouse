@@ -30,7 +30,7 @@
       <span class="save-state" id="saveState">Nepřipojeno</span>
       <button class="btn btn-primary" id="newPartBtn">＋ Nová karta</button>
       <button class="btn btn-light" id="settingsBtn">
-        <span id="userIdentity"></span>
+        <span id="userIdentity">Ověřuji účet…</span>
       </button>
     </div>
   </header>
@@ -122,12 +122,13 @@
         qrScript.src =
           "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
 
-        qrScript.onload = loadApp;
         qrScript.onerror = () => {
-          showLoadError("Nepodařilo se načíst knihovnu QR kódů.");
+          const state = document.getElementById("saveState");
+          if (state) state.textContent = "QR skener není dostupný";
         };
 
         document.body.appendChild(qrScript);
+        loadApp();
       } catch (error) {
         showLoadError(error.message);
       }
@@ -147,24 +148,15 @@
         "js/app.js"
       ];
 
-      let index = 0;
-
-      function loadNext() {
-        if (index >= scripts.length) return;
-
-        const file = scripts[index++];
+      scripts.forEach((file, index) => {
         const script = document.createElement("script");
-
+        script.async = false;
         script.src = `${file}?v=${cacheVersion}`;
-        script.onload = loadNext;
         script.onerror = () => {
           showLoadError(`Nepodařilo se načíst ${file}.`);
         };
-
         document.body.appendChild(script);
-      }
-
-      loadNext();
+      });
     }
 
     function showLoadError(message) {

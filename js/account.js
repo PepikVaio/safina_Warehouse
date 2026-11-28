@@ -71,7 +71,10 @@ function apiUrl(path,repoName=REPO_NAME) {
 }
 
 async function apiGet(path,repoName=REPO_NAME,includeLargeContent=true) {
-  const r=await fetch(apiUrl(path,repoName),{headers:apiHeaders()});
+  const r=await fetch(apiUrl(path,repoName),{
+    headers:apiHeaders(),
+    cache:"no-store"
+  });
 
   if(r.status===404) return null;
 
@@ -87,7 +90,7 @@ async function apiGet(path,repoName=REPO_NAME,includeLargeContent=true) {
     (!j.content||j.encoding==="none")
   ) {
     const headers={...apiHeaders(),Accept:"application/vnd.github.raw+json"};
-    const raw=await fetch(apiUrl(path,repoName),{headers});
+    const raw=await fetch(apiUrl(path,repoName),{headers,cache:"no-store"});
 
     if(!raw.ok) {
       let message="";
@@ -120,15 +123,93 @@ function encodeContent(s) {
   return btoa(binary);
 }
 
+function openWarehouseCache() {
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB) {
+      reject(new Error("IndexedDB is unavailable"));
+      return;
+    }
+
+    const request=indexedDB.open("safina-warehouse-cache",1);
+    request.onupgradeneeded=()=>{
+      if(!request.result.objectStoreNames.contains("files")) {
+        request.result.createObjectStore("files",{keyPath:"path"});
+      }
+    };
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+
+async function getCachedJson(path,sha) {
+  try {
+    const db=await openWarehouseCache();
+    return await new Promise(resolve=>{
+      const request=db.transaction("files","readonly").objectStore("files").get(path);
+      request.onsuccess=()=>{
+        const record=request.result;
+        db.close();
+        resolve(record?.sha===sha?record.value:null);
+      };
+      request.onerror=()=>{
+        db.close();
+        resolve(null);
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function setCachedJson(path,sha,value) {
+  try {
+    const db=await openWarehouseCache();
+    await new Promise(resolve=>{
+      const transaction=db.transaction("files","readwrite");
+      transaction.oncomplete=resolve;
+      transaction.onerror=resolve;
+      transaction.onabort=resolve;
+      transaction.objectStore("files").put({path,sha,value});
+    });
+    db.close();
+  } catch {}
+}
+
+async function fetchRawJson(path) {
+  const headers={...apiHeaders(),Accept:"application/vnd.github.raw+json"};
+  const response=await fetch(apiUrl(path),{headers,cache:"no-store"});
+
+  if(!response.ok) {
+    let message="";
+    try {
+      message=(await response.json()).message||"";
+    } catch {}
+    throw new Error(message||`Stažení ${path} z GitHubu selhalo (${response.status}).`);
+  }
+
+  return response.text();
+}
+
 async function readJson(path,fallback) {
-  const f=await apiGet(path);
+  const f=await apiGet(path,REPO_NAME,false);
 
   if(!f) return {value:fallback,sha:null};
 
-  return {
-    value:JSON.parse(decodeContent(f.content)),
-    sha:f.sha
-  };
+  if(f.size>1024*1024) {
+    const cached=await getCachedJson(path,f.sha);
+    if(cached!==null) return {value:cached,sha:f.sha};
+  }
+
+  const text=f.content&&f.encoding!=="none"
+    ? decodeContent(f.content)
+    : await fetchRawJson(path);
+  const value=JSON.parse(text);
+
+  if(f.size>1024*1024) {
+    await setCachedJson(path,f.sha,value);
+  }
+
+  return {value,sha:f.sha};
 }
 
 async function sha256Token(token) {
@@ -150,35 +231,23 @@ async function sha256Token(token) {
 // =========================================================
 
 async function loadRole() {
+  accountResolved=false;
   currentRole="read";
   currentUser=null;
   currentLastLogin=null;
   currentAccessStatus="";
+  updateIdentity();
+  setState("Ověřuji uživatele…");
 
+  try {
   const p=profile();
-
-  const repoResponse=await fetch(
-    `https://api.github.com/repos/${encodeURIComponent(REPO_OWNER)}/${encodeURIComponent(REPO_NAME)}`,
-    {headers:apiHeaders()}
-  );
-
-  if(repoResponse.status===404) {
-    throw new Error("GitHub token nemá přístup k soukromému repozitáři safina_Warehouse_Data. Zkontroluj, že token má v Repository access vybraný tento repozitář a oprávnění Contents: Read-only nebo Read and write.");
-  }
-
-  const repoInfo=await repoResponse.json();
-
-  if(!repoResponse.ok) {
-    throw new Error(repoInfo.message||`Nelze ověřit přístup k repozitáři (${repoResponse.status}). Zkontroluj oprávnění tokenu.`);
-  }
-
   const [usersFile,tokenHash]=await Promise.all([
     apiGet("users.json"),
     sha256Token(p.token)
   ]);
 
   if(!usersFile?.content) {
-    throw new Error(`Repozitář je dostupný, ale GitHub nenašel users.json v kořeni výchozí větve (${repoInfo.default_branch||"neznámá větev"}). Zkontroluj název souboru, jeho umístění a výchozí větev.`);
+    throw new Error("Nelze načíst users.json. Zkontroluj přístupový token, oprávnění k repozitáři a soubor v kořeni výchozí větve.");
   }
 
   const data=JSON.parse(decodeContent(usersFile.content));
@@ -192,7 +261,6 @@ async function loadRole() {
 
   if(!match) {
     currentAccessStatus="removed";
-    updateIdentity();
     return false;
   }
 
@@ -216,15 +284,21 @@ async function loadRole() {
   if(!isUserActive(match)) {
     currentAccessStatus="deactive";
     currentLastLogin=localStorage.getItem(loginKey);
-    updateIdentity();
     return false;
   }
 
   currentLastLogin=new Date().toISOString();
   localStorage.setItem(loginKey,currentLastLogin);
 
-  updateIdentity();
   return true;
+  } catch(error) {
+    currentAccessStatus="error";
+    throw error;
+  } finally {
+    accountResolved=true;
+    updateIdentity();
+    applyPermissions();
+  }
 }
 
 
@@ -233,13 +307,25 @@ async function loadRole() {
 // =========================================================
 
 async function loadAll() {
+  stockLoadMessage="Ověřuji přístup k účtu…";
   setState("Ověřuji přístup…");
+  render();
 
-  const allowed=await loadRole();
+  let allowed;
+  try {
+    allowed=await loadRole();
+  } catch(error) {
+    stockLoadMessage="Účet se nepodařilo ověřit.";
+    render();
+    throw error;
+  }
 
   if(!allowed) {
     parts=[];
     historyItems=[];
+    stockLoadMessage=currentAccessStatus==="deactive"
+      ? "Přístup uživatele je deaktivovaný."
+      : "Přístup ke skladu není aktivní.";
     fileState={data:null,history:null};
 
     setState(
@@ -255,12 +341,21 @@ async function loadAll() {
     return false;
   }
 
-  setState("Načítám GitHub…");
+  setState(`Ověřeno · ${roleLabel(currentRole)} · načítám sklad…`);
+  stockLoadMessage="Načítám položky skladu…";
+  render();
 
-  const [d,h]=await Promise.all([
-    readJson("data.json",{parts:[]}),
-    readJson("history.json",{items:[]})
-  ]);
+  let d,h;
+  try {
+    [d,h]=await Promise.all([
+      readJson("data.json",{parts:[]}),
+      readJson("history.json",{items:[]})
+    ]);
+  } catch(error) {
+    stockLoadMessage="Sklad se nepodařilo načíst.";
+    render();
+    throw error;
+  }
 
   parts=(d.value.parts||[]).map(p=>({
     ...p,
@@ -277,6 +372,7 @@ async function loadAll() {
     history:h.sha
   };
 
+  stockLoadMessage="";
   setState(`GitHub · ${isWriter()?"Správa":"Pouze prohlížení"}`);
 
   applyPermissions();

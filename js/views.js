@@ -120,7 +120,9 @@ function render() {
     );
   });
 
-  $("partsTable").innerHTML=filtered.map(p=>{
+  $("partsTable").innerHTML=stockLoadMessage
+    ? `<tr><td colspan="8" class="table-message">${esc(stockLoadMessage)}</td></tr>`
+    : filtered.map(p=>{
     const qty=total(p);
     const min=Number(p.minimumQty)||0;
     const s=p.suppliers?.[0]||{};
@@ -148,31 +150,14 @@ function render() {
     `;
   }).join("")||'<tr><td colspan="8">Žádné položky neodpovídají filtru.</td></tr>';
 
-  $("partsTable").querySelectorAll("tr[data-id]").forEach(r=>{
-    r.onclick=()=>{
-      const id=r.dataset.id;
-      const now=Date.now();
+  $("statParts").textContent=stockLoadMessage?"…":parts.length;
 
-      selectedPartId=id;
-
-      if(lastPartTap.id===id&&now-lastPartTap.at<850) {
-        lastPartTap={id:null,at:0};
-        showDetail(id);
-      } else {
-        lastPartTap={id,at:now};
-        render();
-      }
-    };
-  });
-
-  $("statParts").textContent=parts.length;
-
-  $("statQty").textContent=parts.reduce(
+  $("statQty").textContent=stockLoadMessage?"…":parts.reduce(
     (n,p)=>n+total(p),
     0
   );
 
-  $("statLow").textContent=parts.filter(
+  $("statLow").textContent=stockLoadMessage?"…":parts.filter(
     p=>(Number(p.minimumQty)||0)>0&&total(p)<Number(p.minimumQty)
   ).length;
 }

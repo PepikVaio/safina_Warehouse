@@ -77,6 +77,12 @@
     margin: 0 0 7px
 }
 
+.table-message {
+    color: #718096;
+    text-align: center;
+    padding: 24px
+}
+
 @media (max-width:760px) {
     .page-heading h1 {
         font-size: 24px

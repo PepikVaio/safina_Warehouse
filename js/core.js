@@ -14,6 +14,8 @@ let currentImageData = null;
 let lastPartTap = { id: null, at: 0 };
 let currentLastLogin = null;
 let currentAccessStatus = "";
+let accountResolved = false;
+let stockLoadMessage = "";
 
 let qrScannerStream = null;
 let qrScannerFrame = null;
@@ -144,6 +146,22 @@ function bind() {
   on("searchInput","input",render);
   on("stockFilter","change",render);
   on("takePhotoBtn","click",openQrScanner);
+  on("partsTable","click",e=>{
+    const row=e.target.closest("tr[data-id]");
+    if(!row) return;
+
+    const id=row.dataset.id;
+    const now=Date.now();
+    selectedPartId=id;
+
+    if(lastPartTap.id===id&&now-lastPartTap.at<850) {
+      lastPartTap={id:null,at:0};
+      showDetail(id);
+    } else {
+      lastPartTap={id,at:now};
+      render();
+    }
+  });
 
   document.querySelectorAll(".nav-btn").forEach(b=>{
     b.addEventListener("click",()=>switchView(b.dataset.view));
@@ -220,9 +238,19 @@ function updateIdentity() {
   const el=$("userIdentity");
   if(!el) return;
 
+  const checking=!!profile().token&&!accountResolved;
   el.textContent=currentUser
     ? `${currentUser.firstName} ${currentUser.lastName}`
-    : "Přihlásit";
+    : currentAccessStatus==="removed"
+      ? "Přístup odebrán"
+      : currentAccessStatus==="error"
+        ? "Ověření selhalo"
+      : checking
+        ? "Ověřuji účet…"
+        : "Přihlásit";
+
+  const settingsButton=$("settingsBtn");
+  if(settingsButton) settingsButton.disabled=checking;
 
   updateUserSettings();
 }
