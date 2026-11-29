@@ -4,6 +4,17 @@ const REPO_OWNER = "PepikVaio";
 const REPO_NAME = "safina_Warehouse_Data";
 const $ = id => document.getElementById(id);
 
+const isMobileDevice = () => {
+  const userAgent=navigator.userAgent||"";
+  return Boolean(
+    navigator.userAgentData?.mobile||
+    /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent)||
+    (/Macintosh/i.test(userAgent)&&navigator.maxTouchPoints>1)
+  );
+};
+
+document.documentElement.classList.toggle("mobile-device",isMobileDevice());
+
 let parts = [], historyItems = [], wishlistItems = [], selectedPartId = null, movementMode = "in", currentDetailId = null;
 let wishlistDeletedPartIds = new Set();
 let fileState = { data: null, history: null, wishlist: null, movementRequests: null, pushSubscriptions: null };
@@ -206,11 +217,31 @@ function bind() {
     if(el) el.addEventListener(event,fn);
   };
 
+  const selectStockRow=(row,focus=true)=>{
+    if(!row) return;
+    selectedPartId=row.dataset.id;
+    document.querySelectorAll("#partsTable tr.selected")
+      .forEach(selectedRow=>selectedRow.classList.remove("selected"));
+    row.classList.add("selected");
+    if(focus) {
+      row.focus({preventScroll:true});
+      row.scrollIntoView({block:"nearest"});
+    }
+  };
+
   const handlePartRowClick=(e)=>{
     const row=e.target.closest("[data-id]");
-    if(!row||!row.matches("#partsTable [data-id], #wishlistTable tr[data-id]")) return;
+    if(!row||!row.matches("#partsTable [data-id], #partsList [data-id], #wishlistTable tr[data-id], #wishlistList [data-id]")) return;
 
     const id=row.dataset.id;
+    const mobileDetailItem=isMobileDevice()&&row.closest("#partsList, #wishlistList");
+    if(mobileDetailItem) {
+      lastPartTap={id:null,at:0};
+      selectedPartId=id;
+      showDetail(id);
+      return;
+    }
+
     const now=Date.now();
     selectedPartId=id;
 
@@ -219,18 +250,46 @@ function bind() {
       showDetail(id);
     } else {
       lastPartTap={id,at:now};
-      document.querySelectorAll("#partsTable .stock-row.selected,#wishlistTable tr.selected")
+      if(row.closest("#partsTable")) {
+        selectStockRow(row);
+      } else {
+        document.querySelectorAll("#partsTable tr.selected,#partsList .stock-row.selected,#wishlistTable tr.selected,#wishlistList .selected")
         .forEach(selectedRow=>selectedRow.classList.remove("selected"));
-      row.classList.add("selected");
+        row.classList.add("selected");
+      }
     }
   };
 
   on("partsTable","keydown",e=>{
+    const current=e.target.closest("tr[data-id]");
+    if(!current) return;
+
+    if(e.key==="ArrowDown"||e.key==="ArrowUp") {
+      e.preventDefault();
+      const rows=[...$("partsTable").querySelectorAll("tr[data-id]")];
+      const index=rows.indexOf(current);
+      const next=rows[index+(e.key==="ArrowDown"?1:-1)];
+      if(next) selectStockRow(next);
+    } else if(e.key==="Enter") {
+      e.preventDefault();
+      selectedPartId=current.dataset.id;
+      showDetail(selectedPartId);
+    }
+  });
+
+  const handleMobileListKeydown=e=>{
     if((e.key==="Enter"||e.key===" ")&&e.target.closest(".stock-row")) {
       e.preventDefault();
       handlePartRowClick(e);
     }
-  });
+    if(e.key==="Enter"&&e.target.closest(".wishlist-row")) {
+      e.preventDefault();
+      handlePartRowClick(e);
+    }
+  };
+
+  on("partsList","keydown",handleMobileListKeydown);
+  on("wishlistList","keydown",handleMobileListKeydown);
 
   // Přihlášení a profil
   on("settingsBtn","click",openSettings);
@@ -320,7 +379,9 @@ function bind() {
   on("stockFilter","change",render);
   on("takePhotoBtn","click",openQrScanner);
   on("partsTable","click",handlePartRowClick);
+  on("partsList","click",handlePartRowClick);
   on("wishlistTable","click",handlePartRowClick);
+  on("wishlistList","click",handlePartRowClick);
 
   document.querySelectorAll(".nav-btn").forEach(b=>{
     b.addEventListener("click",()=>switchView(b.dataset.view));

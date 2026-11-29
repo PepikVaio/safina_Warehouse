@@ -74,15 +74,170 @@
     color: #dc5252
 }
 
-/* Stock rows follow the same compact card treatment as the user list. */
-.stock-list {
+.stock-table-image {
     display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 7px;
+    background: #f1f3f6;
+}
+
+.stock-table-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#partsTable tr:focus-visible {
+    outline: 2px solid #f47b20;
+    outline-offset: -2px;
+}
+
+.mobile-list {
+    display: none;
     gap: 8px;
 }
 
+.mobile-device #wishlistView .wishlist-mobile-list,
+.mobile-device #historyView .history-mobile-list {
+    display: grid;
+}
+
+.mobile-device #wishlistView .wishlist-table-wrap,
+.mobile-device #historyView .history-table-wrap {
+    display: none;
+}
+
+.wishlist-row,
+.history-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+
+.wishlist-row .user-row-info {
+    grid-column: auto;
+}
+
+.wishlist-row {
+    cursor: pointer;
+}
+
+.wishlist-requests,
+.wishlist-locations {
+    display: grid;
+    gap: 5px;
+}
+
+.wishlist-requests {
+    margin-top: 5px;
+}
+
+.wishlist-request {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    color: #718096;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.wishlist-locations {
+    padding-top: 8px;
+    border-top: 1px solid #e5eaf1;
+}
+
+.wishlist-location {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    color: #344054;
+    font-size: 12px;
+}
+
+.wishlist-location span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.wishlist-location strong {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.history-row-date {
+    color: #718096;
+    font-size: 11px;
+}
+
+.history-row-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+}
+
+.history-row-name {
+    min-width: 0;
+    color: #172033;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.history-row-movement {
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.history-row-movement--in {
+    color: #198754;
+}
+
+.history-row-movement--out {
+    color: #c0392b;
+}
+
+.history-row-location {
+    color: #667085;
+    font-size: 11px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.history-row-location strong {
+    display: inline-block;
+    margin-left: 3px;
+    color: #344054;
+    white-space: nowrap;
+}
+
+.history-row.movement-pending {
+    background: #fff0f0;
+    color: #8f2525;
+}
+
+/* Stock rows follow the same compact card treatment as the user list. */
+.stock-list {
+    display: none;
+    gap: 8px;
+}
+
+.mobile-device #stockView .stock-list {
+    display: grid;
+}
+
+.mobile-device #stockView .stock-table-wrap {
+    display: none;
+}
+
 .stock-row {
-    grid-template-columns: 60px minmax(150px, 1.8fr) auto minmax(52px, .5fr) minmax(120px, 1.2fr) minmax(95px, .9fr) minmax(65px, .55fr) minmax(125px, 1.2fr);
+    grid-template-columns: 52px minmax(0, 1fr) auto;
     gap: 10px;
+    padding: 10px;
     cursor: pointer;
     transition: background-color .15s, border-color .15s;
 }
@@ -104,8 +259,8 @@
 .stock-row-image {
     display: grid;
     place-items: center;
-    width: 60px;
-    height: 60px;
+    width: 52px;
+    height: 52px;
     overflow: hidden;
     border-radius: 8px;
     background: #f1f3f6;
@@ -152,15 +307,8 @@
 }
 
 .stock-row-details {
-    display: contents;
+    display: none;
 }
-
-.stock-row-detail--minimum { grid-column: 3; grid-row: 1; }
-.stock-row-detail--location { grid-column: 4; grid-row: 1; }
-.stock-row-detail--supplier { grid-column: 5; grid-row: 1; }
-.stock-row-detail--price { grid-column: 6; grid-row: 1; }
-.stock-row-detail--dates { grid-column: 7; grid-row: 1; }
-.stock-row-qty { grid-column: 8; grid-row: 1; }
 
 .stock-row-detail {
     min-width: 0;
@@ -189,34 +337,6 @@
     color: #dc5252;
 }
 
-.role-reader .stock-row {
-    grid-template-columns: 60px minmax(150px, 1.8fr) auto minmax(52px, .5fr) minmax(95px, .9fr) minmax(65px, .55fr);
-}
-
-.role-reader .stock-row-detail--supplier { grid-column: 4; }
-.role-reader .stock-row-detail--price { grid-column: 5; }
-.role-reader .stock-row-qty { grid-column: 6; }
-
-@media (max-width:1100px) {
-    .stock-row {
-        grid-template-columns: 60px minmax(0, 1fr) auto;
-    }
-
-    .stock-row-detail,
-    .stock-row-qty {
-        grid-row: auto;
-        grid-column: auto;
-    }
-
-    .stock-row-details {
-        grid-column: 1 / -1;
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 12px;
-        padding-top: 10px;
-        border-top: 1px solid #e5eaf1;
-    }
-}
 
 .table-message {
     color: #718096;
@@ -274,37 +394,13 @@
 .role-reader #stockView [data-column="qty"],
 .role-reader #stockView [data-column="location"],
 .role-reader #stockView [data-column="dates"],
+.role-reader #wishlistView .wishlist-locations,
 .role-reader #wishlistView [data-column="location"],
 .role-reader #wishlistView [data-column="totalQty"] {
     display: none
 }
 
 @media (max-width:760px) {
-    .stock-row {
-        grid-template-columns: 52px minmax(0, 1fr) auto;
-        gap: 10px;
-        padding: 10px;
-    }
-
-    .stock-row .user-row-info {
-        grid-column: auto;
-        align-self: center;
-    }
-
-    .stock-row-image {
-        width: 52px;
-        height: 52px;
-    }
-
-    .stock-row-qty {
-        align-self: center;
-        font-size: 14px;
-    }
-
-    .stock-row-details {
-        display: none;
-    }
-
     .notification-button {
         right: -2px
     }

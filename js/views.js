@@ -12,6 +12,13 @@ function keyedTableCells(columns,cells) {
     .join("");
 }
 
+function stockImageMarkup(part,className) {
+  const image=part.image
+    ? `<img data-stock-image="${esc(part.image)}" alt="" loading="lazy">`
+    : `<span class="stock-image-placeholder" aria-hidden="true"></span>`;
+  return `<span class="${className}">${image}</span>`;
+}
+
 function switchView(view) {
   if(!hasActiveAccess()) {
     openSettings();
@@ -103,7 +110,7 @@ function loadVisibleStockImages() {
         }
 
         imageRequest.then(src=>{
-          const imageWrap=image.closest(".stock-row-image");
+          const imageWrap=image.closest(".stock-row-image, .stock-table-image");
           if(src) {
             image.src=src;
             imageWrap?.classList.add("has-image");
@@ -115,7 +122,7 @@ function loadVisibleStockImages() {
     },{rootMargin:"180px"});
   }
 
-  document.querySelectorAll("#partsTable img[data-stock-image]")
+  document.querySelectorAll("#partsList img[data-stock-image], #partsTable img[data-stock-image]")
     .forEach(image=>stockImageObserver.observe(image));
 }
 
@@ -146,9 +153,37 @@ function render() {
     );
   });
 
-  $("partsTable").innerHTML=stockLoadMessage
-    ? ""
-    : filtered.map(p=>{
+  const mobileDevice=isMobileDevice();
+
+  if(mobileDevice) {
+    $("partsTable").innerHTML="";
+    $("partsList").innerHTML=stockLoadMessage
+      ? ""
+      : filtered.map(p=>{
+        const qty=total(p);
+        const positiveLocations=(p.locations||[]).filter(location=>Number(location.qty)>0);
+        const locationText=positiveLocations
+          .map(location=>[location.rack,location.box].map(value=>String(value||"").trim()).filter(Boolean).join(" / "))
+          .filter(Boolean)
+          .join(" / ");
+        const image=stockImageMarkup(p,"stock-row-image");
+        const identifier=[p.id,!isReader()?locationText:""].filter(Boolean).join(" · ");
+
+        return `<article data-id="${esc(p.id)}" class="user-row stock-row ${selectedPartId===p.id?"selected":""}" tabindex="0" aria-label="${esc(p.name)}">
+          ${image}
+          <div class="user-row-info">
+            <strong>${esc(p.name)}</strong>
+            <small>${esc(identifier||"—")}</small>
+          </div>
+          ${isReader()?"":`<strong class="stock-row-qty qty ${qty===0?"zero":""}">${qty} ks</strong>`}
+        </article>`;
+      }).join("")||'<p class="table-message">Žádné položky neodpovídají filtru.</p>';
+  } else {
+    $("partsList").innerHTML="";
+    const columns=keyedTableColumns($("partsTable").closest("table"));
+    $("partsTable").innerHTML=stockLoadMessage
+      ? ""
+      : filtered.map(p=>{
     const qty=total(p);
     const min=Number(p.minimumQty)||0;
     const s=p.suppliers?.[0]||{};
@@ -161,28 +196,21 @@ function render() {
       .map(l=>dateText(l.stockedAt))
       .join("<br>")||"—";
 
-    const image=p.image
-      ? `<img data-stock-image="${esc(p.image)}" alt="" loading="lazy">`
-      : `<span class="stock-image-placeholder" aria-hidden="true"></span>`;
-    const detailItems=`
-      <div class="stock-row-details">
-        <div class="stock-row-detail stock-row-detail--minimum"><span>Minimum</span><strong>${min||"—"}</strong></div>
-        ${isReader()?"":`<div class="stock-row-detail stock-row-detail--location"><span>Umístění</span><strong>${loc||"—"}</strong></div>`}
-        <div class="stock-row-detail stock-row-detail--supplier"><span>Dodavatel</span><strong>${esc(s.name||"—")}</strong></div>
-        <div class="stock-row-detail stock-row-detail--price"><span>Cena</span><strong>${esc(s.price||"—")}</strong></div>
-        ${isReader()?"":`<div class="stock-row-detail stock-row-detail--dates"><span>Datum naskladnění</span><strong>${dates}</strong></div>`}
-      </div>`;
+    const cells={
+      name:`<strong>${esc(p.name)}</strong><br><small>${esc(p.id)}</small>`,
+      partNumber:esc(p.partNumber||"—"),
+      qty:isReader()?"":`<span class="qty ${qty===0?"zero":""}">${qty} ks</span>`,
+      minimum:String(min||"—"),
+      location:isReader()?"":(loc||"—"),
+      supplier:esc(s.name||"—"),
+      price:esc(s.price||"—"),
+      dates:isReader()?"":dates,
+      image:stockImageMarkup(p,"stock-table-image")
+    };
 
-    return `<article data-id="${esc(p.id)}" class="user-row stock-row ${selectedPartId===p.id?"selected":""} ${!isReader()&&min>0&&qty<min?"below-minimum":""}" tabindex="0" aria-label="${esc(p.name)}">
-      <span class="stock-row-image">${image}</span>
-      <div class="user-row-info">
-        <strong>${esc(p.name)}</strong>
-        <small>${esc(p.partNumber||"—")}</small>
-      </div>
-      ${isReader()?"":`<strong class="stock-row-qty qty ${qty===0?"zero":""}">${qty} ks</strong>`}
-      ${detailItems}
-    </article>`;
-  }).join("")||'<p class="table-message">Žádné položky neodpovídají filtru.</p>';
+    return `<tr data-id="${esc(p.id)}" tabindex="0" class="${selectedPartId===p.id?"selected":""} ${!isReader()&&min>0&&qty<min?"below-minimum":""}">${keyedTableCells(columns,cells)}</tr>`;
+  }).join("")||`<tr><td colspan="${columns.length}">Žádné položky neodpovídají filtru.</td></tr>`;
+  }
 
   loadVisibleStockImages();
 
@@ -235,8 +263,27 @@ function renderHistory() {
     .slice()
     .reverse();
 
-  const columns=keyedTableColumns($("historyTable").closest("table"));
-  $("historyTable").innerHTML=rows.map(h=>{
+  const historyTable=$("historyTable");
+  const historyList=$("historyList");
+
+  if(isMobileDevice()) {
+    historyTable.innerHTML="";
+    historyList.innerHTML=rows.map(h=>{
+      const movement=h.type==="in"?"Naskladnění":"Vyskladnění";
+      const sign=h.type==="in"?"+":"−";
+      return `<article class="user-row history-row ${h.status==="pending"?"movement-pending":""}">
+        <time class="history-row-date">${esc(dateTimeText(h.at))}</time>
+        <div class="history-row-main">
+          <strong class="history-row-name">${esc(h.partName||"—")}</strong>
+          <span class="history-row-movement history-row-movement--${h.type==="in"?"in":"out"}">${movement}</span>
+          <span class="history-row-location">${esc(h.location||"—")} <strong>${sign}${esc(h.qty)} ks</strong></span>
+        </div>
+      </article>`;
+    }).join("")||'<p class="table-message">Historie je prázdná.</p>';
+  } else {
+    historyList.innerHTML="";
+    const columns=keyedTableColumns(historyTable.closest("table"));
+    historyTable.innerHTML=rows.map(h=>{
     const cells={
       date:dateTimeText(h.at),
       user:`${esc(h.user||"—")}${h.approvedBy?`<br><small>Schválil: ${esc(h.approvedBy)}</small>`:""}`,
@@ -246,7 +293,8 @@ function renderHistory() {
       qty:`<span class="qty">${h.type==="in"?"+":"−"}${h.qty} ks</span>`
     };
     return `<tr class="${h.status==="pending"?"movement-pending":""}">${keyedTableCells(columns,cells)}</tr>`;
-  }).join("")||'<tr><td colspan="6">Historie je prázdná.</td></tr>';
+    }).join("")||'<tr><td colspan="6">Historie je prázdná.</td></tr>';
+  }
 }
 
 
@@ -257,6 +305,7 @@ function renderHistory() {
 function renderWishlist() {
   const table=$("wishlistTable");
   if(!table) return;
+  const list=$("wishlistList");
 
   const grouped=new Map();
   wishlistItems.slice().reverse().forEach(item=>{
@@ -273,8 +322,37 @@ function renderWishlist() {
     }
   });
 
-  const columns=keyedTableColumns(table.closest("table"));
-  table.innerHTML=[...grouped.values()].map(group=>{
+  const groups=[...grouped.values()];
+  if(isMobileDevice()) {
+    table.innerHTML="";
+    list.innerHTML=groups.map(group=>{
+      const part=parts.find(candidate=>candidate.id===group.partId);
+      const itemLocations=part
+        ? (part.locations||[])
+        : (Array.isArray(group.locations)?group.locations:[]);
+      const requests=group.requests.map(request=>
+        `<div class="wishlist-request"><span>${esc(dateText(wishlistDateKey(request.at))||"—")}</span><span>${esc(request.user||"—")}</span></div>`
+      ).join("");
+      const locationRows=isReader()?"":itemLocations.length
+        ? itemLocations.map(location=>{
+            const label=[location.rack,location.box]
+              .map(value=>String(value||"").trim()).filter(Boolean).join(" / ")||"—";
+            return `<div class="wishlist-location"><span>${esc(label)}</span><strong>${Number(location.qty)||0} ks</strong></div>`;
+          }).join("")
+        : `<div class="wishlist-location"><span>${esc(group.location||"—")}</span><strong>${group.totalQty==null?"—":`${Number(group.totalQty)||0} ks`}</strong></div>`;
+
+      return `<article class="user-row wishlist-row ${selectedPartId===group.partId?"selected":""}" data-id="${esc(group.partId)}" tabindex="0" aria-label="Otevřít detail ${esc(part?.name||group.partName||"")}">
+        <div class="user-row-info">
+          <strong>${esc(part?.name||group.partName||"—")}</strong>
+          <div class="wishlist-requests">${requests}</div>
+        </div>
+        ${isReader()?"":`<div class="wishlist-locations">${locationRows}</div>`}
+      </article>`;
+    }).join("")||'<p class="table-message">Wishlist je prázdný.</p>';
+  } else {
+    list.innerHTML="";
+    const columns=keyedTableColumns(table.closest("table"));
+    table.innerHTML=groups.map(group=>{
     const part=parts.find(candidate=>candidate.id===group.partId);
     const itemLocations=part
       ? (part.locations||[])
@@ -295,7 +373,8 @@ function renderWishlist() {
     };
 
     return `<tr data-id="${esc(group.partId)}" class="${selectedPartId===group.partId?"selected":""}">${keyedTableCells(columns,cells)}</tr>`;
-  }).join("")||'<tr><td colspan="5">Wishlist je prázdný.</td></tr>';
+    }).join("")||'<tr><td colspan="5">Wishlist je prázdný.</td></tr>';
+  }
 }
 
 function renderNotifications() {
