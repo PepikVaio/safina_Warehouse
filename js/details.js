@@ -22,13 +22,7 @@ function showDetail(id,returnToScanner=false) {
     ? `<img class="detail-image" id="detailImage" alt="${esc(p.name)}">`
     : "";
 
-  const locs=(p.locations||[]).map(l=>`
-    <tr>
-      <td>${esc(l.rack)} / ${esc(l.box)}</td>
-      <td>${Number(l.qty)||0} ks</td>
-      <td>${dateText(l.stockedAt)}</td>
-    </tr>
-  `).join("");
+  const locationRows=p.locations||[];
 
   $("detailContent").innerHTML=`
     <div class="detail-top">
@@ -63,18 +57,26 @@ function showDetail(id,returnToScanner=false) {
       <table>
         <thead>
           <tr>
-            <th>Umístění</th>
-            <th>Množství</th>
-            <th>Datum naskladnění</th>
+            <th data-column="location">Umístění</th>
+            <th data-column="qty">Množství</th>
+            <th data-column="date">Datum naskladnění</th>
           </tr>
         </thead>
 
-        <tbody>
-          ${locs||'<tr><td colspan="3">Zatím bez umístění.</td></tr>'}
-        </tbody>
+        <tbody id="detailLocations"></tbody>
       </table>
     </div>
   `;
+
+  const locationTable=$("detailLocations").closest("table");
+  $("detailLocations").innerHTML=locationRows.map(location=>{
+    const cells={
+      location:`${esc(location.rack)} / ${esc(location.box)}`,
+      qty:`${Number(location.qty)||0} ks`,
+      date:dateText(location.stockedAt)
+    };
+    return `<tr>${keyedTableCells(locationTable,cells)}</tr>`;
+  }).join("")||'<tr><td colspan="3">Zatím bez umístění.</td></tr>';
 
   $("detailEdit").classList.remove("hidden");
   $("detailEdit").disabled=!isWriter();
@@ -102,31 +104,47 @@ function addToWishlist() {
     return;
   }
 
-  const location=(p.locations||[])
-    .map(item=>`${item.rack||""} / ${item.box||""}`.trim())
-    .filter(Boolean)
-    .join(", ")||"—";
+  const locations=(p.locations||[]).map(item=>({
+    rack:item.rack||"",
+    box:item.box||"",
+    qty:Number(item.qty)||0
+  }));
 
-  wishlistItems=[...wishlistItems,{
-    id:crypto.randomUUID?.()||`W-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-    at:new Date().toISOString(),
-    user:`${currentUser.firstName} ${currentUser.lastName}`,
-    partId:p.id,
-    partName:p.name,
-    location
-  }];
+  const user=`${currentUser.firstName} ${currentUser.lastName}`;
+  const requestDate=wishlistDateKey(new Date());
+  const alreadyRequestedToday=wishlistItems.some(item=>
+    item.partId===p.id&&
+    item.user===user&&
+    wishlistDateKey(item.at)===requestDate
+  );
 
-  renderWishlist();
-  queueWishlistSave();
+  if(!alreadyRequestedToday) {
+    wishlistItems=[...wishlistItems,{
+      id:crypto.randomUUID?.()||`W-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      at:new Date().toISOString(),
+      user,
+      partId:p.id,
+      partName:p.name,
+      totalQty:total(p),
+      locations
+    }];
+
+    renderWishlist();
+    queueWishlistSave();
+  }
   $("detailDialog").close();
 
   const returnToScanner=detailReturnToScanner;
   detailReturnToScanner=false;
 
   if(returnToScanner) {
-    void openQrScanner("Požadavek přidán. Namiř kameru na další QR kód.");
+    void openQrScanner(alreadyRequestedToday
+      ? "Tento uživatel už dnes o doplnění požádal. Namiř kameru na další QR kód."
+      : "Požadavek přidán. Namiř kameru na další QR kód.");
   } else {
-    toast("Požadavek přidán do Wishlistu.");
+    toast(alreadyRequestedToday
+      ? "Tento díl už dnes ve Wishlistu máte."
+      : "Požadavek přidán do Wishlistu.");
   }
 }
 

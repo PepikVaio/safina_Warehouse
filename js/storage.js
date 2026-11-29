@@ -203,14 +203,16 @@ async function saveWishlistNow() {
       ? current.value.items
       : [];
 
-    const merged=[...sharedItems];
-    const knownIds=new Set(sharedItems.map(item=>item.id));
-
-    wishlistItems.forEach(item=>{
-      if(!knownIds.has(item.id)) {
+    const deletedSnapshot=new Set(wishlistDeletedPartIds);
+    const merged=[];
+    const knownEvents=new Set();
+    [...sharedItems.filter(item=>!deletedSnapshot.has(item.partId)),...wishlistItems]
+      .forEach(item=>{
+        if(deletedSnapshot.has(item.partId)) return;
+        const key=wishlistEventKey(item);
+        if(knownEvents.has(key)) return;
         merged.push(item);
-        knownIds.add(item.id);
-      }
+        knownEvents.add(key);
     });
 
     const body={
@@ -237,6 +239,7 @@ async function saveWishlistNow() {
     }
 
     fileState.wishlist=result.content?.sha||null;
+    deletedSnapshot.forEach(id=>wishlistDeletedPartIds.delete(id));
     wishlistItems=merged;
     renderWishlist();
     return;

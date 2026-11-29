@@ -5,6 +5,7 @@ const REPO_NAME = "safina_Warehouse_Data";
 const $ = id => document.getElementById(id);
 
 let parts = [], historyItems = [], wishlistItems = [], selectedPartId = null, movementMode = "in", currentDetailId = null;
+let wishlistDeletedPartIds = new Set();
 let fileState = { data: null, history: null, wishlist: null };
 let currentRole = "read";
 let currentUser = null;
@@ -32,6 +33,17 @@ const today = () => {
 
 const dateText = d => d ? new Date(`${d}T00:00:00`).toLocaleDateString("cs-CZ") : "—";
 const dateTimeText = d => d ? new Date(d).toLocaleString("cs-CZ") : "—";
+const wishlistDateKey = value => {
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+};
+const wishlistEventKey = item => {
+  const day=wishlistDateKey(item.at);
+  return item.partId&&item.user&&day
+    ? JSON.stringify([item.partId,item.user,day])
+    : JSON.stringify([item.id,item.partId,item.user,item.at]);
+};
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({
   "&":"&amp;",
@@ -111,6 +123,23 @@ function bind() {
     if(el) el.addEventListener(event,fn);
   };
 
+  const handlePartRowClick=(e,renderList)=>{
+    const row=e.target.closest("tr[data-id]");
+    if(!row) return;
+
+    const id=row.dataset.id;
+    const now=Date.now();
+    selectedPartId=id;
+
+    if(lastPartTap.id===id&&now-lastPartTap.at<850) {
+      lastPartTap={id:null,at:0};
+      showDetail(id);
+    } else {
+      lastPartTap={id,at:now};
+      renderList();
+    }
+  };
+
   // Přihlášení a profil
   on("settingsBtn","click",openSettings);
   on("userManagementBtn","click",()=>openUsers("list"));
@@ -172,22 +201,8 @@ function bind() {
   });
   on("stockFilter","change",render);
   on("takePhotoBtn","click",openQrScanner);
-  on("partsTable","click",e=>{
-    const row=e.target.closest("tr[data-id]");
-    if(!row) return;
-
-    const id=row.dataset.id;
-    const now=Date.now();
-    selectedPartId=id;
-
-    if(lastPartTap.id===id&&now-lastPartTap.at<850) {
-      lastPartTap={id:null,at:0};
-      showDetail(id);
-    } else {
-      lastPartTap={id,at:now};
-      render();
-    }
-  });
+  on("partsTable","click",e=>handlePartRowClick(e,render));
+  on("wishlistTable","click",e=>handlePartRowClick(e,renderWishlist));
 
   document.querySelectorAll(".nav-btn").forEach(b=>{
     b.addEventListener("click",()=>switchView(b.dataset.view));

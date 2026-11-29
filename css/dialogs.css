@@ -99,25 +99,25 @@
 .dialog-footer--part-detail {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-        "stock stock"
-        "qr main";
+    grid-template-areas: "qr main";
     align-items: center;
 }
 
 .detail-stock-actions {
-    grid-area: stock;
+    --dialog-action-gap: 9px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: var(--dialog-action-gap);
     width: 100%;
+    margin-top: 16px;
 }
 
 .detail-stock-movements {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--dialog-action-gap);
 }
 

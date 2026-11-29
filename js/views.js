@@ -1,6 +1,12 @@
 // PŘEPÍNÁNÍ OBRAZOVEK
 // =========================================================
 
+function keyedTableCells(table,cells) {
+  return [...table.querySelectorAll("thead th[data-column]")]
+    .map(header=>`<td>${cells[header.dataset.column]??""}</td>`)
+    .join("");
+}
+
 function switchView(view) {
   if(!hasActiveAccess()) {
     openSettings();
@@ -130,6 +136,8 @@ function render() {
     );
   });
 
+  const table=$("partsTable").closest("table");
+
   $("partsTable").innerHTML=stockLoadMessage
     ? ""
     : filtered.map(p=>{
@@ -142,22 +150,21 @@ function render() {
       .join("<br>");
 
     const dates=(p.locations||[])
-      .filter(l=>l.stockedAt)
       .map(l=>dateText(l.stockedAt))
-      .join(", ")||"—";
+      .join("<br>")||"—";
 
-    return `
-      <tr data-id="${esc(p.id)}" class="${selectedPartId===p.id?"selected":""} ${min>0&&qty<min?"below-minimum":""}">
-        <td><strong>${esc(p.name)}</strong><br><small>${esc(p.id)}</small></td>
-        <td>${esc(p.partNumber||"—")}</td>
-        <td class="qty ${qty===0?"zero":""}">${qty} ks</td>
-        <td>${min||"—"}</td>
-        <td>${loc||"—"}</td>
-        <td>${esc(s.name||"—")}</td>
-        <td>${esc(s.price||"—")}</td>
-        <td>${dates}</td>
-      </tr>
-    `;
+    const cells={
+      name:`<strong>${esc(p.name)}</strong><br><small>${esc(p.id)}</small>`,
+      partNumber:esc(p.partNumber||"—"),
+      qty:`<span class="qty ${qty===0?"zero":""}">${qty} ks</span>`,
+      minimum:String(min||"—"),
+      location:loc||"—",
+      supplier:esc(s.name||"—"),
+      price:esc(s.price||"—"),
+      dates
+    };
+
+    return `<tr data-id="${esc(p.id)}" class="${selectedPartId===p.id?"selected":""} ${min>0&&qty<min?"below-minimum":""}">${keyedTableCells(table,cells)}</tr>`;
   }).join("")||'<tr><td colspan="8">Žádné položky neodpovídají filtru.</td></tr>';
 
   $("statParts").textContent=stockLoadMessage?"…":parts.length;
@@ -192,16 +199,18 @@ function renderHistory() {
     .slice()
     .reverse();
 
-  $("historyTable").innerHTML=rows.map(h=>`
-    <tr>
-      <td>${dateTimeText(h.at)}</td>
-      <td>${esc(h.user||"—")}</td>
-      <td>${esc(h.partName)}<br><small>${esc(h.partId)}</small></td>
-      <td>${h.type==="in"?"Naskladnění":"Vyskladnění"}</td>
-      <td>${esc(h.location)}</td>
-      <td class="qty">${h.type==="in"?"+":"−"}${h.qty} ks</td>
-    </tr>
-  `).join("")||'<tr><td colspan="6">Historie je prázdná.</td></tr>';
+  const table=$("historyTable").closest("table");
+  $("historyTable").innerHTML=rows.map(h=>{
+    const cells={
+      date:dateTimeText(h.at),
+      user:esc(h.user||"—"),
+      part:`${esc(h.partName)}<br><small>${esc(h.partId)}</small>`,
+      movement:h.type==="in"?"Naskladnění":"Vyskladnění",
+      location:esc(h.location),
+      qty:`<span class="qty">${h.type==="in"?"+":"−"}${h.qty} ks</span>`
+    };
+    return `<tr>${keyedTableCells(table,cells)}</tr>`;
+  }).join("")||'<tr><td colspan="6">Historie je prázdná.</td></tr>';
 }
 
 
@@ -213,17 +222,44 @@ function renderWishlist() {
   const table=$("wishlistTable");
   if(!table) return;
 
-  const rows=wishlistItems
-    .slice()
-    .reverse();
+  const grouped=new Map();
+  wishlistItems.slice().reverse().forEach(item=>{
+    let group=grouped.get(item.partId);
+    if(!group) {
+      group={...item,requests:[],requestKeys:new Set()};
+      grouped.set(item.partId,group);
+    }
 
-  table.innerHTML=rows.map(item=>`
-    <tr>
-      <td>${dateTimeText(item.at)}</td>
-      <td>${esc(item.partName||"—")}</td>
-      <td>${esc(item.location||"—")}</td>
-    </tr>
-  `).join("")||'<tr><td colspan="3">Wishlist je prázdný.</td></tr>';
+    const key=wishlistEventKey(item);
+    if(!group.requestKeys.has(key)) {
+      group.requestKeys.add(key);
+      group.requests.push(item);
+    }
+  });
+
+  const tableElement=table.closest("table");
+  table.innerHTML=[...grouped.values()].map(group=>{
+    const part=parts.find(candidate=>candidate.id===group.partId);
+    const itemLocations=part
+      ? (part.locations||[])
+      : (Array.isArray(group.locations)?group.locations:[]);
+    const locations=itemLocations.length
+      ? itemLocations.map(location=>
+          `${esc(location.rack||"")} / ${esc(location.box||"")} (${Number(location.qty)||0})`
+        ).join("<br>")
+      : esc(part?"—":group.location||"—");
+    const totalQty=part?total(part):group.totalQty;
+
+    const cells={
+      date:group.requests.map(request=>dateTimeText(request.at)).join("<br>"),
+      user:group.requests.map(request=>esc(request.user||"—")).join("<br>"),
+      name:esc(part?.name||group.partName||"—"),
+      totalQty:`<span class="qty">${totalQty==null?"—":`${Number(totalQty)||0} ks`}</span>`,
+      location:locations||"—"
+    };
+
+    return `<tr data-id="${esc(group.partId)}" class="${selectedPartId===group.partId?"selected":""}">${keyedTableCells(tableElement,cells)}</tr>`;
+  }).join("")||'<tr><td colspan="5">Wishlist je prázdný.</td></tr>';
 }
 
 

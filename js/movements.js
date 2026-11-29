@@ -163,6 +163,15 @@ async function saveMovement(e,mode=movementMode) {
   };
 
   historyItems=[...historyItems,h];
+
+  let removedWishlistRequest=false;
+  if(mode==="out"&&wishlistItems.some(item=>item.partId===p.id)) {
+    wishlistItems=wishlistItems.filter(item=>item.partId!==p.id);
+    wishlistDeletedPartIds.add(p.id);
+    renderWishlist();
+    removedWishlistRequest=true;
+  }
+
   render();
   updateUserSettings();
 
@@ -177,6 +186,7 @@ async function saveMovement(e,mode=movementMode) {
   switchView("stock");
   toast(mode==="in"?"Příjem zaznamenán, ukládám na GitHub…":"Výdej zaznamenán, ukládám na GitHub…");
   queueMovementSave();
+  if(removedWishlistRequest) queueWishlistSave();
 }
 
 
