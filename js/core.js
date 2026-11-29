@@ -207,8 +207,8 @@ function bind() {
   };
 
   const handlePartRowClick=(e)=>{
-    const row=e.target.closest("tr[data-id]");
-    if(!row) return;
+    const row=e.target.closest("[data-id]");
+    if(!row||!row.matches("#partsTable [data-id], #wishlistTable tr[data-id]")) return;
 
     const id=row.dataset.id;
     const now=Date.now();
@@ -219,11 +219,18 @@ function bind() {
       showDetail(id);
     } else {
       lastPartTap={id,at:now};
-      document.querySelectorAll("#partsTable tr.selected,#wishlistTable tr.selected")
+      document.querySelectorAll("#partsTable .stock-row.selected,#wishlistTable tr.selected")
         .forEach(selectedRow=>selectedRow.classList.remove("selected"));
       row.classList.add("selected");
     }
   };
+
+  on("partsTable","keydown",e=>{
+    if((e.key==="Enter"||e.key===" ")&&e.target.closest(".stock-row")) {
+      e.preventDefault();
+      handlePartRowClick(e);
+    }
+  });
 
   // Přihlášení a profil
   on("settingsBtn","click",openSettings);

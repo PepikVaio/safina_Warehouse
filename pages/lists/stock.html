@@ -22,21 +22,5 @@
     </select>
   </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th data-column="name">Název</th>
-          <th data-column="partNumber">Objednací číslo</th>
-          <th data-column="qty">Celkem</th>
-          <th data-column="minimum">Minimum</th>
-          <th data-column="location">Umístění</th>
-          <th data-column="supplier">Dodavatel</th>
-          <th data-column="price">Cena</th>
-          <th data-column="dates">Datum naskladnění</th>
-        </tr>
-      </thead>
-      <tbody id="partsTable"></tbody>
-    </table>
-  </div>
+  <div class="stock-list" id="partsTable" aria-live="polite"></div>
 </section>
