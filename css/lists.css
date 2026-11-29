@@ -296,6 +296,12 @@
     min-width: 0;
 }
 
+/* The dialog user-list rules make .user-row-info span both columns on phones.
+   Stock cards need it beside the thumbnail, with the quantity in column three. */
+.stock-row .user-row-info {
+    grid-column: auto;
+}
+
 .stock-row .user-row-info strong {
     overflow-wrap: anywhere;
 }
