@@ -285,6 +285,56 @@ async function saveMovementRequestsNow(change,actorRole) {
   throw new Error("Seznam požadavků mezitím změnil někdo další. Obnov stránku a zkus to znovu.");
 }
 
+async function savePushSubscriptionRecord(subscription,remove=false) {
+  if(!canReviewMovementRequests()||!currentUserTokenHash) {
+    throw new Error("Notifikace může nastavit pouze aktivní Admin nebo Write.");
+  }
+
+  for(let attempt=0;attempt<4;attempt++) {
+    const current=await readJson("push-subscriptions.json",{subscriptions:[]});
+    const items=Array.isArray(current.value.subscriptions)
+      ? current.value.subscriptions
+      : [];
+    const next=items.filter(item=>
+      !(item.tokenHash===currentUserTokenHash&&item.endpoint===subscription.endpoint)
+    );
+
+    if(!remove) {
+      next.push({
+        ...subscription,
+        tokenHash:currentUserTokenHash,
+        role:currentRole,
+        updatedAt:new Date().toISOString()
+      });
+    }
+
+    const body={
+      message:remove?"Odebrání zařízení z push notifikací":"Registrace zařízení pro push notifikace",
+      content:encodeContent(JSON.stringify({subscriptions:next},null,2)),
+      branch:profile().branch||"main"
+    };
+    if(current.sha) body.sha=current.sha;
+
+    const response=await fetch(apiUrl("push-subscriptions.json",REPO_NAME),{
+      method:"PUT",
+      headers:apiHeaders(),
+      body:JSON.stringify(body)
+    });
+    const result=await response.json();
+
+    if(response.status===409||response.status===422) continue;
+    if(!response.ok) {
+      const reason=response.status===403
+        ? "Přístupový token musí mít v datovém repozitáři oprávnění Contents: Read and write."
+        : result.message||`GitHub API: ${response.status}`;
+      throw new Error(reason);
+    }
+    return;
+  }
+
+  throw new Error("Seznam zařízení mezitím změnil jiný uživatel. Zkus to znovu.");
+}
+
 function saveMovementRequest(request) {
   return enqueueCommit(()=>saveMovementRequestsNow(items=>[
     ...items.filter(item=>item.id!==request.id),request

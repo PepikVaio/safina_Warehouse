@@ -226,6 +226,20 @@
     background: #fbfcfe;
 }
 
+.push-settings {
+    margin-top: 18px;
+}
+
+.push-settings > p {
+    margin: 5px 0 10px;
+}
+
+.push-settings-actions {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+
 .profile-info-grid {
     display: grid;
     grid-template-columns: 40% 60%;

@@ -17,6 +17,7 @@ let selectedNotificationMovementRequestId = null;
 let notificationRequestToApproveOnPartSave = null;
 let currentRole = "read";
 let currentUser = null;
+let currentUserTokenHash = null;
 let usersData = { users: [] }, usersFileSha = null, pendingInvite = null;
 let usersDraft = null;
 let currentImageData = null;
@@ -191,6 +192,8 @@ function bind() {
   on("addUserBtn","click",()=>openUsers("add"));
 
   on("logoutBtn","click",logout);
+  on("enablePushNotifications","click",enablePushNotifications);
+  on("disablePushNotifications","click",disablePushNotifications);
   on("settingsForm","submit",saveSettings);
   window.addEventListener("online",()=>{
     if(movementSavePending&&!movementSaveRunning) {
@@ -430,6 +433,8 @@ function updateUserSettings() {
   if(logoutButton) {
     logoutButton.classList.toggle("hidden",!configured);
   }
+
+  if(typeof updatePushControls==="function") updatePushControls();
 }
 
 function toast(s) {

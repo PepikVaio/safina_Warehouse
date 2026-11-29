@@ -21,6 +21,11 @@ async function init() {
 
         if(!allowed) {
           openSettings();
+        } else if(new URLSearchParams(location.search).get("notifications")==="1") {
+          const url=new URL(location.href);
+          url.searchParams.delete("notifications");
+          history.replaceState(null,"",url.pathname+url.search+url.hash);
+          await openNotifications();
         }
 
       } catch(e) {

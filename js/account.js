@@ -248,6 +248,7 @@ async function loadRole() {
   accountResolved=false;
   currentRole="read";
   currentUser=null;
+  currentUserTokenHash=null;
   currentLastLogin=null;
   currentAccessStatus="";
   updateIdentity();
@@ -293,6 +294,7 @@ async function loadRole() {
     };
 
     currentRole=match.role;
+    currentUserTokenHash=tokenHash;
 
     const loginKey=`sklad-last-login-${tokenHash}`;
 
