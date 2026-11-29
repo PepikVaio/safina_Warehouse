@@ -119,7 +119,7 @@ async function showPendingInviteDialog() {
   }
 
   if(!dialog.open) {
-    dialog.showModal();
+    openDialog(dialog);
   }
 }
 
@@ -173,6 +173,7 @@ async function saveInvite() {
     toast(`Přístup pro ${name} byl uložen.`);
 
     updateUserSettings();
+    void maybeShowPushSetupDialog();
 
   } catch(e) {
     if(oldProfile.token) {
@@ -244,9 +245,10 @@ async function openUsers(mode="list") {
       usersDraft=JSON.parse(JSON.stringify(usersData));
 
       renderUsers();
+      watchSaveButton($("saveUsersList"),listDialog,()=>usersDraft);
 
       if(!listDialog.open) {
-        listDialog.showModal();
+        openDialog(listDialog);
       }
 
       return;
@@ -272,8 +274,12 @@ async function openUsers(mode="list") {
         userSaveStatus.textContent="";
       }
 
+      watchSaveButton($("saveUserButton"),userForm,()=>
+        [...userForm.querySelectorAll("input,select,textarea")].map(field=>field.value)
+      );
+
       if(!addDialog.open) {
-        addDialog.showModal();
+        openDialog(addDialog,$("newUserFirst"));
       }
 
       const firstName=$("newUserFirst");
@@ -495,9 +501,15 @@ function renderUsers() {
       renderUsers();
     };
   });
+
+  updateWatchedSaveButton($("saveUsersList"));
 }
 
 async function saveUsersDraft() {
+  if($("saveUsersList")?.dataset.noChanges==="true") {
+    toast("Není co uložit.");
+    return;
+  }
   if(!isAdmin()) {
     toast("Pouze správce může měnit uživatele.");
     return;
@@ -577,6 +589,8 @@ async function saveUsers() {
 async function saveUser(e) {
   e.preventDefault();
 
+  if(stopIfNothingToSave($("saveUserButton"),e)) return;
+
   if(!isAdmin()) {
     toast("Pouze správce může přidávat uživatele.");
     return;
@@ -653,7 +667,7 @@ async function saveUser(e) {
 
       await new Promise(resolve=>requestAnimationFrame(resolve));
       const inviteDialog=$("sendInviteDialog");
-      inviteDialog?.showModal();
+      openDialog(inviteDialog);
       requestAnimationFrame(()=>$("copyInvite")?.focus());
 
       $("userSaveStatus").textContent=

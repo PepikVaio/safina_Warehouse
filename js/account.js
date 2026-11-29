@@ -15,12 +15,17 @@ function openSettings() {
     : $("loginDialog");
 
   if(dialog && !dialog.open) {
-    dialog.showModal();
+    if(dialog.id==="loginDialog") {
+      const form=$("settingsForm");
+      watchSaveButton($("saveSettingsButton"),form,()=>[$("accessToken")?.value||""]);
+    }
+    openDialog(dialog);
   }
 }
 
 async function saveSettings(e) {
   e.preventDefault();
+  if(stopIfNothingToSave($("saveSettingsButton"),e)) return;
 
   const token=$("accessToken")?.value.trim();
 
@@ -42,6 +47,7 @@ async function saveSettings(e) {
     $("loginDialog")?.close();
     updateUserSettings();
     toast("Přístup byl uložen.");
+    void maybeShowPushSetupDialog();
 
   } catch(err) {
     setState("Chyba připojení");
@@ -245,12 +251,18 @@ async function sha256Token(token) {
 // =========================================================
 
 async function loadRole() {
+  // During a background recheck, keep the verified identity and role visible.
+  // Clearing them here temporarily hides role-specific controls (including the
+  // notification badge) every time data is refreshed.
+  const hadVerifiedAccount=!!currentUser&&hasActiveAccess();
   accountResolved=false;
-  currentRole="read";
-  currentUser=null;
-  currentUserTokenHash=null;
-  currentLastLogin=null;
-  currentAccessStatus="";
+  if(!hadVerifiedAccount) {
+    currentRole="read";
+    currentUser=null;
+    currentUserTokenHash=null;
+    currentLastLogin=null;
+    currentAccessStatus="";
+  }
   updateIdentity();
   applyPermissions();
   setState("Ověřuji uživatele…");
@@ -276,6 +288,9 @@ async function loadRole() {
     usersFileSha=usersFile.sha;
 
     if(!match) {
+      currentRole="read";
+      currentUser=null;
+      currentUserTokenHash=null;
       currentAccessStatus="removed";
       return false;
     }
@@ -309,6 +324,9 @@ async function loadRole() {
 
     return true;
   } catch(error) {
+    currentRole="read";
+    currentUser=null;
+    currentUserTokenHash=null;
     currentAccessStatus="error";
     throw error;
   } finally {
@@ -324,6 +342,7 @@ async function loadRole() {
 // =========================================================
 
 async function loadAll() {
+  toast("Ověřuji uživatele na GitHubu…",0);
   stockLoadMessage="Ověřuji přístup k účtu…";
   setState("Ověřuji přístup…");
   render();
@@ -332,6 +351,7 @@ async function loadAll() {
   try {
     allowed=await loadRole();
   } catch(error) {
+    hideToast();
     stockLoadMessage="Účet se nepodařilo ověřit.";
     render();
     throw error;
@@ -341,10 +361,12 @@ async function loadAll() {
     parts=[];
     historyItems=[];
     wishlistItems=[];
+    movementRequests=[];
+    pushSubscriptionItems=[];
     stockLoadMessage=currentAccessStatus==="deactive"
       ? "Přístup uživatele je deaktivovaný."
       : "Přístup do skladu není aktivní.";
-    fileState={data:null,history:null,wishlist:null};
+    fileState={data:null,history:null,wishlist:null,movementRequests:null,pushSubscriptions:null};
 
     setState(
       currentAccessStatus==="deactive"
@@ -355,25 +377,59 @@ async function loadAll() {
     applyPermissions();
     render();
     updateUserSettings();
+    hideToast();
 
     return false;
   }
 
-  setState(`Ověřeno · ${roleLabel(currentRole)} · načítám sklad…`);
-  stockLoadMessage="Načítám položky skladu…";
+  setState(`Ověřeno · ${roleLabel(currentRole)} · načítám notifikace…`);
+  updateIdentity();
+  applyPermissions();
+  updateNotificationBadge();
+  stockLoadMessage="Načítám notifikace…";
   render();
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
 
-  let d,h,w,m;
+  let m,ps;
   try {
-    [d,h,w,m]=await Promise.all([
-      readJson("data.json",{parts:[]}),
-      readJson("history.json",{items:[]}),
-      readJson("wishlist.json",{items:[]}),
+    toast("Načítám notifikace z GitHubu…",0);
+    [m,ps]=await Promise.all([
       (canReviewMovementRequests()||isSupervisor())
         ? readJson("movement-requests.json",{items:[]})
-        : Promise.resolve({value:{items:[]},sha:null})
+        : Promise.resolve({value:{items:[]},sha:null}),
+      canReviewMovementRequests()
+        ? readJson("push-subscriptions.json",{subscriptions:[]})
+        : Promise.resolve({value:{subscriptions:[]},sha:null})
     ]);
   } catch(error) {
+    hideToast();
+    stockLoadMessage="Notifikace se nepodařilo načíst.";
+    render();
+    throw error;
+  }
+
+  movementRequests=m.value.items||[];
+  pushSubscriptionItems=Array.isArray(ps.value.subscriptions)?ps.value.subscriptions:[];
+  fileState.movementRequests=m.sha;
+  fileState.pushSubscriptions=ps.sha;
+  updateNotificationBadge();
+  await updatePushNotificationButton();
+
+  setState(`Ověřeno · ${roleLabel(currentRole)} · načítám sklad…`);
+  stockLoadMessage="Načítám položky skladu…";
+  toast("Načítám položky skladu z GitHubu…",0);
+  render();
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+
+  let d,h,w;
+  try {
+    [d,h,w]=await Promise.all([
+      readJson("data.json",{parts:[]}),
+      readJson("history.json",{items:[]}),
+      readJson("wishlist.json",{items:[]})
+    ]);
+  } catch(error) {
+    hideToast();
     stockLoadMessage="Sklad se nepodařilo načíst.";
     render();
     throw error;
@@ -389,7 +445,6 @@ async function loadAll() {
 
   historyItems=h.value.items||[];
   wishlistItems=w.value.items||[];
-  movementRequests=m.value.items||[];
 
   if(isSupervisor()) {
     const ownName=`${currentUser.firstName} ${currentUser.lastName}`;
@@ -423,7 +478,8 @@ async function loadAll() {
     data:d.sha,
     history:h.sha,
     wishlist:w.sha,
-    movementRequests:m.sha
+    movementRequests:m.sha,
+    pushSubscriptions:ps.sha
   };
 
   stockLoadMessage="";
@@ -431,6 +487,7 @@ async function loadAll() {
 
   applyPermissions();
   startNotificationPolling();
+  hideToast();
   render();
   renderWishlist();
   updateUserSettings();

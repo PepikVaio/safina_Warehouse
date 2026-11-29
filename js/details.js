@@ -16,7 +16,7 @@ function reopenNotificationsAfterDetail() {
   requestAnimationFrame(()=>{
     const notifications=$("notificationsDialog");
     if(!notifications) return;
-    notifications.showModal();
+    openDialog(notifications);
     renderNotifications();
   });
 }
@@ -28,7 +28,7 @@ function reopenNotificationsAfterPartEdit() {
   requestAnimationFrame(()=>{
     const notifications=$("notificationsDialog");
     if(!notifications) return;
-    notifications.showModal();
+    openDialog(notifications);
     renderNotifications();
   });
 }
@@ -115,7 +115,7 @@ function showDetail(id,returnToScanner=false) {
   $("detailStockIn").disabled=!canRequestMovement();
   $("detailStockOut").disabled=!canRequestMovement();
 
-  $("detailDialog").showModal();
+  openDialog($("detailDialog"));
 
   if(p.image) {
     githubImageData(p.image).then(src=>{

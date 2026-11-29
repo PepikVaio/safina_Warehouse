@@ -26,6 +26,8 @@ async function init() {
           url.searchParams.delete("notifications");
           history.replaceState(null,"",url.pathname+url.search+url.hash);
           await openNotifications();
+        } else {
+          await maybeShowPushSetupDialog();
         }
 
       } catch(e) {

@@ -8,10 +8,13 @@ Webová aplikace používá GitHub Pages pro rozhraní a soukromý repozitář `
 - `style.css` – vzhled
 
 ## Ikony
-Ikony pocházejí z [Lucide](https://lucide.dev/icons), používají licenci [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) a jsou uložené jako SVG v `assets/icons/` nebo přímo v HTML.
+Ikony pocházejí z [Lucide](https://lucide.dev/icons), používají licenci [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) a jsou uložené jako SVG v `assets/icons/` nebo přímo v HTML. Zvoneček notifikací používá `bell.svg` a `bell-ring.svg`.
 
 ## Nasazení
 Nahraď soubory ve veřejném repozitáři `PepikVaio/safina_Warehouse`. Soukromý repozitář `safina_Warehouse_Data` neměň; aplikace do něj ukládá data přes GitHub API.
+
+### Spuštění lokálně
+Neotvírej `index.html` dvojklikem. Aplikace načítá seznamy a dialogy přes `fetch()`, který při otevření z adresy `file://` zablokuje prohlížeč. Spusť v kořenové složce projektu `python3 -m http.server 8000` a otevři `http://localhost:8000`. Přihlášení uložené na GitHub Pages se do `localhost` nepřenáší; přihlas se tam stejným aplikačním tokenem. Skladová data se i při lokálním spuštění čtou ze soukromého GitHub repozitáře.
 
 ## Push oznámení na mobil
 Oznámení používají GitHub Actions v tomto veřejném repozitáři. Action každých pět minut kontroluje nové čekající pohyby v soukromém datovém repozitáři a posílá Web Push přímo na zařízení Adminů a uživatelů Write. Nepoužívá se Firebase ani samostatný server. GitHub Pages sám neumí přijímat registrace zařízení ani spouštět úlohy na pozadí; registrace se proto ukládá jako `push-subscriptions.json` do soukromého datového repozitáře. Soubor se vytvoří při prvním zapnutí oznámení.
@@ -35,10 +38,12 @@ Uživatelé nepotřebují GitHub účet ani přístup ke GitHub Actions. Pro akt
 ### Zapnutí na iPhonu
 1. Otevři stránku aplikace v Safari.
 2. Klepni na **Sdílet → Přidat na plochu**. Otevři aplikaci novou ikonou na ploše; oznámení na iPhonu fungují pro nainstalovanou webovou aplikaci od iOS 16.4.
-3. V aplikaci otevři své jméno, klepni na **Zapnout oznámení** a v systémovém okně zvol **Povolit**.
+3. V nainstalované aplikaci otevři dialog **Notifikace** a klepni vlevo na **Zapnout**. Zobrazí se systémová žádost o povolení; zvol **Povolit**. Stejným tlačítkem, které se změní na **Vypnout**, lze odběr později odebrat.
 4. Pro ověření odešli testovací pohyb jako Supervisor a počkej na další běh GitHub Actions. Plánované spuštění může GitHub zpozdit; běžně tedy oznámení přijde do pěti minut, ne okamžitě.
 
-Při klepnutí na push se otevře aplikace v dialogu notifikací. Text na zamčené obrazovce neuvádí název dílu ani jméno uživatele. Pro vypnutí otevři své jméno → **Vypnout oznámení**. Push se posílá přes nativní push službu prohlížeče/zařízení (na iPhonu Apple Push Notification service); tato doručovací služba je nutnou součástí Web Push, není to server třetí strany provozující skladová data.
+Při klepnutí na push se otevře aplikace v dialogu notifikací. Text na zamčené obrazovce neuvádí název dílu ani jméno uživatele. Push se posílá přes nativní push službu prohlížeče/zařízení (na iPhonu Apple Push Notification service); tato doručovací služba je nutnou součástí Web Push, není to server třetí strany provozující skladová data.
+
+Při prvním přihlášení aktivního Admina nebo uživatele Write se dialog Notifikace zobrazí jednou automaticky s krátkou černou informační zprávou. Nastavení odběru zůstává v tomto dialogu.
 
 ## Uživatelé
 Správce může v aplikaci spravovat uživatele. U každého se ukládá pouze SHA-256 otisk jeho GitHub tokenu do `users.json`. Samotný token je součástí osobní pozvánky, aby se nový uživatel nemusel přihlašovat ke GitHubu. Pozvánkový odkaz je proto citlivý údaj a musí se posílat soukromě.

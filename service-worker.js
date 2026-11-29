@@ -6,7 +6,7 @@ self.addEventListener("push",event=>{
     message={body:event.data?.text?.()||""};
   }
 
-  const title=message.title||"Safina Warehouse";
+  const title=message.title||"";
   const options={
     body:message.body||"Čeká nový skladový pohyb ke schválení.",
     icon:"./assets/icons/notification-192.png",

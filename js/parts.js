@@ -21,10 +21,14 @@ function addSupplierRow(s={name:"",price:""}) {
     <button type="button" class="btn btn-remove supplier-remove" title="Odebrat dodavatele" aria-label="Odebrat dodavatele">×</button>
   `;
 
-  row.querySelector("button").onclick=()=>row.remove();
+  row.querySelector("button").onclick=()=>{
+    row.remove();
+    updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
+  };
   row.querySelector("button").disabled=!isWriter();
 
   $("suppliers").append(row);
+  updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
 }
 
 function openPart(id) {
@@ -62,7 +66,15 @@ function openPart(id) {
     }).catch(()=>{});
   }
 
-  $("partDialog").showModal();
+  const form=$("partForm");
+  const saveButton=form?.querySelector('button[type="submit"]');
+  watchSaveButton(saveButton,form,()=>({
+    fields:[...form.querySelectorAll("input:not([type=button]):not([type=submit]),select,textarea")]
+      .map(field=>field.type==="file"?field.files?.[0]?.name||"":field.value),
+    suppliers:[...$("suppliers").children].map(row=>[row.children[0].value,row.children[1].value]),
+    image:currentImageData?.name||""
+  }));
+  openDialog($("partDialog"),$("partName"));
 }
 
 async function githubImageData(path) {
@@ -131,6 +143,8 @@ function previewImage(e) {
 
 async function savePart(e) {
   e.preventDefault();
+
+  if(stopIfNothingToSave($("partForm")?.querySelector('button[type="submit"]'),e)) return;
 
   if(!requireWriter()) return;
 

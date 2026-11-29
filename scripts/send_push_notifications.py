@@ -103,6 +103,10 @@ def main():
         and item["keys"].get("p256dh")
         and item["keys"].get("auth")
     ]
+    unique_endpoints = {}
+    for subscription in subscriptions:
+        unique_endpoints[subscription["endpoint"]] = subscription
+    subscriptions = list(unique_endpoints.values())
 
     if not requests or not subscriptions:
         print(f"No pending deliveries ({len(requests)} pending requests, {len(subscriptions)} active reviewer devices).")
@@ -112,7 +116,7 @@ def main():
     attempted = state["attempted"]
     now = datetime.now(timezone.utc)
     payload = json.dumps({
-        "title": "Safina Warehouse",
+        "title": "",
         "body": "Čeká nový skladový pohyb ke schválení.",
         "url": app_url,
     }, ensure_ascii=False)

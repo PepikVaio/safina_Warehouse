@@ -65,6 +65,8 @@ function updateMovementLocations(mode=movementMode) {
 async function saveMovement(e,mode=movementMode) {
   e.preventDefault();
 
+  if(stopIfNothingToSave(movementElement("submit",mode),e)) return;
+
   if(!requireMovementAccess()) return;
   if(manualCommitCount>0) {
     toast("Počkej, až se dokončí ukládání změny karty.");
@@ -154,7 +156,9 @@ async function saveMovement(e,mode=movementMode) {
       requestedBy:`${currentUser.firstName} ${currentUser.lastName}`,
       requestedAt:new Date().toISOString()
     };
+    const submitButton=movementElement("submit",mode);
     try {
+      await withButtonLoading(submitButton,"Ukládám…",async()=>{
       await saveMovementRequest(request);
       if(mode==="out") {
         loc.qty=Number(loc.qty||0)-qty;
@@ -180,6 +184,7 @@ async function saveMovement(e,mode=movementMode) {
       if(boxInput) boxInput.value="";
       movementElement("dialog",mode).close();
       toast("Požadavek byl odeslán ke schválení.");
+      });
     } catch(error) {
       movementElement("error",mode).textContent=`Požadavek se nepodařilo uložit: ${error.message}`;
     }
@@ -262,12 +267,18 @@ function openMovementFromDetail(mode) {
   movementElement("error",mode).textContent="";
 
   updateMovementLocations(mode);
-  movementElement("dialog",mode).showModal();
+  watchSaveButton(movementElement("submit",mode),form,()=>
+    [...form.querySelectorAll("input,select,textarea")].map(field=>field.value)
+  );
+  openDialog(movementElement("dialog",mode));
 }
 
 async function refreshMovementRequests() {
   if(!canReviewMovementRequests()&&!isSupervisor()) return;
+  const revision=movementRequestsRevision;
   const latest=await readJson("movement-requests.json",{items:[]});
+  // Ignore an older poll that finished after a successful local save.
+  if(revision!==movementRequestsRevision) return movementRequests;
   movementRequests=Array.isArray(latest.value.items)?latest.value.items:[];
   fileState.movementRequests=latest.sha;
   updateNotificationBadge();
@@ -284,6 +295,10 @@ async function openNotifications() {
     toast("Chybí dialog notifikací.");
     return;
   }
+  if(!dialog.open) openDialog(dialog);
+  const list=$("notificationsList");
+  if(list) list.innerHTML='<p class="muted">Načítání požadavků…</p>';
+  updatePushNotificationButton();
   try {
     await refreshMovementRequests();
     notificationBatchIds=new Set(movementRequests
@@ -291,9 +306,10 @@ async function openNotifications() {
       .map(request=>request.id));
     notificationBatchActive=true;
     renderNotifications();
-    if(!dialog.open) dialog.showModal();
+    return true;
   } catch(error) {
     toast(`Notifikace se nepodařilo načíst: ${error.message}`);
+    return false;
   }
 }
 
@@ -398,6 +414,10 @@ function approveEditedMovementRequest(requestId,nextParts) {
 }
 
 async function saveNotifications() {
+  if($("saveNotifications")?.dataset.noChanges==="true") {
+    toast("Není co uložit.");
+    return;
+  }
   if(!canReviewMovementRequests()) {
     toast("Notifikace jsou dostupné pouze správci a uživateli Write.");
     return;

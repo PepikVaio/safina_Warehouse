@@ -278,6 +278,7 @@ async function saveMovementRequestsNow(change,actorRole) {
       throw new Error(reason);
     }
     movementRequests=next;
+    movementRequestsRevision++;
     fileState.movementRequests=result.content?.sha||null;
     updateNotificationBadge();
     return next;
@@ -329,6 +330,8 @@ async function savePushSubscriptionRecord(subscription,remove=false) {
         : result.message||`GitHub API: ${response.status}`;
       throw new Error(reason);
     }
+    pushSubscriptionItems=next;
+    fileState.pushSubscriptions=result.content?.sha||null;
     return;
   }
 

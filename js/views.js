@@ -287,6 +287,7 @@ function renderNotifications() {
 
   const status=$("notificationsStatus");
   if(status) status.textContent="";
+  setSaveButtonState($("saveNotifications"),pending.length>0);
   updateNotificationBadge();
 }
 
@@ -300,7 +301,8 @@ function updateNotificationBadge() {
     : 0;
   count.textContent=pending>99?"99+":String(pending);
   count.classList.toggle("hidden",pending===0);
-  icon.src=pending>0?"assets/icons/bell-ring.svg":"assets/icons/bell.svg";
+  icon.src=pending>0||pushNotificationsEnabled?"assets/icons/bell-ring.svg":"assets/icons/bell.svg";
+  button.classList.toggle("push-enabled",pushNotificationsEnabled);
   button.setAttribute("aria-label",pending?`Notifikace, čeká ${pending} požadavků`:"Notifikace");
 }
 

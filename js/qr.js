@@ -79,7 +79,7 @@ async function openQrScanner(readyMessage="Namiř kameru na QR kód štítku.") 
 
   if(dialog.open) return;
 
-  dialog.showModal();
+  openDialog(dialog);
 
   const status=$("qrScannerStatus");
   const video=$("qrScannerVideo");
@@ -272,7 +272,7 @@ function showPrint(id) {
   });
 
   if(!dialog.open) {
-    dialog.showModal();
+    openDialog(dialog);
   }
 }
 

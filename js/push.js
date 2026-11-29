@@ -1,5 +1,4 @@
 const SAFINA_VAPID_PUBLIC_KEY="BP6gDZh8ucIVRd8GSCAvGAd7AO94Ct6AcGLYgsZaurWCPquaW_7uceD3qi8B5t2HEuZ-uFFKJiEUcVFV0p-bLyE";
-
 function supportsPushNotifications() {
   return !!(
     window.isSecureContext&&
@@ -25,120 +24,162 @@ function base64UrlToBytes(value) {
   return Uint8Array.from(binary,char=>char.charCodeAt(0));
 }
 
-function currentPushElements() {
-  return {
-    status:$("pushNotificationStatus"),
-    enable:$("enablePushNotifications"),
-    disable:$("disablePushNotifications")
-  };
+async function isPushNotificationsEnabled() {
+  if(!supportsPushNotifications()||Notification.permission!=="granted"||!currentUserTokenHash) return false;
+  const registration=await navigator.serviceWorker.getRegistration();
+  const subscription=await registration?.pushManager.getSubscription();
+  if(!subscription) return false;
+
+  return pushSubscriptionItems.some(item=>
+    item.tokenHash===currentUserTokenHash&&item.endpoint===subscription.endpoint
+  );
 }
 
-async function updatePushControls() {
-  const {status,enable,disable}=currentPushElements();
-  if(!status||!enable||!disable) return;
+function pushEndpointStorageKey() {
+  return `safina-push-endpoint-${currentUserTokenHash}`;
+}
 
-  const allowed=!!currentUser&&canReviewMovementRequests();
-  enable.classList.toggle("hidden",!allowed);
-  disable.classList.add("hidden");
-  if(!allowed) {
-    status.textContent="Push oznámení jsou dostupná pouze pro aktivní Admin a Write.";
-    return;
-  }
-  if(!supportsPushNotifications()) {
-    status.textContent="Tento prohlížeč push oznámení nepodporuje. Otevři aplikaci přes HTTPS v podporovaném prohlížeči.";
-    enable.classList.add("hidden");
+function applyPushNotificationButtonState(enabled) {
+  const button=$("pushNotificationToggle");
+  const icon=$("pushNotificationIcon");
+  const label=$("pushNotificationLabel");
+  if(!button||!icon||!label) return;
+
+  button.dataset.enabled=String(enabled);
+  button.classList.toggle("push-enabled",enabled);
+  button.setAttribute("aria-pressed",String(enabled));
+  label.textContent=enabled?"Vypnout":"Zapnout";
+  icon.src=enabled?"assets/icons/bell-ring.svg":"assets/icons/bell.svg";
+  button.setAttribute("aria-label",enabled?"Vypnout oznámení":"Zapnout oznámení");
+  pushNotificationsEnabled=enabled;
+  updateNotificationBadge();
+}
+
+async function updatePushNotificationButton() {
+  const button=$("pushNotificationToggle");
+  if(!button) return;
+
+  const available=!!currentUser&&canReviewMovementRequests();
+  if(!available) {
+    button.classList.add("hidden");
+    pushNotificationsEnabled=false;
+    updateNotificationBadge();
     return;
   }
 
-  if(Notification.permission==="denied") {
-    status.textContent="Oznámení jsou v nastavení zařízení zablokovaná. Povol je tam a potom se vrať sem.";
-    enable.classList.add("hidden");
-    return;
-  }
-
-  if(isIosDevice()&&!isInstalledWebApp()) {
-    status.textContent="Na iPhonu nejdřív přidej aplikaci na plochu a otevři ji odtud.";
-    enable.classList.add("hidden");
-    return;
-  }
+  button.classList.remove("hidden");
+  const localEndpoint=localStorage.getItem(pushEndpointStorageKey());
+  const localEnabled=!!localEndpoint&&window.Notification?.permission==="granted";
+  applyPushNotificationButtonState(localEnabled);
 
   try {
-    const registration=await navigator.serviceWorker.getRegistration();
-    const subscription=await registration?.pushManager.getSubscription();
-    if(subscription) {
-      status.textContent="Oznámení jsou na tomto zařízení zapnutá.";
-      enable.classList.add("hidden");
-      disable.classList.remove("hidden");
-      return;
+    const enabled=await isPushNotificationsEnabled();
+    applyPushNotificationButtonState(enabled);
+    if(enabled) {
+      const registration=await navigator.serviceWorker.getRegistration();
+      const subscription=await registration?.pushManager.getSubscription();
+      if(subscription) localStorage.setItem(pushEndpointStorageKey(),subscription.endpoint);
+    } else {
+      localStorage.removeItem(pushEndpointStorageKey());
     }
-  } catch {}
-
-  status.textContent=Notification.permission==="granted"
-    ?"Pro toto zařízení ještě nejsou oznámení zapnutá."
-    :"Zapni oznámení, aby ti při zavřené aplikaci přišlo upozornění na schválení.";
-  enable.classList.remove("hidden");
+  } catch(error) {
+    console.warn("Stav push oznámení se nepodařilo načíst.",error);
+  }
 }
 
-async function enablePushNotifications() {
-  const {status,enable}=currentPushElements();
-  if(!currentUser||!canReviewMovementRequests()) {
-    toast("Push oznámení jsou dostupná pouze pro aktivní Admin a Write.");
-    return;
+async function maybeShowPushSetupDialog() {
+  if(!currentUser||!canReviewMovementRequests()) return;
+  const shownKey=`safina-push-intro-${currentUserTokenHash}`;
+  if(localStorage.getItem(shownKey)) return;
+
+  try {
+    await updatePushNotificationButton();
+    if(pushNotificationsEnabled) {
+      localStorage.setItem(shownKey,"shown");
+      return;
+    }
+    const hint=isIosDevice()&&!isInstalledWebApp()
+      ?"Na iPhonu nejdřív přidej aplikaci na plochu. Potom v Notifikacích klepni vlevo na Zapnout."
+      :!supportsPushNotifications()
+        ?"Tento prohlížeč nebo připojení nepodporuje push oznámení."
+        :"Chceš dostávat upozornění i po zavření aplikace? Klepni vlevo na Zapnout a povol je v systému.";
+    const opening=openNotifications();
+    toast(hint);
+    if(!await opening) return;
+    localStorage.setItem(shownKey,"shown");
+  } catch(error) {
+    console.warn("Úvodní informace o push oznámeních se nepodařila zobrazit.",error);
   }
-  if(isIosDevice()&&!isInstalledWebApp()) {
-    toast("Na iPhonu nejdřív otevři nabídku Sdílet v Safari, zvol Přidat na plochu a spusť aplikaci z nové ikony.");
+}
+
+async function togglePushNotifications() {
+  const button=$("pushNotificationToggle");
+  if(!button||button.disabled) return;
+  if(!currentUser||!canReviewMovementRequests()) {
+    toast("Notifikace jsou dostupné pouze správci a uživateli Write.");
     return;
   }
   if(!supportsPushNotifications()) {
     toast("Tento prohlížeč nebo připojení push oznámení nepodporuje.");
     return;
   }
+  if(isIosDevice()&&!isInstalledWebApp()) {
+    toast("Na iPhonu nejdřív přidej aplikaci na plochu a otevři ji odtud.");
+    return;
+  }
 
-  try {
-    if(status) status.textContent="Žádám o povolení oznámení…";
-    const permission=await Notification.requestPermission();
+  const enabled=button.dataset.enabled==="true";
+  const label=$("pushNotificationLabel");
+  await withButtonLoading(
+    button,
+    enabled?"Vypínám…":"Zapínám…",
+    async()=>{
+    let enabled=button.dataset.enabled==="true";
+    let permission=Notification.permission;
+
+    // Permission must be requested directly from this button click.
+    if(permission==="default") permission=await Notification.requestPermission();
     if(permission!=="granted") {
-      if(status) status.textContent=permission==="denied"
-        ?"Oznámení byla zamítnuta. Povol je v nastavení zařízení.":"Oznámení nebyla povolena.";
+      if(permission==="denied") toast("Povol oznámení v nastavení zařízení a zkus to znovu.");
       return;
     }
 
-    if(status) status.textContent="Registruji zařízení…";
-    const registration=await navigator.serviceWorker.register("./service-worker.js",{scope:"./"});
-    let subscription=await registration.pushManager.getSubscription();
-    if(!subscription) {
-      subscription=await registration.pushManager.subscribe({
-        userVisibleOnly:true,
-        applicationServerKey:base64UrlToBytes(SAFINA_VAPID_PUBLIC_KEY)
-      });
+    if(button.dataset.enabled!=="true") {
+      try {
+        enabled=await isPushNotificationsEnabled();
+      } catch {}
     }
 
-    await savePushSubscriptionRecord(subscription.toJSON());
-    toast("Oznámení jsou pro toto zařízení zapnutá.");
-  } catch(error) {
-    if(status) status.textContent=`Oznámení se nepodařilo zapnout: ${error.message}`;
-    toast(`Oznámení se nepodařilo zapnout. ${error.message}`);
-  } finally {
-    await updatePushControls();
-  }
-}
-
-async function disablePushNotifications() {
-  const {status}=currentPushElements();
-  if(!currentUser||!canReviewMovementRequests()) return;
-
-  try {
-    const registration=await navigator.serviceWorker.getRegistration();
-    const subscription=await registration?.pushManager.getSubscription();
-    if(subscription) {
-      await savePushSubscriptionRecord(subscription.toJSON(),true);
-      await subscription.unsubscribe();
+    if(enabled) {
+      const registration=await navigator.serviceWorker.getRegistration();
+      const subscription=await registration?.pushManager.getSubscription();
+      if(subscription) {
+        await savePushSubscriptionRecord(subscription.toJSON(),true);
+        await subscription.unsubscribe();
+      }
+      localStorage.removeItem(pushEndpointStorageKey());
+      pushNotificationsEnabled=false;
+      updateNotificationBadge();
+      toast("Oznámení jsou vypnutá.");
+    } else {
+      const registration=await navigator.serviceWorker.register("./service-worker.js",{scope:"./"});
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription) {
+        subscription=await registration.pushManager.subscribe({
+          userVisibleOnly:true,
+          applicationServerKey:base64UrlToBytes(SAFINA_VAPID_PUBLIC_KEY)
+        });
+      }
+      await savePushSubscriptionRecord(subscription.toJSON());
+      localStorage.setItem(pushEndpointStorageKey(),subscription.endpoint);
+      pushNotificationsEnabled=true;
+      updateNotificationBadge();
+      toast("Oznámení jsou zapnutá.");
     }
-    toast("Oznámení byla pro toto zařízení vypnuta.");
-  } catch(error) {
-    if(status) status.textContent=`Oznámení se nepodařilo vypnout: ${error.message}`;
-    toast(`Oznámení se nepodařilo vypnout. ${error.message}`);
-  } finally {
-    await updatePushControls();
-  }
+    },
+    label
+  ).catch(error=>{
+    toast(`Nastavení oznámení se nepodařilo uložit. ${error.message}`);
+  });
+  await updatePushNotificationButton();
 }

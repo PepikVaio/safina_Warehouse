@@ -108,6 +108,39 @@ button:disabled,
     text-align: center;
 }
 
+.notification-push-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff3d6;
+    color: #9d6900;
+}
+
+.notification-push-button:hover {
+    background: #ffebbf;
+    color: #805600;
+}
+
+.notification-push-icon {
+    width: 16px;
+    height: 16px;
+    filter: invert(38%) sepia(68%) saturate(694%) hue-rotate(7deg) brightness(88%) contrast(92%);
+}
+
+.notification-button.push-enabled {
+    background: #fff3d6;
+    color: #9d6900;
+}
+
+.notification-button.push-enabled:hover {
+    background: #ffebbf;
+    color: #805600;
+}
+
+.notification-button.push-enabled .notification-icon {
+    filter: invert(38%) sepia(68%) saturate(694%) hue-rotate(7deg) brightness(88%) contrast(92%);
+}
+
 .btn-remove {
     background: #fff0f0;
     color: #c0392b;

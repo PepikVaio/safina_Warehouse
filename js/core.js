@@ -6,8 +6,10 @@ const $ = id => document.getElementById(id);
 
 let parts = [], historyItems = [], wishlistItems = [], selectedPartId = null, movementMode = "in", currentDetailId = null;
 let wishlistDeletedPartIds = new Set();
-let fileState = { data: null, history: null, wishlist: null, movementRequests: null };
+let fileState = { data: null, history: null, wishlist: null, movementRequests: null, pushSubscriptions: null };
 let movementRequests = [];
+let movementRequestsRevision = 0;
+let pushSubscriptionItems = [];
 let movementRequestApprovalPending = new Set();
 let notificationBatchIds = new Set();
 let notificationBatchActive = false;
@@ -18,6 +20,7 @@ let notificationRequestToApproveOnPartSave = null;
 let currentRole = "read";
 let currentUser = null;
 let currentUserTokenHash = null;
+let pushNotificationsEnabled = false;
 let usersData = { users: [] }, usersFileSha = null, pendingInvite = null;
 let usersDraft = null;
 let currentImageData = null;
@@ -105,21 +108,79 @@ const roleLabel = role => ({
 // STAV UKLÁDACÍCH TLAČÍTEK
 // =========================================================
 
-async function withButtonLoading(button, loadingText, action) {
+async function withButtonLoading(button, loadingText, action, textTarget=button) {
   if(!button) return await action();
 
-  const originalText=button.textContent;
+  const target=textTarget||button;
+  const originalText=target.textContent;
   const wasDisabled=button.disabled;
 
   button.disabled=true;
-  button.textContent=loadingText;
+  target.textContent=loadingText;
 
   try {
     return await action();
   } finally {
     button.disabled=wasDisabled;
-    button.textContent=originalText;
+    target.textContent=originalText;
   }
+}
+
+// Native dialogs focus their first button by default, which often puts the
+// focus ring on a close or cancel control. Start each dialog at its heading;
+// dialogs with an obvious first field can pass it explicitly.
+function openDialog(dialog, focusTarget=null) {
+  if(!dialog) return;
+  dialog.showModal();
+  requestAnimationFrame(()=>{
+    if(!dialog.open) return;
+    const target=focusTarget||dialog.querySelector("h1,h2,h3,[role=heading]");
+    if(!target) return;
+    if(!target.matches("input,select,textarea,button,[tabindex]")) target.tabIndex=-1;
+    target.focus({preventScroll:true});
+  });
+}
+
+function setSaveButtonState(button,hasChanges) {
+  if(!button) return;
+  button.dataset.noChanges=hasChanges?"false":"true";
+}
+
+function watchSaveButton(button,form,getSnapshot) {
+  if(!button||!form||typeof getSnapshot!=="function") return;
+  if(!button._saveWatcher) {
+    button._saveWatcher={form,getSnapshot,baseline:""};
+    const update=()=>{
+      const watcher=button._saveWatcher;
+      setSaveButtonState(button,JSON.stringify(watcher.getSnapshot())!==watcher.baseline);
+    };
+    button._saveUpdate=update;
+    form.addEventListener("input",update);
+    form.addEventListener("change",update);
+    if(button.type==="submit") {
+      button.addEventListener("click",event=>{
+        if(button.dataset.noChanges!=="true") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        toast("Není co uložit.");
+      });
+    }
+  }
+  button._saveWatcher.form=form;
+  button._saveWatcher.getSnapshot=getSnapshot;
+  button._saveWatcher.baseline=JSON.stringify(getSnapshot());
+  setSaveButtonState(button,false);
+}
+
+function updateWatchedSaveButton(button) {
+  button?._saveUpdate?.();
+}
+
+function stopIfNothingToSave(button,event) {
+  if(button?.dataset.noChanges!=="true") return false;
+  event?.preventDefault();
+  toast("Není co uložit.");
+  return true;
 }
 
 // UDÁLOSTI
@@ -184,6 +245,7 @@ function bind() {
     detail.click();
   });
   on("saveNotifications","click",saveNotifications);
+  on("pushNotificationToggle","click",togglePushNotifications);
   on("notificationsDialog","cancel",()=>{
     notificationBatchActive=false;
   });
@@ -192,8 +254,6 @@ function bind() {
   on("addUserBtn","click",()=>openUsers("add"));
 
   on("logoutBtn","click",logout);
-  on("enablePushNotifications","click",enablePushNotifications);
-  on("disablePushNotifications","click",disablePushNotifications);
   on("settingsForm","submit",saveSettings);
   window.addEventListener("online",()=>{
     if(movementSavePending&&!movementSaveRunning) {
@@ -434,10 +494,9 @@ function updateUserSettings() {
     logoutButton.classList.toggle("hidden",!configured);
   }
 
-  if(typeof updatePushControls==="function") updatePushControls();
 }
 
-function toast(s) {
+function toast(s,duration=2800) {
   const t=$("toast");
 
   if(!t) {
@@ -458,10 +517,23 @@ function toast(s) {
 
   clearTimeout(t.toastTimer);
 
+  if(duration<=0) {
+    t.toastTimer=null;
+    return;
+  }
+
   t.toastTimer=setTimeout(()=>{
     t.classList.remove("show");
     document.body.append(t);
-  },2800);
+  },duration);
+}
+
+function hideToast() {
+  const t=$("toast");
+  if(!t) return;
+  clearTimeout(t.toastTimer);
+  t.classList.remove("show");
+  document.body.append(t);
 }
 
 function requireWriter() {
