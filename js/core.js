@@ -179,6 +179,7 @@ function bind() {
   on("userForm","submit",saveUser);
   on("closeAddUser","click",()=>$("addUserDialog")?.close());
   on("closeAddUser2","click",()=>$("addUserDialog")?.close());
+  on("githubTokenLink","click",copyNewUserTokenName);
 
   on("copyInvite","click",shareInviteLink);
   on("copyInviteOnly","click",copyInviteLink);

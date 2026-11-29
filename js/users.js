@@ -661,6 +661,49 @@ async function saveUser(e) {
   }
 }
 
+async function copyNewUserTokenName() {
+  const firstName=$("newUserFirst")?.value.trim()||"";
+  const lastName=$("newUserLast")?.value.trim()||"";
+
+  if(!firstName||!lastName) {
+    toast("Nejdřív vyplň jméno a příjmení.");
+    return;
+  }
+
+  window.open(
+    "https://github.com/settings/personal-access-tokens/new",
+    "_blank",
+    "noopener,noreferrer"
+  );
+
+  const toAscii=value=>value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .replace(/\s+/g,"_");
+  const tokenName=`safina_Warehouse_${toAscii(lastName)}_${toAscii(firstName)}`;
+
+  try {
+    await navigator.clipboard.writeText(tokenName);
+  } catch {
+    const helper=document.createElement("textarea");
+    helper.value=tokenName;
+    helper.setAttribute("readonly","");
+    helper.style.position="fixed";
+    helper.style.opacity="0";
+    document.body.appendChild(helper);
+    helper.select();
+    const copied=document.execCommand("copy");
+    helper.remove();
+
+    if(!copied) {
+      toast("Název tokenu se nepodařilo zkopírovat. Zadej jej na GitHubu ručně.");
+      return;
+    }
+  }
+
+  toast(`Název tokenu zkopírován: ${tokenName}`);
+}
+
 async function copyInviteLink() {
   const value=$("inviteLink").value;
 

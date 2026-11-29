@@ -12,6 +12,3 @@ Nabídka obrazovek a dialogů se načítá z polí `viewFiles` a `dialogFiles` v
 
 Formuláře a tabulky se doplní fiktivními údaji z `mock-data.json`. Produkční JavaScript se v preview nespouští: tlačítka neukládají změny, nepoužívá se GitHub ani přihlašovací tokeny a kamera zůstává vypnutá. Preview slouží k prohlížení aktuálních oken aplikace s ukázkovými daty.
 
-## Tip: zapamatování oprávnění ke kameře na iPhonu
-
-Pokud se aplikace při každém skenování znovu ptá na kameru, otevři ji přímo v Safari. V nabídce stránky u adresního řádku zvol **Nastavení webové stránky → Kamera → Povolit**. Safari si oprávnění může zapamatovat pro konkrétní web. Aplikaci otevírej vždy na stejné adrese a ve stejném prohlížeči; jiné vestavěné okno nebo jiná adresa může mít vlastní oprávnění.
