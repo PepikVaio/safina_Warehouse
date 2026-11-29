@@ -9,8 +9,8 @@ self.addEventListener("push",event=>{
   const title=message.title||"";
   const options={
     body:message.body||"Čeká nový skladový pohyb ke schválení.",
-    icon:"./assets/icons/notification-192.png",
-    badge:"./assets/icons/notification-192.png",
+    icon:"./assets/images/notification-192.png",
+    badge:"./assets/images/notification-192.png",
     tag:message.tag||"safina-warehouse-review",
     data:{url:message.url||"./?notifications=1"},
     renotify:false

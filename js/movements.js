@@ -38,9 +38,21 @@ function updateMovementLocations(mode=movementMode) {
     return;
   }
 
-  locationSelect.innerHTML=(p.locations||[])
-    .map((l,i)=>
-      `<option value="${i}">${esc(formatLocation(l))} – ${l.qty} ks</option>`
+  const availableLocations=(p.locations||[])
+    .map((location,index)=>({location,index}))
+    .filter(({location})=>mode!=="out"||Number(location.qty)>0);
+
+  if(mode==="out") {
+    availableLocations.sort((a,b)=>{
+      const dateA=Date.parse(a.location.stockedAt||"")||0;
+      const dateB=Date.parse(b.location.stockedAt||"")||0;
+      return dateA-dateB||a.index-b.index;
+    });
+  }
+
+  locationSelect.innerHTML=availableLocations
+    .map(({location,index})=>
+      `<option value="${index}">${esc(formatLocation(location))} – ${Number(location.qty)||0} ks</option>`
     )
     .join("");
 
@@ -48,8 +60,14 @@ function updateMovementLocations(mode=movementMode) {
     locationSelect.innerHTML+='<option value="new">＋ Zadat nové umístění</option>';
   }
 
-  if(!p.locations?.length) {
+  if(mode==="out"&&!availableLocations.length) {
+    locationSelect.innerHTML='<option value="">Na skladě není žádné množství</option>';
+  } else if(!availableLocations.length) {
     locationSelect.value=mode==="in"?"new":"";
+  }
+
+  if(mode==="out"&&availableLocations.length) {
+    locationSelect.value=String(availableLocations[0].index);
   }
 
   if(newFields&&locationSelect.value==="new") {
@@ -64,8 +82,6 @@ function updateMovementLocations(mode=movementMode) {
 
 async function saveMovement(e,mode=movementMode) {
   e.preventDefault();
-
-  if(stopIfNothingToSave(movementElement("submit",mode),e)) return;
 
   if(!requireMovementAccess()) return;
   if(manualCommitCount>0) {
@@ -267,9 +283,6 @@ function openMovementFromDetail(mode) {
   movementElement("error",mode).textContent="";
 
   updateMovementLocations(mode);
-  watchSaveButton(movementElement("submit",mode),form,()=>
-    [...form.querySelectorAll("input,select,textarea")].map(field=>field.value)
-  );
   openDialog(movementElement("dialog",mode));
 }
 
