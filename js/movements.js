@@ -40,7 +40,7 @@ function updateMovementLocations(mode=movementMode) {
 
   locationSelect.innerHTML=(p.locations||[])
     .map((l,i)=>
-      `<option value="${i}">${esc(l.rack)} / ${esc(l.box)} – ${l.qty} ks</option>`
+      `<option value="${i}">${esc(formatLocation(l))} – ${l.qty} ks</option>`
     )
     .join("");
 
@@ -103,15 +103,15 @@ async function saveMovement(e,mode=movementMode) {
     const rack=rackInput?.value.trim()||"";
     const box=boxInput?.value.trim()||"";
 
-    if(mode!=="in"||!rack||!box) {
-      error.textContent="Vyplň regál a box.";
+    if(mode!=="in"||(!rack&&!box)) {
+      error.textContent="Vyplň regál nebo vlastní umístění.";
       return;
     }
 
     let idx=p.locations.findIndex(
       l=>
-        l.rack.toLowerCase()===rack.toLowerCase()&&
-        l.box.toLowerCase()===box.toLowerCase()
+        String(l.rack||"").toLocaleLowerCase("cs-CZ")===rack.toLocaleLowerCase("cs-CZ")&&
+        String(l.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
     );
 
     if(idx<0) {
@@ -170,7 +170,7 @@ async function saveMovement(e,mode=movementMode) {
           type:"out",
           partId:p.id,
           partName:p.name,
-          location:`${loc.rack} / ${loc.box}`,
+          location:formatLocation(loc),
           qty
         }];
         render();
@@ -207,7 +207,7 @@ async function saveMovement(e,mode=movementMode) {
     type:mode,
     partId:p.id,
     partName:p.name,
-    location:`${loc.rack} / ${loc.box}`,
+    location:formatLocation(loc),
     qty
   };
 
@@ -376,12 +376,12 @@ function approveEditedMovementRequest(requestId,nextParts) {
       location={rack,box,qty:0,stockedAt:""};
       part.locations.push(location);
     }
-    if(!location) throw new Error(`Umístění ${rack} / ${box} už ve skladu není.`);
+    if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
     const qty=Number(request.qty)||0;
     if(!Number.isInteger(qty)||qty<1) throw new Error("Požadavek obsahuje neplatné množství.");
     if(request.type!=="in"&&request.type!=="out") throw new Error("Požadavek obsahuje neznámý typ pohybu.");
     if(!alreadyApplied&&request.type==="out"&&Number(location.qty||0)<qty) {
-      throw new Error(`Na umístění ${rack} / ${box} už není dost kusů pro výdej ${request.partName}.`);
+      throw new Error(`Na umístění ${formatLocation({rack,box})} už není dost kusů pro výdej ${request.partName}.`);
     }
     if(!alreadyApplied) {
       location.qty=Number(location.qty||0)+(request.type==="in"?qty:-qty);
@@ -398,7 +398,7 @@ function approveEditedMovementRequest(requestId,nextParts) {
       type:request.type,
       partId:part.id,
       partName:part.name,
-      location:`${location.rack} / ${location.box}`,
+      location:formatLocation(location),
       qty
     });
   }
@@ -456,12 +456,12 @@ async function saveNotifications() {
           location={rack,box,qty:0,stockedAt:""};
           part.locations.push(location);
         }
-        if(!location) throw new Error(`Umístění ${rack} / ${box} už ve skladu není.`);
+        if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
         const qty=Number(request.qty)||0;
         if(!Number.isInteger(qty)||qty<1) throw new Error("Požadavek obsahuje neplatné množství.");
         if(request.type!=="in"&&request.type!=="out") throw new Error("Požadavek obsahuje neznámý typ pohybu.");
         if(!alreadyApplied&&request.type==="out"&&Number(location.qty||0)<qty) {
-          throw new Error(`Na umístění ${rack} / ${box} už není dost kusů pro výdej ${request.partName}.`);
+          throw new Error(`Na umístění ${formatLocation({rack,box})} už není dost kusů pro výdej ${request.partName}.`);
         }
         if(!alreadyApplied) {
           location.qty=Number(location.qty||0)+(request.type==="in"?qty:-qty);
@@ -478,7 +478,7 @@ async function saveNotifications() {
           type:request.type,
           partId:part.id,
           partName:part.name,
-          location:`${location.rack} / ${location.box}`,
+          location:formatLocation(location),
           qty
         });
       }
@@ -560,7 +560,7 @@ async function reviewMovementRequest(requestId,action) {
         location={rack,box,qty:0,stockedAt:""};
         part.locations.push(location);
       }
-      if(!location) throw new Error(`Umístění ${rack} / ${box} už ve skladu není.`);
+      if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
       const qty=Number(request.qty)||0;
       if(!Number.isInteger(qty)||qty<1) throw new Error("Požadavek obsahuje neplatné množství.");
       if(!alreadyApplied&&request.type==="out"&&Number(location.qty||0)<qty) {
@@ -581,7 +581,7 @@ async function reviewMovementRequest(requestId,action) {
         type:request.type,
         partId:part.id,
         partName:part.name,
-        location:`${location.rack} / ${location.box}`,
+        location:formatLocation(location),
         qty
       });
       await commitAll(nextParts,nextHistory,true);

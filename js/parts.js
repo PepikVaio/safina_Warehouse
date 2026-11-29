@@ -199,7 +199,7 @@ async function savePart(e) {
         type:"in",
         partId:p.id,
         partName:p.name,
-        location:`${loc.rack||""} / ${loc.box||""}`.trim(),
+        location:formatLocation(loc),
         qty:Number(loc.qty)
       }));
     if(receipts.length) historyItems=[...historyItems,...receipts];

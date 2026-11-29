@@ -21,8 +21,15 @@
     <div class="field full hidden" id="receiptNewLocationFields">
       <span>Nové umístění</span>
       <div class="new-location-inputs">
-        <input id="receiptNewRack" placeholder="Regál" />
-        <input id="receiptNewBox" placeholder="Box" />
+        <select id="receiptNewRack" aria-label="Regál (volitelné)">
+          <option value=""></option>
+          <option value="Regál 1">Regál 1</option>
+          <option value="Regál 2">Regál 2</option>
+          <option value="Regál 3">Regál 3</option>
+          <option value="Regál 4">Regál 4</option>
+          <option value="Regál 5">Regál 5</option>
+        </select>
+        <input id="receiptNewBox" placeholder="Box nebo vlastní umístění" aria-label="Box nebo vlastní umístění" />
       </div>
     </div>
 

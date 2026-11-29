@@ -467,7 +467,7 @@ async function loadAll() {
           type:"out",
           partId:part.id,
           partName:part.name,
-          location:`${location.rack} / ${location.box}`,
+          location:formatLocation(location),
           qty:request.qty
         });
         knownRequestIds.add(request.id);

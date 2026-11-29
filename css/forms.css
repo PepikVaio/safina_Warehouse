@@ -94,7 +94,8 @@
     gap: 8px
 }
 
-.new-location-inputs input {
+.new-location-inputs input,
+.new-location-inputs select {
     width: 50%;
     min-width: 0;
     border: 1px solid #dfe5ed;

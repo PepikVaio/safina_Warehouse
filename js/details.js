@@ -100,7 +100,7 @@ function showDetail(id,returnToScanner=false) {
     const locationColumns=keyedTableColumns($("detailLocations").closest("table"));
     $("detailLocations").innerHTML=locationRows.map(location=>{
       const cells={
-        location:`${esc(location.rack)} / ${esc(location.box)}`,
+        location:esc(formatLocation(location)),
         qty:`${Number(location.qty)||0} ks`,
         date:dateText(location.stockedAt)
       };

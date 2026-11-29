@@ -48,6 +48,12 @@ let qrScannerFrame = null;
 let qrScannerLibrary = null;
 
 const total = p => (p.locations || []).reduce((n,l)=>n + (Number(l.qty)||0),0);
+const formatLocation = location => {
+  const rack=String(location?.rack||"").trim();
+  const box=String(location?.box||"").trim();
+  return `${rack}${box}`;
+};
+const formatLocationText = value => String(value||"").trim().replace(/\s*\/\s*/g,"");
 const isUserActive = u => u?.status !== "deactive";
 
 const today = () => {
@@ -238,6 +244,9 @@ function bind() {
     if(mobileDetailItem) {
       lastPartTap={id:null,at:0};
       selectedPartId=id;
+      document.querySelectorAll("#partsList .selected,#wishlistList .selected")
+        .forEach(selectedRow=>selectedRow.classList.remove("selected"));
+      row.classList.add("selected");
       showDetail(id);
       return;
     }
