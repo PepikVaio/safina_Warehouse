@@ -12,11 +12,18 @@ function keyedTableCells(columns,cells) {
     .join("");
 }
 
-function stockImageMarkup(part,className) {
+function stockMobileImageMarkup(part) {
   const image=part.image
     ? `<img data-stock-image="${esc(part.image)}" alt="" loading="lazy">`
     : `<span class="stock-image-placeholder" aria-hidden="true"></span>`;
-  return `<span class="${className}">${image}</span>`;
+  return `<span class="stock-row-image">${image}</span>`;
+}
+
+function stockTableImageMarkup(part) {
+  const image=part.image
+    ? `<img data-stock-image="${esc(part.image)}" alt="" loading="lazy">`
+    : `<span class="stock-image-placeholder" aria-hidden="true"></span>`;
+  return `<span class="stock-table-image">${image}</span>`;
 }
 
 function switchView(view) {
@@ -161,12 +168,11 @@ function render() {
       ? ""
       : filtered.map(p=>{
         const qty=total(p);
-        const positiveLocations=(p.locations||[]).filter(location=>Number(location.qty)>0);
-        const locationText=positiveLocations
+        const locationText=(p.locations||[])
           .map(location=>[location.rack,location.box].map(value=>String(value||"").trim()).filter(Boolean).join(" / "))
           .filter(Boolean)
           .join(" / ");
-        const image=stockImageMarkup(p,"stock-row-image");
+        const image=stockMobileImageMarkup(p);
         const identifier=[p.id,!isReader()?locationText:""].filter(Boolean).join(" · ");
 
         return `<article data-id="${esc(p.id)}" class="user-row stock-row ${selectedPartId===p.id?"selected":""}" tabindex="0" aria-label="${esc(p.name)}">
@@ -205,7 +211,7 @@ function render() {
       supplier:esc(s.name||"—"),
       price:esc(s.price||"—"),
       dates:isReader()?"":dates,
-      image:stockImageMarkup(p,"stock-table-image")
+      image:stockTableImageMarkup(p)
     };
 
     return `<tr data-id="${esc(p.id)}" tabindex="0" class="${selectedPartId===p.id?"selected":""} ${!isReader()&&min>0&&qty<min?"below-minimum":""}">${keyedTableCells(columns,cells)}</tr>`;
