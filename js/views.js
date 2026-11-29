@@ -8,13 +8,27 @@ function keyedTableColumns(table) {
 
 function keyedTableCells(columns,cells) {
   return columns
-    .map(column=>`<td>${cells[column]??""}</td>`)
+    .map(column=>`<td data-column="${esc(column)}">${cells[column]??""}</td>`)
     .join("");
 }
 
 function switchView(view) {
   if(!hasActiveAccess()) {
     openSettings();
+    return;
+  }
+
+  if(view==="notifications") {
+    void openNotifications();
+    return;
+  }
+
+  if(view==="history"&&isReader()) {
+    toast("Historie není pro roli Reader dostupná.");
+    return;
+  }
+  if(view==="orders"&&isReader()) {
+    toast("Objednávky nejsou pro roli Reader dostupné.");
     return;
   }
 
@@ -117,15 +131,15 @@ function render() {
     const cells={
       name:`<strong>${esc(p.name)}</strong><br><small>${esc(p.id)}</small>`,
       partNumber:esc(p.partNumber||"—"),
-      qty:`<span class="qty ${qty===0?"zero":""}">${qty} ks</span>`,
+      qty:isReader()?"":`<span class="qty ${qty===0?"zero":""}">${qty} ks</span>`,
       minimum:String(min||"—"),
-      location:loc||"—",
+      location:isReader()?"":(loc||"—"),
       supplier:esc(s.name||"—"),
       price:esc(s.price||"—"),
-      dates
+      dates:isReader()?"":dates
     };
 
-    return `<tr data-id="${esc(p.id)}" class="${selectedPartId===p.id?"selected":""} ${min>0&&qty<min?"below-minimum":""}">${keyedTableCells(columns,cells)}</tr>`;
+    return `<tr data-id="${esc(p.id)}" class="${selectedPartId===p.id?"selected":""} ${!isReader()&&min>0&&qty<min?"below-minimum":""}">${keyedTableCells(columns,cells)}</tr>`;
   }).join("")||'<tr><td colspan="8">Žádné položky neodpovídají filtru.</td></tr>';
 
   $("statParts").textContent=stockLoadMessage?"…":parts.length;
@@ -149,7 +163,24 @@ function renderHistory() {
   const q=$("historySearch").value.toLocaleLowerCase("cs-CZ");
   const f=$("historyFilter").value;
 
-  const rows=historyItems
+  const knownRequestIds=new Set(historyItems.map(item=>item.requestId).filter(Boolean));
+  const pendingRows=canReviewMovementRequests()
+    ? movementRequests
+      .filter(request=>request.status==="pending"&&!knownRequestIds.has(request.id))
+      .map(request=>({
+        requestId:request.id,
+        status:"pending",
+        at:request.requestedAt,
+        user:request.requestedBy,
+        type:request.type,
+        partId:request.partId,
+        partName:request.partName,
+        location:`${request.location?.rack||""} / ${request.location?.box||""}`,
+        qty:request.qty
+      }))
+    : [];
+
+  const rows=[...historyItems,...pendingRows]
     .filter(h=>
       (f==="all"||h.type===f)&&
       [h.user,h.partName,h.partId,h.location,h.type]
@@ -164,13 +195,13 @@ function renderHistory() {
   $("historyTable").innerHTML=rows.map(h=>{
     const cells={
       date:dateTimeText(h.at),
-      user:esc(h.user||"—"),
+      user:`${esc(h.user||"—")}${h.approvedBy?`<br><small>Schválil: ${esc(h.approvedBy)}</small>`:""}`,
       part:`${esc(h.partName)}<br><small>${esc(h.partId)}</small>`,
       movement:h.type==="in"?"Naskladnění":"Vyskladnění",
       location:esc(h.location),
       qty:`<span class="qty">${h.type==="in"?"+":"−"}${h.qty} ks</span>`
     };
-    return `<tr>${keyedTableCells(columns,cells)}</tr>`;
+    return `<tr class="${h.status==="pending"?"movement-pending":""}">${keyedTableCells(columns,cells)}</tr>`;
   }).join("")||'<tr><td colspan="6">Historie je prázdná.</td></tr>';
 }
 
@@ -215,12 +246,62 @@ function renderWishlist() {
       date:group.requests.map(request=>dateTimeText(request.at)).join("<br>"),
       user:group.requests.map(request=>esc(request.user||"—")).join("<br>"),
       name:esc(part?.name||group.partName||"—"),
-      totalQty:`<span class="qty">${totalQty==null?"—":`${Number(totalQty)||0} ks`}</span>`,
-      location:locations||"—"
+      totalQty:isReader()?"":`<span class="qty">${totalQty==null?"—":`${Number(totalQty)||0} ks`}</span>`,
+      location:isReader()?"":(locations||"—")
     };
 
     return `<tr data-id="${esc(group.partId)}" class="${selectedPartId===group.partId?"selected":""}">${keyedTableCells(columns,cells)}</tr>`;
   }).join("")||'<tr><td colspan="5">Wishlist je prázdný.</td></tr>';
+}
+
+function renderNotifications() {
+  const list=$("notificationsList");
+  if(!list) return;
+  const pending=movementRequests
+    .filter(request=>request.status==="pending")
+    .slice()
+    .sort((a,b)=>String(a.requestedAt||"").localeCompare(String(b.requestedAt||"")));
+  if(notificationBatchActive) pending.forEach(request=>notificationBatchIds.add(request.id));
+
+  list.innerHTML=pending.map(request=>{
+    const part=parts.find(candidate=>candidate.id===request.partId);
+    let remaining=part?total(part):0;
+    for(const item of pending) {
+      if(item.partId!==request.partId) continue;
+      remaining+=item.type==="in"?(Number(item.qty)||0):-(Number(item.qty)||0);
+      if(item.id===request.id) break;
+    }
+    const qty=Number(request.qty)||0;
+    const delta=request.type==="in"?`+${qty}`:`−${qty}`;
+    const remainder=Number.isFinite(remaining)?Math.max(0,remaining):0;
+    const operation=request.type==="in"?"Naskladnění":"Vyskladnění";
+    return `
+      <article class="user-row movement-request-row" data-request-detail="${esc(request.partId)}" data-request-id="${esc(request.id)}" tabindex="0" role="button" aria-label="Otevřít detail dílu ${esc(request.partName||"")}">
+        <span class="user-row-info">
+          <strong>${esc(request.partName||"—")}</strong>
+          <small><span class="movement-request-light ${request.type==="in"?"movement-request-light--in":"movement-request-light--out"}" aria-hidden="true"></span>${operation} | ${esc(request.requestedBy||"—")} · ${dateTimeText(request.requestedAt)}</small>
+          <small>${esc(request.location?.rack||"")} / ${esc(request.location?.box||"")} · ${delta} ks (celkem zůstane ${Math.max(0,remainder)} ks)</small>
+        </span>
+      </article>`;
+  }).join("")||'<p class="muted">Žádné pohyby nečekají na schválení.</p>';
+
+  const status=$("notificationsStatus");
+  if(status) status.textContent="";
+  updateNotificationBadge();
+}
+
+function updateNotificationBadge() {
+  const button=$("notificationsBtn");
+  const count=$("notificationsCount");
+  const icon=$("notificationsIcon");
+  if(!button||!count||!icon) return;
+  const pending=canReviewMovementRequests()
+    ? movementRequests.filter(request=>request.status==="pending").length
+    : 0;
+  count.textContent=pending>99?"99+":String(pending);
+  count.classList.toggle("hidden",pending===0);
+  icon.src=pending>0?"assets/icons/bell-ring.svg":"assets/icons/bell.svg";
+  button.setAttribute("aria-label",pending?`Notifikace, čeká ${pending} požadavků`:"Notifikace");
 }
 
 

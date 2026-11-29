@@ -3,6 +3,36 @@
 
 let detailReturnToScanner=false;
 
+function closeDetailDialog() {
+  selectedNotificationMovementRequestId=null;
+  $("detailDialog")?.close();
+  reopenNotificationsAfterDetail();
+}
+
+function reopenNotificationsAfterDetail() {
+  if(!returnToNotificationsAfterDetail) return;
+  returnToNotificationsAfterDetail=false;
+  selectedNotificationMovementRequestId=null;
+  requestAnimationFrame(()=>{
+    const notifications=$("notificationsDialog");
+    if(!notifications) return;
+    notifications.showModal();
+    renderNotifications();
+  });
+}
+
+function reopenNotificationsAfterPartEdit() {
+  notificationRequestToApproveOnPartSave=null;
+  if(!returnToNotificationsAfterPartEdit) return;
+  returnToNotificationsAfterPartEdit=false;
+  requestAnimationFrame(()=>{
+    const notifications=$("notificationsDialog");
+    if(!notifications) return;
+    notifications.showModal();
+    renderNotifications();
+  });
+}
+
 function showDetail(id,returnToScanner=false) {
   if(!hasActiveAccess()) return;
 
@@ -31,10 +61,10 @@ function showDetail(id,returnToScanner=false) {
       <div>
         <p><strong>Interní ID:</strong> ${esc(p.id)}</p>
         <p><strong>Objednací číslo:</strong> ${esc(p.partNumber||"—")}</p>
-        <p><strong>Celkové množství:</strong> ${qty} ks</p>
+        ${isReader()?"":`<p><strong>Celkové množství:</strong> ${qty} ks</p>`}
         <p><strong>Minimální množství:</strong> ${min||"—"}</p>
 
-        ${min>0&&qty<min?'<p class="warning-text">Pod minimálním množstvím</p>':""}
+        ${!isReader()&&min>0&&qty<min?'<p class="warning-text">Pod minimálním množstvím</p>':""}
 
         <p><strong>Interní karta:</strong> ${esc(p.internalCard||"—")}</p>
         <p><strong>Středisko:</strong> ${esc(p.costCenter||"—")}</p>
@@ -51,8 +81,7 @@ function showDetail(id,returnToScanner=false) {
         .join("")||"<li>—</li>"}
     </ul>
 
-    <h3>Umístění</h3>
-
+    ${isReader()?"":`<h3>Umístění</h3>
     <div class="table-wrap">
       <table>
         <thead>
@@ -62,24 +91,29 @@ function showDetail(id,returnToScanner=false) {
             <th data-column="date">Datum naskladnění</th>
           </tr>
         </thead>
-
         <tbody id="detailLocations"></tbody>
       </table>
-    </div>
+    </div>`}
   `;
 
-  const locationColumns=keyedTableColumns($("detailLocations").closest("table"));
-  $("detailLocations").innerHTML=locationRows.map(location=>{
-    const cells={
-      location:`${esc(location.rack)} / ${esc(location.box)}`,
-      qty:`${Number(location.qty)||0} ks`,
-      date:dateText(location.stockedAt)
-    };
-    return `<tr>${keyedTableCells(locationColumns,cells)}</tr>`;
-  }).join("")||'<tr><td colspan="3">Zatím bez umístění.</td></tr>';
+  if(!isReader()) {
+    const locationColumns=keyedTableColumns($("detailLocations").closest("table"));
+    $("detailLocations").innerHTML=locationRows.map(location=>{
+      const cells={
+        location:`${esc(location.rack)} / ${esc(location.box)}`,
+        qty:`${Number(location.qty)||0} ks`,
+        date:dateText(location.stockedAt)
+      };
+      return `<tr>${keyedTableCells(locationColumns,cells)}</tr>`;
+    }).join("")||'<tr><td colspan="3">Zatím bez umístění.</td></tr>';
+  }
 
-  $("detailEdit").classList.remove("hidden");
+  $("detailEdit").classList.toggle("hidden",!isWriter());
   $("detailEdit").disabled=!isWriter();
+  $("detailStockIn").classList.toggle("hidden",!canRequestMovement());
+  $("detailStockOut").classList.toggle("hidden",!canRequestMovement());
+  $("detailStockIn").disabled=!canRequestMovement();
+  $("detailStockOut").disabled=!canRequestMovement();
 
   $("detailDialog").showModal();
 

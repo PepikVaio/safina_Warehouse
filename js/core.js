@@ -6,7 +6,15 @@ const $ = id => document.getElementById(id);
 
 let parts = [], historyItems = [], wishlistItems = [], selectedPartId = null, movementMode = "in", currentDetailId = null;
 let wishlistDeletedPartIds = new Set();
-let fileState = { data: null, history: null, wishlist: null };
+let fileState = { data: null, history: null, wishlist: null, movementRequests: null };
+let movementRequests = [];
+let movementRequestApprovalPending = new Set();
+let notificationBatchIds = new Set();
+let notificationBatchActive = false;
+let returnToNotificationsAfterDetail = false;
+let returnToNotificationsAfterPartEdit = false;
+let selectedNotificationMovementRequestId = null;
+let notificationRequestToApproveOnPartSave = null;
 let currentRole = "read";
 let currentUser = null;
 let usersData = { users: [] }, usersFileSha = null, pendingInvite = null;
@@ -18,6 +26,7 @@ let currentAccessStatus = "";
 let accountResolved = false;
 let stockLoadMessage = "";
 let stockSearchTimer = null;
+let notificationPollTimer = null;
 
 let qrScannerStream = null;
 let qrScannerFrame = null;
@@ -68,6 +77,14 @@ const hasActiveAccess = () =>
   currentAccessStatus !== "deactive" &&
   currentAccessStatus !== "removed";
 
+const isSupervisor = () => hasActiveAccess() && currentRole === "supervisor";
+
+const canRequestMovement = () => hasActiveAccess() && (isWriter() || isSupervisor());
+
+const canReviewMovementRequests = () => isWriter();
+
+const isReader = () => hasActiveAccess() && currentRole === "read";
+
 const isWriter = () =>
   hasActiveAccess() &&
   (currentRole === "write" || currentRole === "admin");
@@ -79,6 +96,7 @@ const isAdmin = () =>
 const roleLabel = role => ({
   read:"Read – pouze prohlížení",
   write:"Write – úpravy skladu",
+  supervisor:"Supervisor – pohyby ke schválení",
   admin:"Admin – správce"
 })[role] || role;
 
@@ -145,6 +163,29 @@ function bind() {
   // Přihlášení a profil
   on("settingsBtn","click",openSettings);
   on("userManagementBtn","click",()=>openUsers("list"));
+  on("notificationsBtn","click",()=>openNotifications());
+  on("closeNotifications","click",cancelNotifications);
+  on("closeNotifications2","click",cancelNotifications);
+  on("notificationsList","click",e=>{
+    const detail=e.target.closest("[data-request-detail]");
+    if(!detail) return;
+    const id=detail.dataset.requestDetail;
+    if(!parts.some(part=>part.id===id)) return;
+    selectedNotificationMovementRequestId=detail.dataset.requestId||null;
+    returnToNotificationsAfterDetail=true;
+    $("notificationsDialog")?.close();
+    requestAnimationFrame(()=>showDetail(id));
+  });
+  on("notificationsList","keydown",e=>{
+    const detail=e.target.closest("[data-request-detail]");
+    if(!detail||(e.key!=="Enter"&&e.key!==" ")) return;
+    e.preventDefault();
+    detail.click();
+  });
+  on("saveNotifications","click",saveNotifications);
+  on("notificationsDialog","cancel",()=>{
+    notificationBatchActive=false;
+  });
 
   on("listUsersBtn","click",()=>openUsers("list"));
   on("addUserBtn","click",()=>openUsers("add"));
@@ -157,7 +198,7 @@ function bind() {
     }
   });
   window.addEventListener("beforeunload",e=>{
-    if(movementSavePending||movementSaveRunning) {
+    if(movementSavePending||movementSaveRunning||movementRequestApprovalPending.size) {
       e.preventDefault();
       e.returnValue="";
     }
@@ -193,6 +234,7 @@ function bind() {
   on("closeDialog","click",()=>$("partDialog")?.close());
   on("cancelPart","click",()=>$("partDialog")?.close());
   on("partForm","submit",savePart);
+  on("partDialog","close",reopenNotificationsAfterPartEdit);
 
   on("addSupplier","click",()=>addSupplierRow());
   on("partImage","change",previewImage);
@@ -245,14 +287,19 @@ function bind() {
   });
 
   // Detail dílu
-  on("closeDetail","click",()=>$("detailDialog")?.close());
-  on("detailClose2","click",()=>$("detailDialog")?.close());
+  on("closeDetail","click",closeDetailDialog);
+  on("detailClose2","click",closeDetailDialog);
+  on("detailDialog","close",reopenNotificationsAfterDetail);
 
   on("detailEdit","click",()=>{
+    if(!requireWriter()) return;
     const id=currentDetailId;
+    notificationRequestToApproveOnPartSave=selectedNotificationMovementRequestId;
+    selectedNotificationMovementRequestId=null;
+    returnToNotificationsAfterPartEdit=returnToNotificationsAfterDetail;
+    returnToNotificationsAfterDetail=false;
     $("detailDialog")?.close();
-
-    if(requireWriter()) openPart(id);
+    openPart(id);
   });
 
   on("detailStockIn","click",()=>openMovementFromDetail("in"));
@@ -430,6 +477,24 @@ function requireWriter() {
     return false;
   }
 
+  return true;
+}
+
+function requireMovementAccess() {
+  if(!currentUser) {
+    openSettings();
+    toast("Nejdříve se přihlas do skladu.");
+    return false;
+  }
+  if(!hasActiveAccess()) {
+    openSettings();
+    toast("Tvůj účet je deaktivován.");
+    return false;
+  }
+  if(!canRequestMovement()) {
+    toast("Tento účet nemá oprávnění k příjmu ani výdeji.");
+    return false;
+  }
   return true;
 }
 

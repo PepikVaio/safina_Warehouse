@@ -1,14 +1,19 @@
 /* Shared styling for the main application screens and lists. */
 .page-heading {
+    position: relative;
     display: flex;
     justify-content: space-between;
-    align-items: end;
+    align-items: flex-start;
     margin-bottom: 24px
 }
 
 .page-heading h1 {
     font-size: 29px;
     margin: 0 0 7px
+}
+
+.page-heading-title {
+    width: 100%
 }
 
 .stats {
@@ -75,7 +80,70 @@
     padding: 24px
 }
 
+.notification-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap
+}
+
+.movement-request-row {
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    cursor: pointer;
+}
+
+.movement-request-row:focus,
+#notificationsDialog:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.movement-request-light {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 7px;
+    border-radius: 50%;
+    vertical-align: 1px;
+}
+
+.movement-request-light--in {
+    background: #22a06b;
+    box-shadow: 0 0 0 3px #e8f6ef;
+}
+
+.movement-request-light--out {
+    background: #dc5252;
+    box-shadow: 0 0 0 3px #fff0f0;
+}
+
+.movement-request-row .user-row-info small + small {
+    margin-top: 2px;
+}
+
+.movement-pending > td {
+    background: #fff0f0 !important;
+    color: #8f2525;
+}
+
+.role-reader #stockView [data-column="qty"],
+.role-reader #stockView [data-column="location"],
+.role-reader #stockView [data-column="dates"],
+.role-reader #wishlistView [data-column="location"],
+.role-reader #wishlistView [data-column="totalQty"] {
+    display: none
+}
+
 @media (max-width:760px) {
+    .notification-button {
+        right: -2px
+    }
+
+    .movement-request-row {
+        grid-template-columns: 10px minmax(0, 1fr);
+    }
+
     .page-heading h1 {
         font-size: 24px
     }

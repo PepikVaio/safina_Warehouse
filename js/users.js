@@ -38,7 +38,7 @@ function readInviteFromUrl() {
       data.token&&
       data.firstName&&
       data.lastName&&
-      ["read","write","admin"].includes(data.role)
+      ["read","write","supervisor","admin"].includes(data.role)
     ) {
       pendingInvite=data;
     }
@@ -643,8 +643,18 @@ async function saveUser(e) {
       $("inviteLink").value=url;
       $("newUserToken").value="";
 
-      $("addUserDialog")?.close();
-      $("sendInviteDialog")?.showModal();
+      const addDialog=$("addUserDialog");
+      if(addDialog?.open) {
+        await new Promise(resolve=>{
+          addDialog.addEventListener("close",resolve,{once:true});
+          addDialog.close();
+        });
+      }
+
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const inviteDialog=$("sendInviteDialog");
+      inviteDialog?.showModal();
+      requestAnimationFrame(()=>$("copyInvite")?.focus());
 
       $("userSaveStatus").textContent=
         `Uživatel ${firstName} ${lastName} byl uložen do soukromého GitHub repozitáře. Pozvánka je platná 5 minut.`;

@@ -191,6 +191,29 @@ async function savePart(e) {
     if(receipts.length) historyItems=[...historyItems,...receipts];
   }
 
+  if(notificationRequestToApproveOnPartSave) {
+    const requestId=notificationRequestToApproveOnPartSave;
+    try {
+      await approveEditedMovementRequest(requestId,next);
+      notificationRequestToApproveOnPartSave=null;
+      $("partDialog").close();
+      toast("Karta byla upravena a pohyb schválen.");
+      if(imageFile) {
+        void uploadImage(imageFile,id)
+          .then(path=>{
+            const savedPart=parts.find(item=>item.id===id);
+            if(!savedPart) return;
+            savedPart.image=path;
+            queueMovementSave();
+          })
+          .catch(error=>toast(`Karta je uložená, ale obrázek se nepodařilo nahrát. ${error.message}`));
+      }
+    } catch(error) {
+      toast(`Kartu a pohyb se nepodařilo uložit: ${error.message}`);
+    }
+    return;
+  }
+
   parts=next;
   render();
   updateUserSettings();

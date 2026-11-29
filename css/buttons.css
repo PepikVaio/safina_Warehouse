@@ -64,6 +64,50 @@ button:disabled,
     background: #e8eefc;
     color: #234b9a
 }
+
+.notification-button {
+    position: absolute;
+    top: 0;
+    right: clamp(-24px, calc(720px - 50vw), 0px);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    border: 0;
+    border-radius: 8px;
+    background: #eef2f7;
+    color: #667085;
+    cursor: pointer;
+}
+
+.notification-button:hover {
+    background: #e4eaf2;
+    color: #2563eb;
+}
+
+.notification-icon {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+
+.notification-count {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: #dc5252;
+    color: #fff;
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 15px;
+    text-align: center;
+}
+
 .btn-remove {
     background: #fff0f0;
     color: #c0392b;
@@ -71,4 +115,37 @@ button:disabled,
 
 .btn-remove:hover {
     background: #ffe4e4;
+}
+
+.nav-btn::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    background-color: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.nav-btn[data-view="stock"] {
+    --icon: url("../assets/icons/layout-grid.svg");
+}
+
+.nav-btn[data-view="wishlist"] {
+    --icon: url("../assets/icons/heart.svg");
+}
+
+.nav-btn[data-view="orders"] {
+    --icon: url("../assets/icons/shopping-cart.svg");
+}
+
+.nav-btn[data-view="history"] {
+    --icon: url("../assets/icons/rotate-ccw-clock.svg");
 }

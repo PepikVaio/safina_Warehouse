@@ -283,7 +283,7 @@ async function loadRole() {
       throw new Error("Uživatel v users.json nemá vyplněné jméno a příjmení.");
     }
 
-    if(!["read","write","admin"].includes(match.role)) {
+    if(!["read","write","supervisor","admin"].includes(match.role)) {
       throw new Error("Uživatel v users.json má neplatnou roli.");
     }
 
@@ -361,12 +361,15 @@ async function loadAll() {
   stockLoadMessage="Načítám položky skladu…";
   render();
 
-  let d,h,w;
+  let d,h,w,m;
   try {
-    [d,h,w]=await Promise.all([
+    [d,h,w,m]=await Promise.all([
       readJson("data.json",{parts:[]}),
       readJson("history.json",{items:[]}),
-      readJson("wishlist.json",{items:[]})
+      readJson("wishlist.json",{items:[]}),
+      (canReviewMovementRequests()||isSupervisor())
+        ? readJson("movement-requests.json",{items:[]})
+        : Promise.resolve({value:{items:[]},sha:null})
     ]);
   } catch(error) {
     stockLoadMessage="Sklad se nepodařilo načíst.";
@@ -384,17 +387,48 @@ async function loadAll() {
 
   historyItems=h.value.items||[];
   wishlistItems=w.value.items||[];
+  movementRequests=m.value.items||[];
+
+  if(isSupervisor()) {
+    const ownName=`${currentUser.firstName} ${currentUser.lastName}`;
+    const knownRequestIds=new Set(historyItems.map(item=>item.requestId).filter(Boolean));
+    movementRequests
+      .filter(request=>request.status==="pending"&&request.type==="out"&&request.requestedBy===ownName&&!knownRequestIds.has(request.id))
+      .forEach(request=>{
+        const part=parts.find(item=>item.id===request.partId);
+        const location=part?.locations.find(item=>
+          String(item.rack||"").toLocaleLowerCase("cs-CZ")===String(request.location?.rack||"").toLocaleLowerCase("cs-CZ")&&
+          String(item.box||"").toLocaleLowerCase("cs-CZ")===String(request.location?.box||"").toLocaleLowerCase("cs-CZ")
+        );
+        if(!part||!location) return;
+        location.qty=Math.max(0,Number(location.qty||0)-(Number(request.qty)||0));
+        historyItems.push({
+          requestId:request.id,
+          status:"pending",
+          at:request.requestedAt,
+          user:request.requestedBy,
+          type:"out",
+          partId:part.id,
+          partName:part.name,
+          location:`${location.rack} / ${location.box}`,
+          qty:request.qty
+        });
+        knownRequestIds.add(request.id);
+      });
+  }
 
   fileState={
     data:d.sha,
     history:h.sha,
-    wishlist:w.sha
+    wishlist:w.sha,
+    movementRequests:m.sha
   };
 
   stockLoadMessage="";
   setState(`GitHub · ${roleLabel(currentRole)}`);
 
   applyPermissions();
+  startNotificationPolling();
   render();
   renderWishlist();
   updateUserSettings();

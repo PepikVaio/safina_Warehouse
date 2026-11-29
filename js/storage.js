@@ -248,6 +248,54 @@ async function saveWishlistNow() {
   throw new Error("Seznam mezitím upravil jiný uživatel. Zkus požadavek znovu.");
 }
 
+async function saveMovementRequestsNow(change,actorRole) {
+  if(!hasActiveAccess()) throw new Error("Uživatel už nemá aktivní přístup.");
+  if(actorRole==="supervisor"&&!isSupervisor()) throw new Error("Pouze Supervisor může zadat požadavek.");
+  if(actorRole==="reviewer"&&!canReviewMovementRequests()) throw new Error("Nemáš oprávnění vyřídit požadavek.");
+
+  for(let attempt=0;attempt<4;attempt++) {
+    const current=await readJson("movement-requests.json",{items:[]});
+    const items=Array.isArray(current.value.items)?current.value.items:[];
+    const next=change(items);
+    const body={
+      message:"Aktualizace požadavků na skladový pohyb",
+      content:encodeContent(JSON.stringify({items:next},null,2)),
+      branch:profile().branch||"main"
+    };
+    if(current.sha) body.sha=current.sha;
+
+    const response=await fetch(apiUrl("movement-requests.json",REPO_NAME),{
+      method:"PUT",
+      headers:apiHeaders(),
+      body:JSON.stringify(body)
+    });
+    const result=await response.json();
+    if(response.status===409||response.status===422) continue;
+    if(!response.ok) {
+      const reason=response.status===403
+        ? "GitHub token musí mít povolený zápis do datového repozitáře."
+        : result.message||`GitHub API: ${response.status}`;
+      throw new Error(reason);
+    }
+    movementRequests=next;
+    fileState.movementRequests=result.content?.sha||null;
+    updateNotificationBadge();
+    return next;
+  }
+  throw new Error("Seznam požadavků mezitím změnil někdo další. Obnov stránku a zkus to znovu.");
+}
+
+function saveMovementRequest(request) {
+  return enqueueCommit(()=>saveMovementRequestsNow(items=>[
+    ...items.filter(item=>item.id!==request.id),request
+  ],"supervisor"));
+}
+
+function removeMovementRequest(requestId) {
+  return enqueueCommit(()=>saveMovementRequestsNow(items=>
+    items.filter(item=>item.id!==requestId),"reviewer"));
+}
+
 async function uploadImage(file,id) {
   if(!requireWriter()) {
     throw new Error("Nemáš oprávnění k zápisu.");
@@ -292,42 +340,62 @@ async function uploadImage(file,id) {
 function applyPermissions() {
   const writer=!!currentUser&&isWriter();
   const admin=isAdmin();
+  const canMove=!!currentUser&&canRequestMovement();
+  const canReview=!!currentUser&&canReviewMovementRequests();
+  const reader=isReader();
+  document.body.classList.toggle("role-reader",reader);
 
   const userManagementBtn=$("userManagementBtn");
   if(userManagementBtn) {
     userManagementBtn.classList.toggle("hidden",!admin);
   }
 
+  const notificationsBtn=$("notificationsBtn");
+  if(notificationsBtn) notificationsBtn.classList.toggle("hidden",!canReview);
+  document.querySelectorAll('.nav-btn[data-view="history"],.nav-btn[data-view="orders"]').forEach(button=>{
+    button.classList.toggle("hidden",reader);
+  });
+  [$("statQty")?.closest(".stat-card"),$("statLow")?.closest(".stat-card")].forEach(card=>{
+    if(card) card.classList.toggle("hidden",reader);
+  });
+  $("stockFilter")?.classList.toggle("hidden",reader);
+
   const listUsersBtn=$("listUsersBtn");
   if(listUsersBtn) {
+    listUsersBtn.classList.toggle("hidden",!admin);
     listUsersBtn.disabled=!admin;
   }
 
   const addUserBtn=$("addUserBtn");
   if(addUserBtn) {
-    addUserBtn.disabled=!admin;
+    addUserBtn.classList.toggle("hidden",!admin);
   }
 
   updateUserSettings();
 
-  [
-    "newPartBtn",
-    "detailEdit",
-    "detailStockIn",
-    "detailStockOut",
-    "partSaveButton",
-    "addSupplier"
-  ].forEach(id=>{
+  ["newPartBtn","detailEdit","partSaveButton","addSupplier"].forEach(id=>{
     const el=$(id);
-    if(el) el.disabled=!writer;
+    if(el) {
+      el.classList.toggle("hidden",!writer);
+      el.disabled=!writer;
+    }
+  });
+
+  ["detailStockIn","detailStockOut"].forEach(id=>{
+    const el=$(id);
+    if(el) {
+      el.classList.toggle("hidden",!canMove);
+      el.disabled=!canMove;
+    }
   });
 
   ["in","out"].forEach(mode=>{
     const submit=movementElement("submit",mode);
 
     if(submit) {
-      submit.disabled=!writer;
-      submit.classList.toggle("permission-disabled",!writer);
+      submit.classList.toggle("hidden",!canMove);
+      submit.disabled=!canMove;
+      submit.classList.toggle("permission-disabled",!canMove);
     }
   });
 
@@ -343,17 +411,7 @@ function applyPermissions() {
     b.disabled=!writer;
   });
 
-  const newPartBtn=$("newPartBtn");
-  if(newPartBtn) newPartBtn.classList.toggle("permission-disabled",!writer);
-
-  const detailEdit=$("detailEdit");
-  if(detailEdit) detailEdit.classList.toggle("permission-disabled",!writer);
-
-  const detailStockIn=$("detailStockIn");
-  if(detailStockIn) detailStockIn.disabled=!writer;
-
-  const detailStockOut=$("detailStockOut");
-  if(detailStockOut) detailStockOut.disabled=!writer;
+  updateNotificationBadge();
 }
 
 

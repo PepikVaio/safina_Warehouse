@@ -28,7 +28,7 @@
 
     <div class="top-actions">
       <span class="save-state" id="saveState" aria-hidden="true">Nepřipojeno</span>
-      <button class="btn btn-primary" id="newPartBtn">＋ Nová karta</button>
+      <button class="btn btn-primary hidden" id="newPartBtn">＋ Nová karta</button>
       <button class="btn btn-light" id="settingsBtn">
         <span id="userIdentity">Ověřuji účet…</span>
       </button>
@@ -37,11 +37,15 @@
 
   <main class="container">
     <section class="page-heading">
-      <div>
+      <div class="page-heading-title">
         <p class="eyebrow" id="pageEyebrow">SKLADOVÁ EVIDENCE</p>
         <h1 id="pageTitle">Přehled skladu</h1>
         <p class="muted" id="pageDescription">Sdílený sklad synchronizovaný přes soukromý GitHub.</p>
       </div>
+      <button class="notification-button hidden" id="notificationsBtn" type="button" aria-label="Notifikace" title="Notifikace">
+        <img class="notification-icon" id="notificationsIcon" src="assets/icons/bell.svg" alt="" />
+        <span class="notification-count hidden" id="notificationsCount">0</span>
+      </button>
     </section>
 
     <section class="stats">
@@ -62,10 +66,10 @@
     </section>
 
     <nav class="main-nav">
-      <button class="nav-btn active" data-view="stock">▦ Sklad</button>
-      <button class="nav-btn" data-view="wishlist">♡ Wishlist</button>
-      <button class="nav-btn" data-view="orders">🛒 Objednávky</button>
-      <button class="nav-btn" data-view="history">◷ Historie</button>
+      <button class="nav-btn active" data-view="stock">Sklad</button>
+      <button class="nav-btn" data-view="wishlist">Wishlist</button>
+      <button class="nav-btn" data-view="orders">Objednávky</button>
+      <button class="nav-btn" data-view="history">Historie</button>
     </nav>
 
     <div id="appView"></div>
@@ -97,7 +101,8 @@
       "pages/dialogs/qr-scanner.html",
       "pages/dialogs/receipt.html",
       "pages/dialogs/issue.html",
-      "pages/dialogs/user.html"
+      "pages/dialogs/user.html",
+      "pages/dialogs/notifications.html"
     ];
 
     async function loadFiles(files) {

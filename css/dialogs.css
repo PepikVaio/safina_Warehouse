@@ -479,6 +479,12 @@
         grid-column: 1 / -1;
     }
 
+    .movement-request-row .notification-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
     .user-row select {
         grid-column: 1;
         width: 100%;

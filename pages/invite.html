@@ -173,6 +173,7 @@
       return {
         read: "Read – pouze prohlížení",
         write: "Write – úpravy skladu",
+        supervisor: "Supervisor – pohyby ke schválení",
         admin: "Admin – správce"
       }[role] || role;
     }
@@ -210,7 +211,7 @@
           !data.token ||
           !data.firstName ||
           !data.lastName ||
-          !["read", "write", "admin"].includes(data.role) ||
+          !["read", "write", "supervisor", "admin"].includes(data.role) ||
           !data.inviteExpiresAt
         ) {
           throw new Error("Neplatné údaje pozvánky.");
