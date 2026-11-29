@@ -22,3 +22,6 @@ Tokeny vytváří správce pod účtem `PepikVaio` a musí mít přístup k repo
 
 ## Poznámka k zabezpečení
 GitHub Fine-grained token s Contents: Read and write může přes GitHub API měnit všechny soubory v daném repozitáři, včetně `users.json`. Role v aplikaci omezuje ovládací prvky uživatelského rozhraní, nikoli samotná oprávnění tokenu GitHubu.
+
+## Tip: zapamatování oprávnění ke kameře na iPhonu
+Pokud se aplikace při každém skenování znovu ptá na kameru, otevři ji přímo v Safari. V nabídce stránky u adresního řádku zvol **Nastavení webové stránky → Kamera → Povolit**. Safari si oprávnění může zapamatovat pro konkrétní web. Aplikaci otevírej vždy na stejné adrese a ve stejném prohlížeči; jiné vestavěné okno nebo jiná adresa může mít vlastní oprávnění.

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Náhled oken – Safina Warehouse</title>
+  <style>
+    body { padding: 20px; }
+    .preview-selector { max-width: 620px; margin: 0 auto 18px; }
+    .preview-selector select { width: 100%; padding: 10px; }
+    .preview-note { max-width: 620px; margin: 0 auto 18px; color: #667085; }
+    #previewHost { min-height: 160px; }
+    #previewHost > .view { padding: 0; }
+    #previewHost > dialog[open] { position: relative; display: block; inset: auto; margin: 24px auto; }
+    #previewError { max-width: 620px; margin: 24px auto; padding: 16px; background: #fff; border: 1px solid #c33; color: #811; white-space: pre-wrap; }
+    .preview-qr { width: 116px; height: 116px; display: grid; place-items: center; border: 8px solid #172033; background: repeating-conic-gradient(#172033 0 25%, #fff 0 50%) 0 / 18px 18px; color: #172033; font-size: 11px; font-weight: 700; text-align: center; }
+    .preview-safe { max-width: 620px; margin: 0 auto 18px; padding: 10px 12px; border: 1px solid #d8e4f2; border-radius: 8px; color: #475467; background: #f8fafc; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="preview-selector">
+    <label class="field">
+      <span>Vyber obrazovku nebo dialog</span>
+      <select id="fragmentSelect" disabled><option>Načítám seznam…</option></select>
+    </label>
+  </div>
+  <p class="preview-safe">Náhled načítá aktuální HTML a CSS aplikace. Zobrazená data jsou fiktivní. Aplikační skripty ani připojení ke GitHubu se nespouštějí.</p>
+  <div id="previewHost" aria-live="polite"></div>
+
+  <script>
+    const select = document.getElementById("fragmentSelect");
+    const host = document.getElementById("previewHost");
+    let mock = { parts: [], users: [], history: [], wishlist: [] };
+    let entries = [];
+
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+    const text = (id, value) => { const el = host.querySelector(`#${id}`); if (el) el.textContent = value; };
+    const value = (id, data) => { const el = host.querySelector(`#${id}`); if (el) el.value = data; };
+    const rowCells = (table, rows) => {
+      const body = table?.querySelector("tbody");
+      if (!body) return;
+      const columns = [...table.querySelectorAll("thead th[data-column]")].map(th => th.dataset.column);
+      body.innerHTML = rows.length ? rows.map(row => `<tr>${columns.map(col => `<td>${row[col] ?? "—"}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${Math.max(columns.length, 1)}">Zatím bez položek.</td></tr>`;
+    };
+
+    async function loadSource() {
+      const [indexResponse, dataResponse] = await Promise.all([
+        fetch("../index.html", { cache: "no-store" }),
+        fetch("mock-data.json", { cache: "no-store" })
+      ]);
+      if (!indexResponse.ok) throw new Error("Hlavní index.html se nepodařilo načíst.");
+      if (!dataResponse.ok) throw new Error("Soubor mock-data.json se nepodařilo načíst.");
+      const source = await indexResponse.text();
+      mock = { ...mock, ...await dataResponse.json() };
+
+      // Reuse the same page registries as the real app, so new registered screens and dialogs appear here automatically.
+      const readRegistry = name => {
+        const match = source.match(new RegExp(`const\\s+${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*;`));
+        return match ? [...match[1].matchAll(/["']([^"']+\.html)["']/g)].map(found => found[1]) : [];
+      };
+      const views = readRegistry("viewFiles");
+      const dialogs = readRegistry("dialogFiles");
+      entries = [
+        ...views.map(path => ({ path, kind: "Obrazovky" })),
+        ...dialogs.map(path => ({ path, kind: "Dialogy" }))
+      ];
+      if (!entries.length) throw new Error("V hlavním index.html jsem nenašel seznam obrazovek ani dialogů.");
+
+      const links = [...source.matchAll(/<link\b[^>]*>/gi)].map(match => match[0]).filter(tag => /rel=["']stylesheet["']/i.test(tag));
+      for (const tag of links) {
+        const href = tag.match(/href=["']([^"']+)["']/i)?.[1];
+        if (!href || /^(https?:|\/\/|data:)/i.test(href)) continue;
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = new URL(`../${href}`, location.href).href;
+        link.dataset.appStyle = "true";
+        document.head.appendChild(link);
+      }
+
+      select.innerHTML = "";
+      for (const kind of ["Obrazovky", "Dialogy"]) {
+        const group = document.createElement("optgroup");
+        group.label = kind;
+        for (const entry of entries.filter(item => item.kind === kind)) {
+          const option = document.createElement("option");
+          option.value = entry.path;
+          option.textContent = entry.path.split("/").pop().replace(/\.html$/i, "");
+          group.append(option);
+        }
+        if (group.children.length) select.append(group);
+      }
+      select.disabled = false;
+      await loadPreview();
+    }
+
+    async function loadPreview() {
+      host.replaceChildren();
+      const entry = entries.find(item => item.path === select.value);
+      if (!entry) return;
+      try {
+        const response = await fetch(`../${entry.path}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Soubor ${entry.path} se nepodařilo načíst (${response.status}).`);
+        const template = document.createElement("template");
+        template.innerHTML = await response.text();
+        host.append(template.content.cloneNode(true));
+        fillPreview(entry.path);
+
+        const dialog = host.querySelector("dialog");
+        if (dialog) dialog.setAttribute("open", "");
+        else host.querySelector(".view")?.classList.remove("hidden");
+
+        // Keep the preview self-contained: forms and action buttons never call production behavior.
+        host.querySelectorAll("form").forEach(form => form.addEventListener("submit", event => event.preventDefault()));
+        host.querySelectorAll("button").forEach(button => {
+          button.addEventListener("click", event => {
+            if (button.type === "submit") event.preventDefault();
+          });
+        });
+        host.querySelectorAll('input[type="file"]').forEach(input => input.disabled = true);
+        host.querySelectorAll('input[type="password"]').forEach(input => { input.value = "fiktivni-hodnota-nahledu"; });
+      } catch (error) {
+        const box = document.createElement("pre");
+        box.id = "previewError";
+        box.textContent = error.message;
+        host.append(box);
+      }
+    }
+
+    function handlePreviewClick(event) {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (/close|cancel|zavřít|zrusit|zrušit/i.test(`${button.id} ${button.textContent}`)) {
+        const dialog = host.querySelector("dialog[open]");
+        if (dialog) dialog.removeAttribute("open");
+      }
+    }
+
+    host.addEventListener("click", handlePreviewClick);
+
+    function fillPreview(path) {
+      const parts = mock.parts || [];
+      const users = mock.users || [];
+      const sample = parts[0] || {};
+      const locations = sample.locations || [];
+      const partName = escapeHtml(sample.name || "Ukázkový díl");
+      const partId = escapeHtml(sample.id || "ND-00001");
+      const partNumber = escapeHtml(sample.partNumber || "DEMO-001");
+
+      if (/\/lists\/stock\.html$/i.test(path)) {
+        const rows = parts.map(part => {
+          const qty = (part.locations || []).reduce((sum, loc) => sum + (Number(loc.qty) || 0), 0);
+          const supplier = part.suppliers?.[0] || {};
+          const cell = {
+            name: `<strong>${escapeHtml(part.name)}</strong><br><small>${escapeHtml(part.id)}</small>`,
+            partNumber: escapeHtml(part.partNumber || "—"),
+            qty: `<span class="qty">${qty} ks</span>`,
+            minimum: String(Number(part.minimumQty) || "—"),
+            location: (part.locations || []).map(loc => `${escapeHtml(loc.rack)} / ${escapeHtml(loc.box)} (${Number(loc.qty) || 0})`).join("<br>") || "—",
+            supplier: escapeHtml(supplier.name || "—"),
+            price: escapeHtml(supplier.price || "—"),
+            dates: (part.locations || []).map(loc => escapeHtml(loc.stockedAt || "—")).join("<br>") || "—"
+          };
+          return cell;
+        });
+        rowCells(host.querySelector("table"), rows);
+      }
+      if (/\/lists\/history\.html$/i.test(path)) {
+        rowCells(host.querySelector("table"), (mock.history || []).map(item => ({
+          date: new Date(item.at).toLocaleString("cs-CZ"), user: escapeHtml(item.user),
+          part: `${escapeHtml(item.partName)}<br><small>${escapeHtml(item.partId)}</small>`,
+          movement: item.type === "in" ? "Naskladnění" : "Vyskladnění",
+          location: escapeHtml(item.location), qty: `${item.type === "in" ? "+" : "−"}${Number(item.qty)} ks`
+        })));
+      }
+      if (/\/lists\/wishlist\.html$/i.test(path)) {
+        rowCells(host.querySelector("table"), (mock.wishlist || []).map(item => {
+          const part = parts.find(candidate => candidate.id === item.partId) || {};
+          return {
+            date: escapeHtml(item.at || item.date || "—"), name: escapeHtml(part.name || item.partName),
+            location: (part.locations || []).map(loc => `${escapeHtml(loc.rack)} / ${escapeHtml(loc.box)} (${Number(loc.qty) || 0})`).join("<br>") || "—",
+            totalQty: `${(part.locations || []).reduce((sum, loc) => sum + (Number(loc.qty) || 0), 0)} ks`,
+            user: escapeHtml(item.user || "—")
+          };
+        }));
+      }
+
+      const prefix = /\/dialogs\/receipt\.html$/i.test(path) ? "receipt" : /\/dialogs\/issue\.html$/i.test(path) ? "issue" : "";
+      if (prefix) {
+        const partSelect = host.querySelector(`#${prefix}Part`);
+        if (partSelect) partSelect.innerHTML = parts.map(part => `<option value="${escapeHtml(part.id)}">${escapeHtml(part.name)} (${escapeHtml(part.id)})</option>`).join("");
+        const locationSelect = host.querySelector(`#${prefix}Location`);
+        if (locationSelect) {
+          locationSelect.innerHTML = locations.map((loc, index) => `<option value="${index}">${escapeHtml(loc.rack)} / ${escapeHtml(loc.box)} – ${Number(loc.qty) || 0} ks</option>`).join("");
+          if (prefix === "receipt") locationSelect.innerHTML += '<option value="new">＋ Zadat nové umístění</option>';
+        }
+        value(`${prefix}Qty`, "3");
+      }
+      if (/\/dialogs\/add-user\.html$/i.test(path)) {
+        value("newUserFirst", "Eva"); value("newUserLast", "Testovací"); value("newUserRole", "write");
+      }
+      if (/\/dialogs\/login\.html$/i.test(path)) {
+        const token = host.querySelector("#accessToken");
+        if (token) { token.type = "text"; token.value = "Náhled – bez přihlášení"; token.readOnly = true; }
+        const label = host.querySelector("#accessToken")?.closest(".field")?.querySelector("span");
+        if (label) label.textContent = "Pouze ukázkový přístup";
+      }
+      if (/\/dialogs\/new-card\.html$/i.test(path)) {
+        value("partName", sample.name || "Ukázkový díl"); value("partNumber", sample.partNumber || "DEMO-001");
+        value("partInternalId", "ND-00004"); value("partCard", "K-1204"); value("partCostCenter", "T6");
+        value("partMachine", "Lis 02"); value("partMinimum", "6"); value("partNote", "Ukázková poznámka k dílu.");
+        const suppliers = host.querySelector("#suppliers");
+        if (suppliers) suppliers.innerHTML = '<div class="supplier-row"><input value="Ukázkový dodavatel" disabled><input value="245 Kč" disabled><button type="button" class="btn btn-remove">×</button></div>';
+      }
+      if (/\/dialogs\/list-users\.html$/i.test(path)) {
+        const list = host.querySelector("#usersList");
+        if (list) list.innerHTML = users.map(user => `<div class="user-row"><div class="user-row-info"><strong>${escapeHtml(user.lastName)} ${escapeHtml(user.firstName)}</strong><small><span class="user-role-label">${escapeHtml(user.role)}</span></small></div><span></span><div class="user-actions"><button class="btn btn-light" type="button">Deaktivovat</button><button class="btn btn-remove" type="button">×</button></div></div>`).join("");
+      }
+      if (/\/dialogs\/part-detail\.html$/i.test(path)) {
+        text("detailTitle", sample.name || "Ukázkový díl");
+        const content = host.querySelector("#detailContent");
+        if (content) content.innerHTML = `<div class="detail-top"><div><p><strong>Interní ID:</strong> ${partId}</p><p><strong>Objednací číslo:</strong> ${partNumber}</p><p><strong>Celkové množství:</strong> ${locations.reduce((sum, loc) => sum + (Number(loc.qty) || 0), 0)} ks</p><p><strong>Minimální množství:</strong> ${Number(sample.minimumQty) || 0}</p><p><strong>Interní karta:</strong> ${escapeHtml(sample.internalCard || "—")}</p><p><strong>Středisko:</strong> ${escapeHtml(sample.costCenter || "—")}</p><p><strong>Zařízení:</strong> ${escapeHtml(sample.machine || "—")}</p><p><strong>Poznámka:</strong> ${escapeHtml(sample.note || "—")}</p></div></div><h3>Dodavatelé</h3><p>${escapeHtml(sample.suppliers?.[0]?.name || "Ukázkový dodavatel")} – ${escapeHtml(sample.suppliers?.[0]?.price || "245 Kč")}</p><h3>Umístění</h3><div class="table-wrap"><table><thead><tr><th>Umístění</th><th>Množství</th><th>Datum naskladnění</th></tr></thead><tbody>${locations.map(loc => `<tr><td>${escapeHtml(loc.rack)} / ${escapeHtml(loc.box)}</td><td>${Number(loc.qty) || 0} ks</td><td>${escapeHtml(loc.stockedAt || "—")}</td></tr>`).join("")}</tbody></table></div>`;
+      }
+      if (/\/dialogs\/print-label\.html$/i.test(path)) {
+        text("printName", sample.name || "Ukázkový díl");
+        const info = host.querySelector("#printInfo"); if (info) info.innerHTML = `<strong>${partId}</strong><br>${partNumber}`;
+        const qr = host.querySelector("#printQr"); if (qr) qr.innerHTML = '<div class="preview-qr">UKÁZKOVÝ<br>QR</div>';
+      }
+      if (/\/dialogs\/send-invite\.html$/i.test(path)) value("inviteLink", "preview://pozvanka/eva-testovaci");
+      if (/\/dialogs\/user\.html$/i.test(path)) {
+        text("settingsFirstName", "Testovací"); text("settingsLastName", "Správce");
+        text("settingsAccountType", "Administrátor · fiktivní účet"); text("settingsRole", "Admin – správce");
+        text("settingsLastLogin", "28. 11. 2026, 09:30"); text("settingsOperationCount", "7"); text("appVersion", "Náhled");
+        host.querySelector("#userProfileInfo")?.classList.remove("hidden");
+      }
+      if (/\/dialogs\/qr-scanner\.html$/i.test(path)) {
+        const video = host.querySelector("#qrScannerVideo"); if (video) video.hidden = true;
+        const status = host.querySelector("#qrScannerStatus"); if (status) status.textContent = "Ukázkový režim – kamera není spuštěna.";
+      }
+    }
+
+    select.addEventListener("change", loadPreview);
+    loadSource().catch(error => {
+      host.innerHTML = "";
+      const box = document.createElement("pre"); box.id = "previewError"; box.textContent = error.message; host.append(box);
+    });
+  </script>
+</body>
+</html>

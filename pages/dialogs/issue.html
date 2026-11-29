@@ -1,0 +1,33 @@
+<dialog class="dialog" id="issueDialog">
+  <div class="dialog-header">
+    <div>
+      <p class="eyebrow">VÝDEJ MATERIÁLU</p>
+      <h2>Výdej</h2>
+    </div>
+    <button class="icon-btn" id="closeIssueDialog" type="button" aria-label="Zavřít">×</button>
+  </div>
+
+  <form class="form-grid" id="issueForm">
+    <label class="field full">
+      <span>Náhradní díl</span>
+      <select id="issuePart" required></select>
+    </label>
+
+    <label class="field full">
+      <span>Umístění</span>
+      <select id="issueLocation" required></select>
+    </label>
+
+    <label class="field">
+      <span>Množství (ks)</span>
+      <input id="issueQty" type="number" min="1" step="1" value="1" required />
+    </label>
+
+    <p class="inline-error full" id="issueError"></p>
+
+    <div class="dialog-footer full">
+      <button class="btn btn-light" id="issueCancel" type="button">Zrušit</button>
+      <button class="btn btn-primary" id="issueSubmit" type="submit">Uložit</button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,25 @@
+<dialog class="dialog qr-scanner-dialog" id="qrScannerDialog">
+  <div class="dialog-header">
+    <div>
+      <p class="eyebrow">SKENOVÁNÍ QR KÓDU</p>
+      <h2>Skenovat štítek</h2>
+    </div>
+    <button class="icon-btn" type="button" id="closeQrScanner" aria-label="Zavřít">×</button>
+  </div>
+
+  <div class="qr-scanner-stage">
+    <video id="qrScannerVideo" autoplay muted playsinline class="qr-scanner-video"></video>
+
+    <div class="qr-scanner-frame"></div>
+  </div>
+
+  <p id="qrScannerStatus" class="qr-scanner-status">
+    Připravuji kameru…
+  </p>
+
+  <div class="dialog-footer">
+    <button type="button" id="qrScannerCancel" class="btn btn-light qr-scanner-cancel">Zavřít skener</button>
+  </div>
+
+  <canvas id="qrScannerCanvas" hidden></canvas>
+</dialog>

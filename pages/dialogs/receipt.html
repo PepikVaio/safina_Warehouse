@@ -1,0 +1,41 @@
+<dialog class="dialog" id="receiptDialog">
+  <div class="dialog-header">
+    <div>
+      <p class="eyebrow">PŘÍJEM MATERIÁLU</p>
+      <h2>Příjem</h2>
+    </div>
+    <button class="icon-btn" id="closeReceiptDialog" type="button" aria-label="Zavřít">×</button>
+  </div>
+
+  <form class="form-grid" id="receiptForm">
+    <label class="field full">
+      <span>Náhradní díl</span>
+      <select id="receiptPart" required></select>
+    </label>
+
+    <label class="field full">
+      <span>Umístění</span>
+      <select id="receiptLocation" required></select>
+    </label>
+
+    <div class="field full hidden" id="receiptNewLocationFields">
+      <span>Nové umístění</span>
+      <div class="new-location-inputs">
+        <input id="receiptNewRack" placeholder="Regál" />
+        <input id="receiptNewBox" placeholder="Box" />
+      </div>
+    </div>
+
+    <label class="field">
+      <span>Množství (ks)</span>
+      <input id="receiptQty" type="number" min="1" step="1" value="1" required />
+    </label>
+
+    <p class="inline-error full" id="receiptError"></p>
+
+    <div class="dialog-footer full">
+      <button class="btn btn-light" id="receiptCancel" type="button">Zrušit</button>
+      <button class="btn btn-primary" id="receiptSubmit" type="submit">Uložit</button>
+    </div>
+  </form>
+</dialog>
