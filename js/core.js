@@ -126,17 +126,20 @@ async function withButtonLoading(button, loadingText, action, textTarget=button)
   }
 }
 
-// Native dialogs focus their first button by default, which often puts the
-// focus ring on a close or cancel control. Start each dialog at its heading;
-// dialogs with an obvious first field can pass it explicitly.
+// Keep focus inside native dialogs without highlighting a close/cancel button
+// or the heading. Forms can pass their preferred field explicitly.
 function openDialog(dialog, focusTarget=null) {
   if(!dialog) return;
   dialog.showModal();
   requestAnimationFrame(()=>{
     if(!dialog.open) return;
-    const target=focusTarget||dialog.querySelector("h1,h2,h3,[role=heading]");
-    if(!target) return;
-    if(!target.matches("input,select,textarea,button,[tabindex]")) target.tabIndex=-1;
+    const firstTextField=dialog.querySelector(
+      'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([disabled]):not([readonly]),textarea:not([disabled])'
+    );
+    const target=focusTarget||(
+      firstTextField&&!firstTextField.closest(".hidden")?firstTextField:dialog
+    );
+    if(target===dialog) dialog.tabIndex=-1;
     target.focus({preventScroll:true});
   });
 }

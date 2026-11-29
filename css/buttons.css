@@ -9,12 +9,12 @@
 }
 
 .btn-primary {
-    background: #2563eb;
+    background: #f47b20;
     color: #fff
 }
 
 .btn-primary:hover {
-    background: #1d4ed8
+    background: #dc6810
 }
 
 .btn-light {
@@ -33,8 +33,8 @@
 }
 
 .mini-btn:hover {
-    border-color: #9bb8f3;
-    background: #f5f8ff
+    border-color: #f5b27f;
+    background: #fff8f2
 }
 
 .icon-btn {
@@ -61,8 +61,8 @@ button:disabled,
 }
 
 .top-actions #userManagementBtn {
-    background: #e8eefc;
-    color: #234b9a
+    background: #fff0e3;
+    color: #8f4100
 }
 
 .notification-button {
@@ -83,7 +83,7 @@ button:disabled,
 
 .notification-button:hover {
     background: #e4eaf2;
-    color: #2563eb;
+    color: #f47b20;
 }
 
 .notification-icon {

@@ -34,7 +34,7 @@ body {
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: #3b82f6;
+    background: #f47b20;
     display: grid;
     place-items: center;
     font-weight: 800
@@ -68,7 +68,7 @@ body {
 .container {
     max-width: 1440px;
     margin: 0 auto;
-    padding: 34px 24px 70px
+    padding: 24px 24px 70px
 }
 
 .eyebrow {
@@ -158,11 +158,11 @@ tbody tr {
 }
 
 tbody tr.selected {
-    background: #eaf1ff
+    background: #fff3e8
 }
 
 tbody tr.selected:hover {
-    background: #e3edff
+    background: #ffead6
 }
 
 .part-name {

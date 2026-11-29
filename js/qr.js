@@ -227,37 +227,20 @@ function showPrint(id) {
   }
 
   $("printName").textContent=p.name||"";
-  $("printInfo").innerHTML="";
+  $("printInternalId").textContent=`Interní ID: ${p.id||"—"}`;
+  $("printMachine").textContent=p.machine||"";
+  $("printMachineField").classList.toggle("hidden",!p.machine);
+  const supplierList=$("printSuppliers");
+  supplierList.innerHTML="";
+  const suppliers=(p.suppliers||[])
+    .map(s=>String(s?.name||"").trim())
+    .filter(Boolean);
+  (suppliers.length?suppliers:["—"]).forEach(name=>{
+    const item=document.createElement("div");
+    item.textContent=name;
+    supplierList.appendChild(item);
+  });
   $("printQr").innerHTML="";
-
-  function addPrintField(label,value) {
-    if(!value||!String(value).trim()) return;
-
-    const field=document.createElement("div");
-    field.className="print-field";
-
-    const title=document.createElement("div");
-    title.className="print-field-label";
-    title.textContent=label;
-
-    const text=document.createElement("div");
-    text.className="print-field-value";
-    text.textContent=value;
-
-    field.append(title,text);
-    $("printInfo").appendChild(field);
-  }
-
-  addPrintField("OBJEDNACÍ ČÍSLO",p.partNumber);
-
-  const supplier=(p.suppliers||[])
-    .find(s=>s?.name?.trim());
-
-  if(supplier) {
-    addPrintField("DODAVATEL",supplier.name);
-  }
-
-  addPrintField("TYP ZAŘÍZENÍ",p.machine);
 
   if(!window.QRCode) {
     toast("Knihovna QR kódů není dostupná.");
