@@ -306,6 +306,10 @@
     overflow-wrap: anywhere;
 }
 
+.stock-row-location {
+    overflow-wrap: anywhere;
+}
+
 .stock-row-qty {
     justify-self: end;
     font-size: 15px;

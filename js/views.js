@@ -173,13 +173,12 @@ function render() {
           .filter(Boolean)
           .join(" / ");
         const image=stockMobileImageMarkup(p);
-        const identifier=[p.id,!isReader()?locationText:""].filter(Boolean).join(" · ");
-
         return `<article data-id="${esc(p.id)}" class="user-row stock-row ${selectedPartId===p.id?"selected":""}" tabindex="0" aria-label="${esc(p.name)}">
           ${image}
           <div class="user-row-info">
             <strong>${esc(p.name)}</strong>
-            <small>${esc(identifier||"—")}</small>
+            <small>${esc(p.id||"—")}</small>
+            ${!isReader()&&locationText?`<small class="stock-row-location">${esc(locationText)}</small>`:""}
           </div>
           ${isReader()?"":`<strong class="stock-row-qty qty ${qty===0?"zero":""}">${qty} ks</strong>`}
         </article>`;
