@@ -191,9 +191,16 @@ function bind() {
   on("wishlistTable","click",handlePartRowClick);
   on("wishlistList","click",handlePartRowClick);
 
-  document.querySelectorAll(".nav-btn[data-view]").forEach(b=>{
-    b.addEventListener("click",()=>switchView(b.dataset.view));
+  document.querySelectorAll(".mobile-bottom-nav .nav-btn").forEach(b=>{
+    if(b.dataset.view) b.addEventListener("click",()=>switchView(b.dataset.view));
+    // iOS can defer a click on a fixed control until momentum scrolling ends.
+    // Handle the touch immediately and cancel the delayed synthetic click.
+    b.addEventListener("touchstart",event=>{
+      event.preventDefault();
+      b.click();
+    },{passive:false});
   });
+  moveMobileNavIndicator("stock");
 
   // Příjem a výdej
   on("closeReceiptDialog","click",()=>movementElement("dialog","in").close());

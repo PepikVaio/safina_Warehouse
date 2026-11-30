@@ -31,6 +31,15 @@ function setTableLines(element,values) {
   });
 }
 
+function moveMobileNavIndicator(view) {
+  const indicator=document.querySelector(".mobile-bottom-nav .mobile-nav-indicator");
+  const index={stock:0,wishlist:1,orders:2,history:3}[view];
+  if(!indicator||index===undefined) return;
+
+  // Five fixed equal columns with a 1px gap: position without forcing layout.
+  indicator.style.left=`calc(${index*20}% + ${index*0.2}px)`;
+}
+
 function switchView(view) {
   if(!hasActiveAccess()) {
     openSettings();
@@ -54,6 +63,7 @@ function switchView(view) {
   document.querySelectorAll(".nav-btn").forEach(b=>{
     b.classList.toggle("active",b.dataset.view===view);
   });
+  moveMobileNavIndicator(view);
 
   document.querySelectorAll("#appView .view").forEach(screen=>{
     screen.classList.add("hidden");
