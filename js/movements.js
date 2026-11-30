@@ -319,6 +319,7 @@ async function openNotifications() {
   if(!dialog.open) openDialog(dialog);
   const list=$("notificationsList");
   if(list) list.innerHTML='<p class="muted">Načítání požadavků…</p>';
+  beginPushNotificationDraft();
   updatePushNotificationButton();
   try {
     await refreshMovementRequests();
@@ -334,11 +335,16 @@ async function openNotifications() {
   }
 }
 
-function cancelNotifications() {
+function discardNotificationChanges() {
   notificationBatchActive=false;
   notificationBatchIds.clear();
   const status=$("notificationsStatus");
   if(status) status.textContent="";
+  discardPushNotificationDraft();
+}
+
+function cancelNotifications() {
+  discardNotificationChanges();
   $("notificationsDialog")?.close();
 }
 
@@ -454,6 +460,7 @@ async function saveNotifications() {
   try {
     await withButtonLoading(button,"Ukládám…",async()=>{
       await loadAll();
+      const pushChanged=await savePushNotificationDraft();
       const batch=movementRequests.filter(request=>
         request.status==="pending"&&batchIds.has(request.id)
       );
@@ -519,7 +526,9 @@ async function saveNotifications() {
       notificationBatchIds.clear();
       renderNotifications();
       $("notificationsDialog")?.close();
-      toast(`Uloženo a schváleno: ${approved.length} pohybů.`);
+      toast(pushChanged&&approved.length===0
+        ?"Nastavení oznámení uloženo."
+        :`Uloženo a schváleno: ${approved.length} pohybů.`);
     });
   } catch(error) {
     const status=$("notificationsStatus");

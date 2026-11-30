@@ -69,9 +69,10 @@ tbody > tr.list-load-sentinel > td {
     border: 0;
     background: transparent;
     color: #667085;
-    padding: 13px 17px;
-    font: inherit;
-    font-size: 13px;
+    padding: 0 var(--app-button-padding-x);
+    font-family: inherit;
+    font-size: var(--app-button-font-size);
+    font-weight: var(--app-button-font-weight);
     cursor: pointer;
     border-bottom: 2px solid transparent
 }

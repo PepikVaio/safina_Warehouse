@@ -8,12 +8,6 @@ function bind() {
   const brandMark=$("brandMark");
   if(brandMark) {
     brandMark.addEventListener("click",()=>window.location.reload());
-    brandMark.addEventListener("keydown",e=>{
-      if(e.key==="Enter"||e.key===" ") {
-        e.preventDefault();
-        window.location.reload();
-      }
-    });
   }
 
   const on=(id,event,fn)=>{
@@ -123,7 +117,7 @@ function bind() {
   on("saveNotifications","click",saveNotifications);
   on("pushNotificationToggle","click",togglePushNotifications);
   on("notificationsDialog","cancel",()=>{
-    notificationBatchActive=false;
+    discardNotificationChanges();
   });
 
   on("listUsersBtn","click",()=>openUsers("list"));

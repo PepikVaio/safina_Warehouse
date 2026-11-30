@@ -6,7 +6,7 @@
     --mobile-nav-side-inset: 12px;
     --mobile-nav-bottom-gap: 22px;
     --mobile-nav-button-height: 52px;
-    --mobile-nav-icon-size: 18px;
+    --mobile-nav-icon-size: var(--app-button-icon-size);
     --mobile-glass-blur: 8px;
     --mobile-nav-indicator-duration: 120ms;
 }
@@ -68,6 +68,7 @@ html.mobile-device .mobile-bottom-nav .mobile-nav-indicator {
 html.mobile-device .mobile-bottom-nav .nav-btn {
     min-width: 0;
     min-height: var(--mobile-nav-button-height);
+    height: var(--mobile-nav-button-height);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -81,6 +82,7 @@ html.mobile-device .mobile-bottom-nav .nav-btn {
     position: relative;
     z-index: 1;
     font-size: 9px;
+    font-weight: 400;
     line-height: 1.1;
     white-space: nowrap;
 }
@@ -263,13 +265,12 @@ html.mobile-device .stat-card { padding: 12px; }
 html.mobile-device .stat-card span { font-size: 10px; }
 html.mobile-device .stat-card strong { font-size: 21px; }
 html.mobile-device .toolbar { flex-direction: column; }
-html.mobile-device .search-wrap { max-width: none; min-height: 42px; }
+html.mobile-device .search-wrap { max-width: none; min-height: var(--app-button-height); }
 html.mobile-device .nav-btn { padding: 12px 10px; font-size: 12px; }
 html.mobile-device .topbar { height: auto; min-height: 64px; padding: 10px 12px; }
 html.mobile-device .save-state { display: none; }
 html.mobile-device .container { padding: 14px 14px 8px; }
 html.mobile-device .top-actions { gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
-html.mobile-device .top-actions .btn { font-size: 11px; padding: 8px 9px; }
 html.mobile-device .user-identity { width: 100%; text-align: right; font-size: 11px; }
 html.mobile-device .admin-test { display: grid; }
 html.mobile-device .admin-test .btn { width: 100%; }

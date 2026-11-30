@@ -612,8 +612,14 @@ function renderNotifications() {
 
   const status=$("notificationsStatus");
   if(status) status.textContent="";
-  setSaveButtonState($("saveNotifications"),pending.length>0);
+  updateNotificationsSaveButtonState();
   updateNotificationBadge();
+}
+
+function updateNotificationsSaveButtonState() {
+  const hasPendingRequests=movementRequests.some(request=>request.status==="pending");
+  const hasPushChange=pushNotificationsDraft!==null&&pushNotificationsDraft!==pushNotificationsEnabled;
+  setSaveButtonState($("saveNotifications"),hasPendingRequests||hasPushChange);
 }
 
 function updateNotificationBadge() {

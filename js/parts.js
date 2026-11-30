@@ -27,11 +27,13 @@ function wireSupplierRow(row) {
 }
 
 function addSupplierRow(s={name:"",partNumber:"",price:"",currency:""}) {
-  const row=$("supplierRowTemplate").content.firstElementChild.cloneNode(true);
+  const supplierList=$("suppliers");
+  const rowTemplate=$(supplierList.dataset.rowTemplate);
+  const row=rowTemplate.content.firstElementChild.cloneNode(true);
   fillSupplierRow(row,s);
   wireSupplierRow(row);
 
-  $("suppliers").append(row);
+  supplierList.append(row);
   updateSupplierRemoveButtons();
   updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
 }
@@ -72,10 +74,12 @@ function wirePartLocationRow(row) {
 }
 
 function addPartLocationRow(location=null) {
-  const row=$("partLocationRowTemplate").content.firstElementChild.cloneNode(true);
+  const locationList=$("partLocations");
+  const rowTemplate=$(locationList.dataset.rowTemplate);
+  const row=rowTemplate.content.firstElementChild.cloneNode(true);
   fillPartLocationRow(row,location||{rack:"",box:"",qty:"",unit:""});
   wirePartLocationRow(row);
-  $("partLocations").append(row);
+  locationList.append(row);
   updatePartLocationRemoveButtons();
   updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
 }
@@ -85,6 +89,8 @@ function updatePartLocationRemoveButtons() {
   rows.forEach(row=>{
     const button=row.querySelector(".part-location-remove");
     const hideButton=rows.length<=1;
+    row.querySelector(".part-location-place")
+      .classList.toggle("part-location-place--full",hideButton);
     button.classList.toggle("hidden",hideButton);
     button.disabled=!isWriter()||hideButton;
     button.tabIndex=hideButton?-1:0;

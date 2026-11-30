@@ -1,10 +1,35 @@
+:root {
+    --app-button-height: 35px;
+    --app-button-icon-size: 16px;
+    --app-button-radius: 8px;
+    --app-button-font-size: 13px;
+    --app-button-font-weight: 700;
+    --app-button-padding-y: 10px;
+    --app-button-padding-x: 14px;
+    --app-button-gap: 8px;
+}
+
+button {
+    box-sizing: border-box;
+    height: var(--app-button-height);
+    min-height: var(--app-button-height);
+    padding: var(--app-button-padding-y) var(--app-button-padding-x);
+    border-radius: var(--app-button-radius);
+    font-family: inherit;
+    font-size: var(--app-button-font-size);
+    font-weight: var(--app-button-font-weight);
+    line-height: 1;
+    cursor: pointer;
+}
+
 .btn {
     border: 0;
-    border-radius: 8px;
-    padding: 10px 14px;
+    border-radius: var(--app-button-radius);
+    padding: var(--app-button-padding-y) var(--app-button-padding-x);
     font: inherit;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--app-button-font-size);
+    font-weight: var(--app-button-font-weight);
+    line-height: 1;
     cursor: pointer
 }
 
@@ -25,11 +50,13 @@
 .mini-btn {
     border: 1px solid #e0e6ef;
     background: #fff;
-    border-radius: 7px;
-    padding: 6px 8px;
+    border-radius: var(--app-button-radius);
+    padding: var(--app-button-padding-y) var(--app-button-padding-x);
     cursor: pointer;
     color: #344054;
-    font-size: 11px
+    font-size: var(--app-button-font-size);
+    font-weight: var(--app-button-font-weight);
+    line-height: 1
 }
 
 .mini-btn:hover {
@@ -41,10 +68,14 @@
     border: 0;
     background: #f0f3f7;
     color: #f47b20;
-    border-radius: 8px;
-    width: 34px;
-    height: 34px;
+    border-radius: var(--app-button-radius);
+    width: var(--app-button-height);
+    min-width: var(--app-button-height);
+    height: var(--app-button-height);
+    min-height: var(--app-button-height);
+    padding: 0;
     font-size: 22px;
+    line-height: 1;
     cursor: pointer
 }
 
@@ -72,11 +103,13 @@ button:disabled,
     right: clamp(-24px, calc(720px - 50vw), 0px);
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: var(--app-button-height);
+    min-width: var(--app-button-height);
+    height: var(--app-button-height);
+    min-height: var(--app-button-height);
     padding: 4px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--app-button-radius);
     background: #eef2f7;
     color: #667085;
     cursor: pointer;
@@ -89,8 +122,8 @@ button:disabled,
 
 .notification-icon {
     display: block;
-    width: 16px;
-    height: 16px;
+    width: var(--app-button-icon-size);
+    height: var(--app-button-icon-size);
 }
 
 .notification-count {
@@ -123,8 +156,8 @@ button:disabled,
 }
 
 .notification-push-icon {
-    width: 16px;
-    height: 16px;
+    width: var(--app-button-icon-size);
+    height: var(--app-button-icon-size);
     filter: invert(38%) sepia(68%) saturate(694%) hue-rotate(7deg) brightness(88%) contrast(92%);
 }
 
@@ -153,9 +186,9 @@ button:disabled,
 
 .nav-btn::before {
     content: "";
-    width: 16px;
-    height: 16px;
-    flex: 0 0 16px;
+    width: var(--app-button-icon-size);
+    height: var(--app-button-icon-size);
+    flex: 0 0 var(--app-button-icon-size);
     background-color: currentColor;
     -webkit-mask: var(--icon) center / contain no-repeat;
     mask: var(--icon) center / contain no-repeat;
@@ -166,6 +199,12 @@ button:disabled,
     align-items: center;
     justify-content: center;
     gap: 6px;
+    min-height: var(--app-button-height);
+    border-radius: var(--app-button-radius);
+    font-family: inherit;
+    font-size: var(--app-button-font-size);
+    font-weight: var(--app-button-font-weight);
+    line-height: 1;
 }
 
 .nav-btn[data-view="stock"] {
@@ -193,10 +232,91 @@ button:disabled,
 
 .detail-wishlist::before {
     content: "";
-    width: 16px;
-    height: 16px;
-    flex: 0 0 16px;
+    width: var(--app-button-icon-size);
+    height: var(--app-button-icon-size);
+    flex: 0 0 var(--app-button-icon-size);
     background-color: currentColor;
     -webkit-mask: var(--icon) center / contain no-repeat;
     mask: var(--icon) center / contain no-repeat;
+}
+
+.btn-with-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-add-row {
+    --icon: url("../assets/icons/plus.svg");
+    justify-content: center;
+}
+
+.user-add-btn {
+    --icon: url("../assets/icons/user-round-plus.svg");
+}
+
+.btn-with-icon::before {
+    content: "";
+    width: var(--app-button-icon-size);
+    height: var(--app-button-icon-size);
+    flex: 0 0 var(--app-button-icon-size);
+    background-color: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.user-identity-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.user-identity-icon {
+    display: block;
+    width: var(--app-button-icon-size);
+    height: var(--app-button-icon-size);
+    flex: 0 0 var(--app-button-icon-size);
+}
+
+#githubTokenLink svg {
+    width: var(--app-button-icon-size);
+    height: var(--app-button-icon-size);
+}
+
+.top-actions #newPartBtn,
+.top-actions #settingsBtn {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    font-size: 11px;
+}
+
+.top-actions #settingsBtn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.top-actions #newPartBtn,
+.top-actions #settingsBtn {
+    --top-action-icon-size: 12px;
+}
+
+#newPartBtn {
+    gap: 4px;
+}
+
+#newPartBtn::before,
+#settingsBtn .user-identity-icon {
+    width: var(--top-action-icon-size);
+    height: var(--top-action-icon-size);
+}
+
+#newPartBtn::before {
+    flex-basis: var(--top-action-icon-size);
+}
+
+#newPartBtn {
+    --icon: url("../assets/icons/plus.svg");
 }

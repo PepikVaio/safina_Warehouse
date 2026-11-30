@@ -3,7 +3,7 @@
 .desktop-main-nav {
     align-self: stretch;
     display: flex;
-    align-items: stretch;
+    align-items: center;
     gap: 7px;
     margin: 0;
     border: 0;
@@ -11,7 +11,10 @@
 }
 .desktop-main-nav .nav-btn {
     color: #d2d8e3;
-    padding: 0 11px;
+    align-self: center;
+    height: var(--app-button-height);
+    min-height: var(--app-button-height);
+    padding: 0 var(--app-button-padding-x);
     border-bottom-color: transparent;
 }
 .desktop-main-nav .nav-btn:hover { color: #fff; }

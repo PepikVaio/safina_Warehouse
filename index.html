@@ -65,7 +65,9 @@
   <!-- Main stock screen -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark" id="brandMark" role="button" tabindex="0" aria-label="Obnovit stránku">S</div>
+      <button class="brand-mark" id="brandMark" type="button" aria-label="Obnovit stránku">
+        <img src="assets/images/apple-touch-icon.png" alt="" />
+      </button>
       <div>
         <strong>Sklad - T6</strong>
         <small>Safina, a.s.</small>
@@ -81,9 +83,12 @@
 
     <div class="top-actions">
       <span class="save-state" id="saveState" aria-hidden="true">Nepřipojeno</span>
-      <button class="btn btn-primary hidden" id="newPartBtn">＋ Nová karta</button>
+      <button class="btn btn-primary btn-with-icon hidden" id="newPartBtn" type="button">Nová karta</button>
       <button class="btn btn-light" id="settingsBtn">
-        <span id="userIdentity">Ověřuji účet…</span>
+        <span class="user-identity-content">
+          <img class="user-identity-icon hidden" id="userIdentityIcon" src="assets/icons/user.svg" alt="" />
+          <span id="userIdentity">Ověřuji účet…</span>
+        </span>
       </button>
     </div>
   </header>
@@ -147,7 +152,7 @@
     pages/dialogs/list-users.html
     pages/dialogs/login.html
     pages/dialogs/new-card.html
-    pages/dialogs/part-detail.html
+    pages/dialogs/detail-part.html
     pages/dialogs/print-label.html
     pages/dialogs/qr-scanner.html
     pages/dialogs/receipt.html
@@ -184,7 +189,6 @@
 
         document.getElementById("appView").innerHTML = views.join("\n");
         document.getElementById("appScreens").innerHTML = dialogs.join("\n");
-
         const qrScript = document.createElement("script");
         qrScript.src =
           "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";

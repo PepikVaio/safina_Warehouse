@@ -32,6 +32,10 @@ let currentRole = "read";
 let currentUser = null;
 let currentUserTokenHash = null;
 let pushNotificationsEnabled = false;
+let pushNotificationsDraft = null;
+let pushNotificationDraftTouched = false;
+let pendingPushSubscription = null;
+let pendingPushSubscriptionCreated = false;
 let usersData = { users: [] }, usersFileSha = null, pendingInvite = null;
 let usersDraft = null;
 let currentImageData = null;
@@ -218,6 +222,8 @@ function setState(s) {
 function updateIdentity() {
   const el=$("userIdentity");
   if(!el) return;
+
+  $("userIdentityIcon")?.classList.toggle("hidden",!currentUser);
 
   const checking=!!profile().token&&!accountResolved;
   el.textContent=currentUser

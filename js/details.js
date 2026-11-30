@@ -59,7 +59,8 @@ function showDetail(id,returnToScanner=false) {
   setDetailText("detailInternalCard",p.internalCard);
   setDetailText("detailCostCenter",p.costCenter);
   setDetailText("detailMachine",p.machine);
-  setDetailText("detailNote",p.note);
+  const detailNote=$("detailNote");
+  if(detailNote) detailNote.textContent=String(p.note||"").trim()||"Zatím bez poznámky.";
 
   $("detailTotalRow").classList.toggle("hidden",reader);
   $("detailLocationsSection").classList.toggle("hidden",reader);

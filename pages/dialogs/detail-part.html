@@ -19,9 +19,13 @@
         <p><strong>Interní karta:</strong> <span id="detailInternalCard"></span></p>
         <p id="detailTotalRow"><strong>Celkové množství:</strong> <span id="detailTotal"></span></p>
         <p><strong>Minimální množství:</strong> <span id="detailMinimum"></span></p>
-        <p><strong>Poznámka:</strong> <span id="detailNote"></span></p>
       </div>
     </div>
+
+    <section id="detailNoteSection">
+      <h3>Poznámka</h3>
+      <div class="table-wrap detail-note-content" id="detailNote"></div>
+    </section>
 
     <template id="detailSupplierTemplate">
       <tr data-detail-supplier>
@@ -78,13 +82,13 @@
     <div class="detail-stock-movements">
       <button class="btn btn-light hidden" id="detailStockIn">Naskladnit</button>
       <button class="btn btn-light hidden" id="detailStockOut">Vyskladnit</button>
+      <button class="btn btn-light" id="detailPrint">Náhled QR</button>
     </div>
-    <button class="btn btn-remove detail-wishlist" id="detailWishlist" type="button">Wishlist</button>
   </div>
 
   <div class="dialog-footer dialog-footer--part-detail">
     <div class="detail-qr-action">
-      <button class="btn btn-light" id="detailPrint">Náhled QR</button>
+      <button class="btn btn-remove detail-wishlist" id="detailWishlist" type="button">Wishlist</button>
     </div>
 
     <div class="detail-main-actions">
