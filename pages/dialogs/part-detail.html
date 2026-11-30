@@ -4,11 +4,65 @@
     <div>
       <p class="eyebrow">DETAIL NÁHRADNÍHO DÍLU</p>
       <h2 id="detailTitle"></h2>
+      <p class="muted" id="detailPartId"></p>
     </div>
     <button class="icon-btn" id="closeDetail">×</button>
   </div>
 
-  <div id="detailContent"></div>
+  <div id="detailContent">
+    <div class="detail-top">
+      <img class="detail-image hidden" id="detailImage" alt="" />
+
+      <div>
+        <p><strong>Zařízení:</strong> <span id="detailMachine"></span></p>
+        <p><strong>Středisko:</strong> <span id="detailCostCenter"></span></p>
+        <p><strong>Interní karta:</strong> <span id="detailInternalCard"></span></p>
+        <p id="detailTotalRow"><strong>Celkové množství:</strong> <span id="detailTotal"></span></p>
+        <p><strong>Minimální množství:</strong> <span id="detailMinimum"></span></p>
+        <p><strong>Poznámka:</strong> <span id="detailNote"></span></p>
+
+
+        <p class="warning-text hidden" id="detailMinimumWarning">Pod minimálním množstvím</p>
+
+        <p><strong>Objednací číslo:</strong> <span id="detailPartNumber"></span></p>
+      </div>
+    </div>
+
+    <h3>Dodavatelé</h3>
+    <ul id="detailSuppliers">
+      <li id="detailNoSuppliers">—</li>
+    </ul>
+
+    <section id="detailLocationsSection">
+      <h3>Umístění</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-column="location">Umístění</th>
+              <th data-column="qty">Množství</th>
+              <th data-column="date">Datum naskladnění</th>
+            </tr>
+          </thead>
+          <tbody id="detailLocations">
+            <tr id="detailNoLocations"><td colspan="3">Zatím bez umístění.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <template id="detailSupplierTemplate">
+    <li class="detail-supplier-row"><span class="detail-supplier-name"></span> – <span class="detail-supplier-price"></span></li>
+  </template>
+
+  <template id="detailLocationTemplate">
+    <tr data-detail-location>
+      <td data-column="location"></td>
+      <td data-column="qty"></td>
+      <td data-column="date"></td>
+    </tr>
+  </template>
 
   <div class="detail-stock-actions">
     <div class="detail-stock-movements">

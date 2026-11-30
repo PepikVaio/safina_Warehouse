@@ -47,65 +47,61 @@ function showDetail(id,returnToScanner=false) {
 
   const qty=total(p);
   const min=Number(p.minimumQty)||0;
+  const reader=isReader();
+  const setDetailText=(id,value)=>{
+    const element=$(id);
+    if(element) element.textContent=value||"—";
+  };
 
-  const image=p.image
-    ? `<img class="detail-image" id="detailImage" alt="${esc(p.name)}">`
-    : "";
+  setDetailText("detailPartId",p.id);
+  setDetailText("detailPartNumber",p.partNumber);
+  setDetailText("detailTotal",`${qty} ks`);
+  setDetailText("detailMinimum",min||"—");
+  setDetailText("detailInternalCard",p.internalCard);
+  setDetailText("detailCostCenter",p.costCenter);
+  setDetailText("detailMachine",p.machine);
+  setDetailText("detailNote",p.note);
 
+  $("detailTotalRow").classList.toggle("hidden",reader);
+  $("detailMinimumWarning").classList.toggle("hidden",reader||min<=0||qty>=min);
+  $("detailLocationsSection").classList.toggle("hidden",reader);
+
+  const imageElement=$("detailImage");
+  imageElement.alt=p.name||"";
+  imageElement.classList.toggle("hidden",!p.image);
+  imageElement.removeAttribute("src");
+
+  const suppliersElement=$("detailSuppliers");
+  const noSuppliers=$("detailNoSuppliers");
+  suppliersElement.querySelectorAll(".detail-supplier-row").forEach(row=>row.remove());
+  const suppliers=p.suppliers||[];
+  noSuppliers.classList.toggle("hidden",suppliers.length>0);
+  suppliers.forEach(supplier=>{
+    const row=$("detailSupplierTemplate").content.firstElementChild.cloneNode(true);
+    row.querySelector(".detail-supplier-name").textContent=supplier.name||"—";
+    row.querySelector(".detail-supplier-price").textContent=supplier.price||"—";
+    suppliersElement.append(row);
+  });
+
+  const locationsElement=$("detailLocations");
+  locationsElement.querySelectorAll("tr[data-detail-location]").forEach(row=>row.remove());
   const locationRows=p.locations||[];
-
-  $("detailContent").innerHTML=`
-    <div class="detail-top">
-      ${image}
-
-      <div>
-        <p><strong>Interní ID:</strong> ${esc(p.id)}</p>
-        <p><strong>Objednací číslo:</strong> ${esc(p.partNumber||"—")}</p>
-        ${isReader()?"":`<p><strong>Celkové množství:</strong> ${qty} ks</p>`}
-        <p><strong>Minimální množství:</strong> ${min||"—"}</p>
-
-        ${!isReader()&&min>0&&qty<min?'<p class="warning-text">Pod minimálním množstvím</p>':""}
-
-        <p><strong>Interní karta:</strong> ${esc(p.internalCard||"—")}</p>
-        <p><strong>Středisko:</strong> ${esc(p.costCenter||"—")}</p>
-        <p><strong>Zařízení:</strong> ${esc(p.machine||"—")}</p>
-        <p><strong>Poznámka:</strong> ${esc(p.note||"—")}</p>
-      </div>
-    </div>
-
-    <h3>Dodavatelé</h3>
-
-    <ul>
-      ${(p.suppliers||[])
-        .map(s=>`<li>${esc(s.name)} – ${esc(s.price)}</li>`)
-        .join("")||"<li>—</li>"}
-    </ul>
-
-    ${isReader()?"":`<h3>Umístění</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th data-column="location">Umístění</th>
-            <th data-column="qty">Množství</th>
-            <th data-column="date">Datum naskladnění</th>
-          </tr>
-        </thead>
-        <tbody id="detailLocations"></tbody>
-      </table>
-    </div>`}
-  `;
-
-  if(!isReader()) {
-    const locationColumns=keyedTableColumns($("detailLocations").closest("table"));
-    $("detailLocations").innerHTML=locationRows.map(location=>{
-      const cells={
-        location:esc(formatLocation(location)),
-        qty:`${Number(location.qty)||0} ks`,
-        date:dateText(location.stockedAt)
-      };
-      return `<tr>${keyedTableCells(locationColumns,cells)}</tr>`;
-    }).join("")||'<tr><td colspan="3">Zatím bez umístění.</td></tr>';
+  const noLocations=$("detailNoLocations");
+  noLocations.classList.toggle("hidden",locationRows.length>0);
+  if(!reader&&locationRows.length) {
+    const locationColumns=keyedTableColumns(locationsElement.closest("table"));
+    locationRows.forEach(location=>{
+      const row=$("detailLocationTemplate").content.firstElementChild.cloneNode(true);
+      const cells=new Map([...row.children].map(cell=>[cell.dataset.column,cell]));
+      cells.get("location").textContent=formatLocation(location)||"—";
+      cells.get("qty").textContent=`${Number(location.qty)||0} ks`;
+      cells.get("date").textContent=dateText(location.stockedAt);
+      locationColumns.forEach(column=>{
+        const cell=cells.get(column);
+        if(cell) row.append(cell);
+      });
+      locationsElement.append(row);
+    });
   }
 
   $("detailEdit").classList.toggle("hidden",!isWriter());
@@ -119,8 +115,7 @@ function showDetail(id,returnToScanner=false) {
 
   if(p.image) {
     githubImageData(p.image).then(src=>{
-      const el=$("detailImage");
-      if(el) el.src=src;
+      if(currentDetailId===id&&imageElement.isConnected) imageElement.src=src;
     }).catch(()=>{});
   }
 }

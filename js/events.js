@@ -200,6 +200,30 @@ function bind() {
   on("wishlistList","click",handlePartRowClick);
 
   const mobileNav=document.querySelector(".mobile-bottom-nav .liquid-glass__content");
+  let mobileNavHitTargets=[];
+  let mobileNavBounds=null;
+  const refreshMobileNavHitTargets=()=>{
+    if(!mobileNav) return;
+    mobileNavBounds=mobileNav.closest(".mobile-bottom-nav")?.getBoundingClientRect()||null;
+    mobileNavHitTargets=[...mobileNav.querySelectorAll(".nav-btn")]
+      .filter(button=>!button.classList.contains("hidden"))
+      .map(button=>({button,rect:button.getBoundingClientRect()}));
+  };
+  if(mobileNav) {
+    requestAnimationFrame(refreshMobileNavHitTargets);
+    window.addEventListener("resize",refreshMobileNavHitTargets);
+    window.visualViewport?.addEventListener("resize",refreshMobileNavHitTargets);
+    const navVisibilityObserver=new MutationObserver(records=>{
+      const visibilityChanged=records.some(record=>{
+        const wasHidden=record.oldValue?.split(/\s+/).includes("hidden")||false;
+        const isHidden=record.target.classList.contains("hidden");
+        return wasHidden!==isHidden;
+      });
+      if(visibilityChanged) requestAnimationFrame(refreshMobileNavHitTargets);
+    });
+    navVisibilityObserver.observe(mobileNav,{subtree:true,attributes:true,attributeFilter:["class"],attributeOldValue:true});
+  }
+
   document.querySelectorAll(".mobile-bottom-nav .nav-btn").forEach(button=>{
     if(button.dataset.view) button.addEventListener("click",event=>{
       if(event.detail>0&&Date.now()<suppressMobileNavClickUntil) {
@@ -232,47 +256,41 @@ function bind() {
         openQrScanner();
       }
     };
-
-    if(window.PointerEvent) {
-      let gesture=null;
-      mobileNav.addEventListener("pointerdown",event=>{
-        if(event.pointerType==="mouse") return;
-        const button=event.target.closest(".nav-btn");
-        if(!button) return;
-        event.preventDefault();
-        try { mobileNav.setPointerCapture(event.pointerId); } catch {}
-        gesture={button,x:event.clientX,y:event.clientY,pointerId:event.pointerId};
-      });
-      mobileNav.addEventListener("pointerup",event=>{
-        if(!gesture||gesture.pointerId!==event.pointerId) return;
-        event.preventDefault();
-        const current=gesture;
-        gesture=null;
-        activateGesture(current,event.clientX,event.clientY);
-      });
-      mobileNav.addEventListener("pointercancel",()=>{gesture=null;});
-    } else {
-      let gesture=null;
-      mobileNav.addEventListener("touchstart",event=>{
-        const button=event.target.closest(".nav-btn");
-        const touch=event.changedTouches[0];
-        if(!button||!touch) return;
-        event.preventDefault();
-        gesture={button,x:touch.clientX,y:touch.clientY};
-      },{passive:false});
-      mobileNav.addEventListener("touchmove",event=>{
-        if(gesture) event.preventDefault();
-      },{passive:false});
-      mobileNav.addEventListener("touchend",event=>{
-        if(!gesture) return;
-        event.preventDefault();
-        const touch=event.changedTouches[0];
-        const current=gesture;
-        gesture=null;
-        if(touch) activateGesture(current,touch.clientX,touch.clientY);
-      },{passive:false});
-      mobileNav.addEventListener("touchcancel",()=>{gesture=null;},{passive:true});
-    }
+    let gesture=null;
+    document.addEventListener("touchstart",event=>{
+      if(!isMobileDevice()) return;
+      const touch=event.changedTouches[0];
+      if(!touch) return;
+      const eventElement=event.target instanceof Element?event.target:null;
+      const actualButton=eventElement?.closest(".mobile-bottom-nav .nav-btn");
+      let hit=actualButton&&!actualButton.classList.contains("hidden")
+        ? {button:actualButton}
+        : mobileNavHitTargets.find(({rect})=>
+            touch.clientX>=rect.left&&touch.clientX<=rect.right&&
+            touch.clientY>=rect.top&&touch.clientY<=rect.bottom
+          );
+      if(!hit&&mobileNavBounds&&touch.clientX>=mobileNavBounds.left&&touch.clientX<=mobileNavBounds.right&&touch.clientY>=mobileNavBounds.top&&touch.clientY<=mobileNavBounds.bottom) {
+        hit=mobileNavHitTargets.reduce((nearest,item)=>{
+          const distance=Math.abs(touch.clientX-(item.rect.left+item.rect.width/2));
+          return !nearest||distance<nearest.distance?{button:item.button,distance}:nearest;
+        },null);
+      }
+      if(!hit) return;
+      event.preventDefault();
+      gesture={button:hit.button,x:touch.clientX,y:touch.clientY};
+    },{capture:true,passive:false});
+    document.addEventListener("touchmove",event=>{
+      if(gesture) event.preventDefault();
+    },{capture:true,passive:false});
+    document.addEventListener("touchend",event=>{
+      if(!gesture) return;
+      event.preventDefault();
+      const touch=event.changedTouches[0];
+      const current=gesture;
+      gesture=null;
+      if(touch) activateGesture(current,touch.clientX,touch.clientY);
+    },{capture:true,passive:false});
+    document.addEventListener("touchcancel",()=>{gesture=null;},{capture:true,passive:true});
   }
   moveMobileNavIndicator("stock");
 
