@@ -5,7 +5,7 @@
     --stock-row-quantity-size: 15px;
     --mobile-nav-side-inset: 12px;
     --mobile-nav-bottom-gap: 22px;
-    --mobile-nav-button-height: 49px;
+    --mobile-nav-button-height: 52px;
     --mobile-nav-icon-size: 18px;
     --mobile-glass-blur: 8px;
     --mobile-nav-indicator-duration: 120ms;
@@ -50,6 +50,9 @@ html.mobile-device .mobile-bottom-nav .liquid-glass__content {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: stretch;
     gap: 1px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
 html.mobile-device .mobile-bottom-nav .mobile-nav-indicator {
     position: absolute;
@@ -129,6 +132,12 @@ html.mobile-device #stockView .stock-list .stock-row {
 .stock-list {
     display: none;
     gap: 8px;
+}
+
+.stock-list-sentinel {
+    grid-column: 1 / -1;
+    height: 1px;
+    pointer-events: none;
 }
 
 .stock-row {

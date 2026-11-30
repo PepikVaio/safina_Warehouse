@@ -14,13 +14,14 @@ function keyedTableCells(columns,cells) {
 
 function stockRowImage(wrapper,part) {
   const placeholder=wrapper.querySelector(".stock-image-placeholder");
-  if(!part.image) return;
+  if(!part.image) return null;
 
   const image=document.createElement("img");
   image.dataset.stockImage=part.image;
   image.alt="";
   image.loading="lazy";
   placeholder?.replaceWith(image);
+  return image;
 }
 
 function setTableLines(element,values) {
@@ -115,8 +116,10 @@ function switchView(view) {
 
 const stockImageCache=new Map();
 let stockImageObserver=null;
+let stockListObserver=null;
+let stockListRenderVersion=0;
 
-function loadVisibleStockImages() {
+function loadVisibleStockImages(targetImages=null) {
   if(!stockImageObserver) {
     stockImageObserver=new IntersectionObserver(entries=>{
       entries.forEach(entry=>{
@@ -144,8 +147,8 @@ function loadVisibleStockImages() {
     },{rootMargin:"180px"});
   }
 
-  document.querySelectorAll("#partsList img[data-stock-image], #partsTable img[data-stock-image]")
-    .forEach(image=>stockImageObserver.observe(image));
+  const images=targetImages||document.querySelectorAll("#partsList img[data-stock-image], #partsTable img[data-stock-image]");
+  images.forEach(image=>stockImageObserver.observe(image));
 }
 
 function render() {
@@ -179,12 +182,75 @@ function render() {
   const tableBody=$("partsTable");
   const columns=keyedTableColumns(tableBody.closest("table"));
   const mobileDevice=isMobileDevice();
+  const renderVersion=++stockListRenderVersion;
+  stockListObserver?.disconnect();
+  stockListObserver=null;
   mobileList.replaceChildren();
   tableBody.replaceChildren();
 
   if(!stockLoadMessage) {
     if(filtered.length) {
-      filtered.forEach(part=>{
+      if(mobileDevice) {
+        let cursor=0;
+        const appendNextBatch=()=>{
+          if(renderVersion!==stockListRenderVersion) return;
+          mobileList.querySelector(".stock-list-sentinel")?.remove();
+          const fragment=document.createDocumentFragment();
+          const batchImages=[];
+          const end=Math.min(cursor+60,filtered.length);
+
+          for(;cursor<end;cursor++) {
+            const part=filtered[cursor];
+            const qty=total(part);
+            const minimum=Number(part.minimumQty)||0;
+            const locationText=(part.locations||[])
+              .map(location=>formatLocation(location))
+              .filter(Boolean)
+              .join(" | ");
+            const row=$("stockMobileRowTemplate").content.firstElementChild.cloneNode(true);
+            row.dataset.id=part.id;
+            row.classList.toggle("selected",selectedPartId===part.id);
+            row.classList.toggle("below-minimum",!isReader()&&minimum>0&&qty<minimum);
+            row.setAttribute("aria-label",part.name||part.id||"Položka skladu");
+            const image=stockRowImage(row.querySelector(".stock-row-image"),part);
+            if(image) batchImages.push(image);
+            row.querySelector(".stock-row-name").textContent=part.name||"";
+            row.querySelector(".stock-row-id").textContent=part.id||"—";
+            const location=row.querySelector(".stock-row-location");
+            location.textContent=locationText;
+            location.classList.toggle("hidden",isReader()||!locationText);
+            const quantity=row.querySelector(".stock-row-qty");
+            quantity.textContent=`${qty} ks`;
+            quantity.classList.toggle("zero",qty===0);
+            quantity.classList.toggle("hidden",isReader());
+            fragment.append(row);
+          }
+
+          mobileList.append(fragment);
+          loadVisibleStockImages(batchImages);
+
+          if(cursor<filtered.length) {
+            const sentinel=document.createElement("span");
+            sentinel.className="stock-list-sentinel";
+            sentinel.setAttribute("aria-hidden","true");
+            mobileList.append(sentinel);
+
+            if("IntersectionObserver" in window) {
+              stockListObserver=new IntersectionObserver(entries=>{
+                const entry=entries.find(item=>item.isIntersecting);
+                if(!entry) return;
+                stockListObserver.unobserve(entry.target);
+                requestAnimationFrame(appendNextBatch);
+              },{rootMargin:"500px 0px"});
+              stockListObserver.observe(sentinel);
+            } else {
+              requestAnimationFrame(appendNextBatch);
+            }
+          }
+        };
+
+        appendNextBatch();
+      } else filtered.forEach(part=>{
         const qty=total(part);
         const minimum=Number(part.minimumQty)||0;
         const locationEntries=(part.locations||[])
@@ -193,25 +259,7 @@ function render() {
         const locationText=locationEntries.map(location=>location.text).join(" | ");
         const supplier=part.suppliers?.[0]||{};
 
-        if(mobileDevice) {
-          const mobileRow=$("stockMobileRowTemplate").content.firstElementChild.cloneNode(true);
-          mobileRow.dataset.id=part.id;
-          mobileRow.classList.toggle("selected",selectedPartId===part.id);
-          mobileRow.classList.toggle("below-minimum",!isReader()&&minimum>0&&qty<minimum);
-          mobileRow.setAttribute("aria-label",part.name||part.id||"Položka skladu");
-          stockRowImage(mobileRow.querySelector(".stock-row-image"),part);
-          mobileRow.querySelector(".stock-row-name").textContent=part.name||"";
-          mobileRow.querySelector(".stock-row-id").textContent=part.id||"—";
-          const mobileLocation=mobileRow.querySelector(".stock-row-location");
-          mobileLocation.textContent=locationText;
-          mobileLocation.classList.toggle("hidden",isReader()||!locationText);
-          const mobileQty=mobileRow.querySelector(".stock-row-qty");
-          mobileQty.textContent=`${qty} ks`;
-          mobileQty.classList.toggle("zero",qty===0);
-          mobileQty.classList.toggle("hidden",isReader());
-          mobileList.append(mobileRow);
-        } else {
-          const desktopRow=$("stockDesktopRowTemplate").content.firstElementChild.cloneNode(true);
+        const desktopRow=$("stockDesktopRowTemplate").content.firstElementChild.cloneNode(true);
           desktopRow.dataset.id=part.id;
           desktopRow.classList.toggle("selected",selectedPartId===part.id);
           desktopRow.classList.toggle("below-minimum",!isReader()&&minimum>0&&qty<minimum);
@@ -242,8 +290,7 @@ function render() {
             }
             desktopRow.append(cell);
           });
-          tableBody.append(desktopRow);
-        }
+        tableBody.append(desktopRow);
       });
     } else {
       if(mobileDevice) {
@@ -262,7 +309,7 @@ function render() {
     }
   }
 
-  loadVisibleStockImages();
+  if(!mobileDevice) loadVisibleStockImages();
 
   $("statParts").textContent=stockLoadMessage?"…":parts.length;
 

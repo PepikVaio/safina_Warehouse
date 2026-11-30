@@ -191,15 +191,48 @@ function bind() {
   on("wishlistTable","click",handlePartRowClick);
   on("wishlistList","click",handlePartRowClick);
 
-  document.querySelectorAll(".mobile-bottom-nav .nav-btn").forEach(b=>{
-    if(b.dataset.view) b.addEventListener("click",()=>switchView(b.dataset.view));
-    // iOS can defer a click on a fixed control until momentum scrolling ends.
-    // Handle the touch immediately and cancel the delayed synthetic click.
-    b.addEventListener("touchstart",event=>{
-      event.preventDefault();
-      b.click();
-    },{passive:false});
+  const mobileNav=document.querySelector(".mobile-bottom-nav .liquid-glass__content");
+  document.querySelectorAll(".mobile-bottom-nav .nav-btn").forEach(button=>{
+    if(button.dataset.view) button.addEventListener("click",()=>switchView(button.dataset.view));
   });
+  if(mobileNav) {
+    let gesture=null;
+    mobileNav.addEventListener("touchstart",event=>{
+      const button=event.target.closest(".nav-btn");
+      const touch=event.changedTouches[0];
+      if(!button||!touch) return;
+      event.preventDefault();
+      gesture={button,x:touch.clientX,y:touch.clientY};
+    },{passive:false});
+    mobileNav.addEventListener("touchmove",event=>{
+      if(!gesture) return;
+      event.preventDefault();
+    },{passive:false});
+    mobileNav.addEventListener("touchend",event=>{
+      if(!gesture) return;
+      event.preventDefault();
+      const touch=event.changedTouches[0];
+      const deltaX=touch?touch.clientX-gesture.x:0;
+      const deltaY=touch?touch.clientY-gesture.y:0;
+      const startButton=gesture.button;
+      gesture=null;
+
+      if(Math.abs(deltaX)>32&&Math.abs(deltaX)>Math.abs(deltaY)*1.2) {
+        const tabs=[...mobileNav.querySelectorAll(".nav-btn[data-view]")]
+          .filter(button=>!button.classList.contains("hidden"));
+        const activeButton=startButton.dataset.view
+          ? startButton
+          : mobileNav.querySelector(".nav-btn.active[data-view]");
+        const startIndex=tabs.indexOf(activeButton);
+        const nextIndex=Math.max(0,Math.min(tabs.length-1,startIndex+(deltaX<0?1:-1)));
+        if(startIndex>=0&&nextIndex!==startIndex) switchView(tabs[nextIndex].dataset.view);
+        return;
+      }
+
+      startButton.click();
+    },{passive:false});
+    mobileNav.addEventListener("touchcancel",()=>{gesture=null;},{passive:true});
+  }
   moveMobileNavIndicator("stock");
 
   // Příjem a výdej
