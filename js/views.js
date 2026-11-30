@@ -441,6 +441,10 @@ function renderHistory() {
     : [];
 
   const rows=[...historyItems,...pendingRows]
+    .map((h,index)=>({
+      ...h,
+      _selectionKey:String(h.id||h.requestId||JSON.stringify([h.at,h.type,h.partId,h.location,h.qty,h.user,index]))
+    }))
     .filter(h=>
       (f==="all"||h.type===f)&&
       [h.user,h.partName,h.partId,h.location,h.type]
@@ -463,7 +467,8 @@ function renderHistory() {
       const user=esc(h.user||"—");
       const approval=h.approvedBy?`<small>Schválil: ${esc(h.approvedBy)}</small>`:"";
       const location=formatLocationText(h.location)||"—";
-      return `<article class="user-row history-row ${h.status==="pending"?"movement-pending":""}">
+      const selected=selectedHistoryKey===h._selectionKey;
+      return `<article class="user-row history-row selectable-row ${h.status==="pending"?"movement-pending":""} ${selected?"selected":""}" data-history-key="${esc(h._selectionKey)}" data-part-id="${esc(h.partId||"")}" tabindex="0">
         <div class="history-row-main">
           <div class="history-row-identity">
             <time class="history-row-date">${esc(dateTimeText(h.at))}</time>
@@ -487,7 +492,8 @@ function renderHistory() {
         location:esc(formatLocationText(h.location)),
         qty:`<span class="qty">${sign}${h.qty} ${esc(historyUnit(h))}</span>`
       };
-      return `<tr class="${h.status==="pending"?"movement-pending":""}">${keyedTableCells(columns,cells)}</tr>`;
+      const selected=selectedHistoryKey===h._selectionKey;
+      return `<tr class="selectable-row ${h.status==="pending"?"movement-pending":""} ${selected?"selected":""}" data-history-key="${esc(h._selectionKey)}" data-part-id="${esc(h.partId||"")}" tabindex="0">${keyedTableCells(columns,cells)}</tr>`;
     },'<tr><td colspan="6">Historie je prázdná.</td></tr>');
   }
 }
@@ -537,7 +543,7 @@ function renderWishlist() {
           }).join("")
         : `<div class="wishlist-location"><span>${esc(formatLocationText(group.location)||"—")}</span><strong>${group.totalQty==null?"—":`${Number(group.totalQty)||0} ${esc(group.unit||partUnit(part))}`}</strong></div>`;
 
-      return `<article class="user-row wishlist-row ${selectedPartId===group.partId?"selected":""}" data-id="${esc(group.partId)}" tabindex="0" aria-label="Otevřít detail ${esc(part?.name||group.partName||"")}">
+      return `<article class="user-row wishlist-row selectable-row ${selectedPartId===group.partId?"selected":""}" data-id="${esc(group.partId)}" tabindex="0" aria-label="Otevřít detail ${esc(part?.name||group.partName||"")}">
         <div class="user-row-info">
           <strong>${esc(part?.name||group.partName||"—")}</strong>
           <div class="wishlist-requests">${requests}</div>
@@ -569,7 +575,7 @@ function renderWishlist() {
         location:isReader()?"":(locations||"—")
       };
 
-      return `<tr data-id="${esc(group.partId)}" class="${selectedPartId===group.partId?"selected":""}">${keyedTableCells(columns,cells)}</tr>`;
+      return `<tr data-id="${esc(group.partId)}" tabindex="0" class="selectable-row ${selectedPartId===group.partId?"selected":""}">${keyedTableCells(columns,cells)}</tr>`;
     },'<tr><td colspan="5">Wishlist je prázdný.</td></tr>');
   }
 

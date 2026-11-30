@@ -1,4 +1,18 @@
 /* Shared styling for the main application screens and lists. */
+:root {
+    --list-row-hover-background: #fafcff;
+    --list-row-selected-background: #fff3e8;
+    --list-row-selected-hover-background: #ffead6;
+    --list-row-selected-border: #f5b27f;
+}
+
+.stock-list,
+.mobile-list {
+    --list-row-hover-background: #fff8f2;
+    --list-row-selected-background: #fff8f2;
+    --list-row-selected-hover-background: #fff8f2;
+}
+
 .list-load-sentinel {
     grid-column: 1 / -1;
     width: 100%;
@@ -120,7 +134,30 @@ tbody > tr.list-load-sentinel > td {
     object-fit: cover;
 }
 
-#partsTable tr:focus-visible {
+.selectable-row {
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+}
+
+.selectable-row:hover {
+    background: var(--list-row-hover-background);
+}
+
+.selectable-row.selected {
+    background: var(--list-row-selected-background);
+    border-color: var(--list-row-selected-border);
+}
+
+.selectable-row.selected:hover {
+    background: var(--list-row-selected-hover-background);
+}
+
+.selectable-row:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.selectable-row:focus-visible {
     outline: 2px solid #f47b20;
     outline-offset: -2px;
 }
@@ -133,18 +170,6 @@ tbody > tr.list-load-sentinel > td {
 .wishlist-row {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
-    cursor: pointer;
-}
-
-.wishlist-row.selected {
-    background: #fff8f2;
-    border-color: #f5b27f;
-}
-
-.wishlist-row:focus,
-.stock-row:focus {
-    outline: none;
-    box-shadow: none;
 }
 
 .wishlist-requests,

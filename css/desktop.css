@@ -1,5 +1,11 @@
 /* Desktop-only shell and list presentation. */
 .mobile-only { display: none !important; }
+
+/* Hide desktop navigation on touch devices before JavaScript classifies them. */
+@media (hover: none) and (pointer: coarse) {
+    .desktop-only { display: none !important; }
+}
+
 .desktop-main-nav {
     align-self: stretch;
     display: flex;

@@ -4,18 +4,11 @@ const REPO_OWNER = "PepikVaio";
 const REPO_NAME = "safina_Warehouse_Data";
 const $ = id => document.getElementById(id);
 
-const isMobileDevice = () => {
-  const userAgent=navigator.userAgent||"";
-  return Boolean(
-    navigator.userAgentData?.mobile||
-    /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent)||
-    (/Macintosh/i.test(userAgent)&&navigator.maxTouchPoints>1)
-  );
-};
+const isMobileDevice = () => window.safinaIsMobileDevice();
 
 document.documentElement.classList.toggle("mobile-device",isMobileDevice());
 
-let parts = [], historyItems = [], wishlistItems = [], selectedPartId = null, movementMode = "in", currentDetailId = null;
+let parts = [], historyItems = [], wishlistItems = [], selectedPartId = null, selectedHistoryKey = null, movementMode = "in", currentDetailId = null;
 let wishlistDeletedPartIds = new Set();
 let fileState = { data: null, history: null, wishlist: null, movementRequests: null, pushSubscriptions: null };
 let movementRequests = [];

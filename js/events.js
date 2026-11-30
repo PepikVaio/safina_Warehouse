@@ -15,10 +15,16 @@ function bind() {
     if(el) el.addEventListener(event,fn);
   };
 
-  const selectStockRow=(row,focus=true)=>{
+  const selectableRowSelector=".selectable-row[data-id], .selectable-row[data-history-key]";
+
+  const rowPartId=row=>row?.dataset.partId||row?.dataset.id||"";
+
+  const selectListRow=(row,focus=true)=>{
     if(!row) return;
-    selectedPartId=row.dataset.id;
-    document.querySelectorAll("#partsTable tr.selected")
+    const partId=rowPartId(row);
+    if(partId) selectedPartId=partId;
+    selectedHistoryKey=row.dataset.historyKey||null;
+    document.querySelectorAll(".selectable-row.selected")
       .forEach(selectedRow=>selectedRow.classList.remove("selected"));
     row.classList.add("selected");
     if(focus) {
@@ -39,69 +45,50 @@ function bind() {
       return;
     }
 
-    const row=e.target.closest("[data-id]");
-    if(!row||!row.matches("#partsTable [data-id], #partsList [data-id], #wishlistTable tr[data-id], #wishlistList [data-id]")) return;
+    const row=e.target.closest(selectableRowSelector);
+    if(!row) return;
 
-    const id=row.dataset.id;
-    const mobileDetailItem=isMobileDevice()&&row.closest("#partsList, #wishlistList");
+    const id=rowPartId(row);
+    const mobileDetailItem=isMobileDevice()&&row.matches(".stock-row, .wishlist-row, .history-row");
     if(mobileDetailItem) {
       lastPartTap={id:null,at:0};
-      selectedPartId=id;
-      document.querySelectorAll("#partsList .selected,#wishlistList .selected")
-        .forEach(selectedRow=>selectedRow.classList.remove("selected"));
-      row.classList.add("selected");
-      showDetail(id);
+      selectListRow(row,false);
+      if(id) showDetail(id);
       return;
     }
 
+    const tapKey=row.dataset.historyKey?`history:${row.dataset.historyKey}`:`part:${id||row.rowIndex}`;
     const now=Date.now();
-    selectedPartId=id;
-
-    if(lastPartTap.id===id&&now-lastPartTap.at<850) {
+    if(lastPartTap.id===tapKey&&now-lastPartTap.at<850) {
       lastPartTap={id:null,at:0};
-      showDetail(id);
+      if(id) showDetail(id);
     } else {
-      lastPartTap={id,at:now};
-      if(row.closest("#partsTable")) {
-        selectStockRow(row);
-      } else {
-        document.querySelectorAll("#partsTable tr.selected,#partsList .stock-row.selected,#wishlistTable tr.selected,#wishlistList .selected")
-        .forEach(selectedRow=>selectedRow.classList.remove("selected"));
-        row.classList.add("selected");
-      }
+      lastPartTap={id:tapKey,at:now};
+      selectListRow(row);
     }
   };
 
-  on("partsTable","keydown",e=>{
-    const current=e.target.closest("tr[data-id]");
+  const handleListKeydown=e=>{
+    const current=e.target.closest(selectableRowSelector);
     if(!current) return;
 
     if(e.key==="ArrowDown"||e.key==="ArrowUp") {
       e.preventDefault();
-      const rows=[...$("partsTable").querySelectorAll("tr[data-id]")];
+      const container=current.closest("#partsTable, #partsList, #wishlistTable, #wishlistList, #historyTable, #historyList");
+      const rows=[...container.querySelectorAll(selectableRowSelector)];
       const index=rows.indexOf(current);
       const next=rows[index+(e.key==="ArrowDown"?1:-1)];
-      if(next) selectStockRow(next);
-    } else if(e.key==="Enter") {
+      if(next) selectListRow(next);
+    } else if(e.key==="Enter"||e.key===" ") {
       e.preventDefault();
-      selectedPartId=current.dataset.id;
-      showDetail(selectedPartId);
-    }
-  });
-
-  const handleMobileListKeydown=e=>{
-    if((e.key==="Enter"||e.key===" ")&&e.target.closest(".stock-row")) {
-      e.preventDefault();
-      handlePartRowClick(e);
-    }
-    if(e.key==="Enter"&&e.target.closest(".wishlist-row")) {
-      e.preventDefault();
-      handlePartRowClick(e);
+      selectListRow(current,false);
+      const id=rowPartId(current);
+      if(id) showDetail(id);
     }
   };
 
-  on("partsList","keydown",handleMobileListKeydown);
-  on("wishlistList","keydown",handleMobileListKeydown);
+  ["partsTable","partsList","wishlistTable","wishlistList","historyTable","historyList"]
+    .forEach(id=>on(id,"keydown",handleListKeydown));
 
   // Přihlášení a profil
   on("settingsBtn","click",openSettings);
@@ -195,6 +182,8 @@ function bind() {
   on("partsList","click",handlePartRowClick);
   on("wishlistTable","click",handlePartRowClick);
   on("wishlistList","click",handlePartRowClick);
+  on("historyTable","click",handlePartRowClick);
+  on("historyList","click",handlePartRowClick);
 
   document.querySelectorAll(".mobile-bottom-nav .nav-btn").forEach(button=>{
     if(button.dataset.view) button.addEventListener("click",()=>switchView(button.dataset.view));

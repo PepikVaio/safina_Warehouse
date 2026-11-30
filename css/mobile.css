@@ -117,7 +117,6 @@ html.mobile-device #stockView .stock-table-wrap { display: none; }
     gap: 8px;
 }
 
-.wishlist-row,
 .history-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -139,22 +138,6 @@ html.mobile-device #stockView .stock-table-wrap { display: none; }
     grid-template-columns: var(--stock-row-image-size) minmax(0, 1fr) auto;
     gap: var(--stock-row-gap);
     padding: 10px;
-    cursor: pointer;
-    transition: background-color .15s, border-color .15s;
-}
-
-.stock-row:hover,
-.stock-row.selected {
-    background: #fff8f2;
-    border-color: #f5b27f;
-}
-
-.stock-row:focus {
-    outline: none;
-}
-
-.stock-row:focus-visible {
-    border-color: #f47b20;
 }
 
 .stock-row-image {

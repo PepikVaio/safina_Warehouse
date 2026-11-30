@@ -155,7 +155,7 @@
 .users-list {
     display: grid;
     gap: 8px;
-    margin: 18px 0 24px;
+    margin: 18px 0 0;
 }
 
 .user-row {
@@ -470,7 +470,7 @@
     padding: 14px;
     width: min(450px, 100%);
     aspect-ratio: 88.9 / 63.5;
-    margin: 24px auto;
+    margin: 24px auto 0;
 }
 
 .print-label-heading {

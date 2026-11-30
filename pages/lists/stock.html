@@ -44,7 +44,7 @@
   <div class="stock-list mobile-only" id="partsList"></div>
 
   <template id="stockDesktopRowTemplate">
-    <tr tabindex="0">
+    <tr class="selectable-row" tabindex="0">
       <td data-column="image"><span class="stock-table-image"><span class="stock-image-placeholder" aria-hidden="true"></span></span></td>
       <td data-column="name"><strong class="stock-cell-name"></strong><br /><small class="stock-cell-id"></small></td>
       <td data-column="partNumber" class="stock-cell-part-number"></td>
@@ -58,7 +58,7 @@
   </template>
 
   <template id="stockMobileRowTemplate">
-    <article class="user-row stock-row" tabindex="0">
+    <article class="user-row stock-row selectable-row" tabindex="0">
       <span class="stock-row-image"><span class="stock-image-placeholder" aria-hidden="true"></span></span>
       <div class="user-row-info">
         <strong class="stock-row-name"></strong>

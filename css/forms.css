@@ -28,6 +28,11 @@
     min-width: 0
 }
 
+/* Truncate only placeholder text when a single-line input is too narrow. */
+input:placeholder-shown {
+    text-overflow: ellipsis;
+}
+
 /* Form controls share the same height as the app buttons. */
 .search-wrap input,
 .toolbar select,
@@ -72,8 +77,8 @@
 input:focus,
 select:focus,
 textarea:focus {
-    outline: 2px solid #f47b20;
-    outline-offset: 0;
+    outline: none;
+    border-color: #f47b20;
 }
 
 .search-wrap input:focus {
@@ -299,6 +304,7 @@ textarea:focus {
 }
 
 .invite-status {
+    margin: 0;
     font-size: 12px;
     line-height: 1.5;
     color: #475467;

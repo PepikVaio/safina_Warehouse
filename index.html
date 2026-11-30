@@ -8,6 +8,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Safina - Warehouse</title>
+  <script>
+    window.safinaIsMobileDevice = () => {
+      const userAgent = navigator.userAgent || "";
+      return Boolean(
+        navigator.userAgentData?.mobile ||
+        /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent) ||
+        (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)
+      );
+    };
+    document.documentElement.classList.toggle("mobile-device", window.safinaIsMobileDevice());
+  </script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/images/apple-touch-icon.png" />
   <link rel="stylesheet" href="css/style.css">
