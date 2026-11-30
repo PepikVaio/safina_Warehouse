@@ -5,7 +5,6 @@
 // =========================================================
 
 function bind() {
-  let suppressMobileNavClickUntil=0;
   const brandMark=$("brandMark");
   if(brandMark) {
     brandMark.addEventListener("click",()=>window.location.reload());
@@ -177,6 +176,7 @@ function bind() {
   on("partDialog","close",reopenNotificationsAfterPartEdit);
 
   on("addSupplier","click",()=>addSupplierRow());
+  on("addPartLocation","click",()=>addPartLocationRow());
   on("partImage","change",previewImage);
 
   // Vyhledávání, filtry a QR skener
@@ -186,112 +186,15 @@ function bind() {
   });
   on("stockFilter","change",render);
   on("takePhotoBtn","click",openQrScanner);
-  on("mobileTakePhotoBtn","click",event=>{
-    if(event.detail>0&&Date.now()<suppressMobileNavClickUntil) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
-    }
-    openQrScanner();
-  });
+  on("mobileTakePhotoBtn","click",openQrScanner);
   on("partsTable","click",handlePartRowClick);
   on("partsList","click",handlePartRowClick);
   on("wishlistTable","click",handlePartRowClick);
   on("wishlistList","click",handlePartRowClick);
 
-  const mobileNav=document.querySelector(".mobile-bottom-nav .liquid-glass__content");
-  let mobileNavHitTargets=[];
-  let mobileNavBounds=null;
-  const refreshMobileNavHitTargets=()=>{
-    if(!mobileNav) return;
-    mobileNavBounds=mobileNav.closest(".mobile-bottom-nav")?.getBoundingClientRect()||null;
-    mobileNavHitTargets=[...mobileNav.querySelectorAll(".nav-btn")]
-      .filter(button=>!button.classList.contains("hidden"))
-      .map(button=>({button,rect:button.getBoundingClientRect()}));
-  };
-  if(mobileNav) {
-    requestAnimationFrame(refreshMobileNavHitTargets);
-    window.addEventListener("resize",refreshMobileNavHitTargets);
-    window.visualViewport?.addEventListener("resize",refreshMobileNavHitTargets);
-    const navVisibilityObserver=new MutationObserver(records=>{
-      const visibilityChanged=records.some(record=>{
-        const wasHidden=record.oldValue?.split(/\s+/).includes("hidden")||false;
-        const isHidden=record.target.classList.contains("hidden");
-        return wasHidden!==isHidden;
-      });
-      if(visibilityChanged) requestAnimationFrame(refreshMobileNavHitTargets);
-    });
-    navVisibilityObserver.observe(mobileNav,{subtree:true,attributes:true,attributeFilter:["class"],attributeOldValue:true});
-  }
-
   document.querySelectorAll(".mobile-bottom-nav .nav-btn").forEach(button=>{
-    if(button.dataset.view) button.addEventListener("click",event=>{
-      if(event.detail>0&&Date.now()<suppressMobileNavClickUntil) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        return;
-      }
-      switchView(button.dataset.view);
-    });
+    if(button.dataset.view) button.addEventListener("click",()=>switchView(button.dataset.view));
   });
-  if(mobileNav) {
-    const visibleTabs=()=>[...mobileNav.querySelectorAll(".nav-btn[data-view]")]
-      .filter(button=>!button.classList.contains("hidden"));
-    const activateGesture=(gesture,endX,endY)=>{
-      const deltaX=endX-gesture.x;
-      const deltaY=endY-gesture.y;
-      suppressMobileNavClickUntil=Date.now()+700;
-
-      if(Math.abs(deltaX)>32&&Math.abs(deltaX)>Math.abs(deltaY)*1.2) {
-        const tabs=visibleTabs();
-        const activeButton=gesture.button.dataset.view
-          ? gesture.button
-          : mobileNav.querySelector(".nav-btn.active[data-view]");
-        const startIndex=tabs.indexOf(activeButton);
-        const nextIndex=Math.max(0,Math.min(tabs.length-1,startIndex+(deltaX<0?1:-1)));
-        if(startIndex>=0&&nextIndex!==startIndex) switchView(tabs[nextIndex].dataset.view);
-      } else if(gesture.button.dataset.view) {
-        switchView(gesture.button.dataset.view);
-      } else if(gesture.button.id==="mobileTakePhotoBtn") {
-        openQrScanner();
-      }
-    };
-    let gesture=null;
-    document.addEventListener("touchstart",event=>{
-      if(!isMobileDevice()) return;
-      const touch=event.changedTouches[0];
-      if(!touch) return;
-      const eventElement=event.target instanceof Element?event.target:null;
-      const actualButton=eventElement?.closest(".mobile-bottom-nav .nav-btn");
-      let hit=actualButton&&!actualButton.classList.contains("hidden")
-        ? {button:actualButton}
-        : mobileNavHitTargets.find(({rect})=>
-            touch.clientX>=rect.left&&touch.clientX<=rect.right&&
-            touch.clientY>=rect.top&&touch.clientY<=rect.bottom
-          );
-      if(!hit&&mobileNavBounds&&touch.clientX>=mobileNavBounds.left&&touch.clientX<=mobileNavBounds.right&&touch.clientY>=mobileNavBounds.top&&touch.clientY<=mobileNavBounds.bottom) {
-        hit=mobileNavHitTargets.reduce((nearest,item)=>{
-          const distance=Math.abs(touch.clientX-(item.rect.left+item.rect.width/2));
-          return !nearest||distance<nearest.distance?{button:item.button,distance}:nearest;
-        },null);
-      }
-      if(!hit) return;
-      event.preventDefault();
-      gesture={button:hit.button,x:touch.clientX,y:touch.clientY};
-    },{capture:true,passive:false});
-    document.addEventListener("touchmove",event=>{
-      if(gesture) event.preventDefault();
-    },{capture:true,passive:false});
-    document.addEventListener("touchend",event=>{
-      if(!gesture) return;
-      event.preventDefault();
-      const touch=event.changedTouches[0];
-      const current=gesture;
-      gesture=null;
-      if(touch) activateGesture(current,touch.clientX,touch.clientY);
-    },{capture:true,passive:false});
-    document.addEventListener("touchcancel",()=>{gesture=null;},{capture:true,passive:true});
-  }
   moveMobileNavIndicator("stock");
 
   // Příjem a výdej

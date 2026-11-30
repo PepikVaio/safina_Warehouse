@@ -50,9 +50,6 @@ html.mobile-device .mobile-bottom-nav .liquid-glass__content {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: stretch;
     gap: 1px;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
 }
 html.mobile-device .mobile-bottom-nav .mobile-nav-indicator {
     position: absolute;
@@ -110,10 +107,6 @@ html.mobile-device #wishlistView .wishlist-table-wrap,
 html.mobile-device #historyView .history-table-wrap { display: none; }
 html.mobile-device #stockView .stock-list { display: grid !important; }
 html.mobile-device #stockView .stock-table-wrap { display: none; }
-html.mobile-device #stockView .stock-list .stock-row {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 72px;
-}
 .role-reader #stockView .stock-row-location,
 .role-reader #stockView .stock-row-qty { display: none !important; }
 
@@ -286,7 +279,6 @@ html.mobile-device .form-grid { grid-template-columns: 1fr; }
 html.mobile-device .field.full,
 html.mobile-device .section-label.full,
 html.mobile-device .full { grid-column: auto; }
-html.mobile-device .supplier-row { grid-template-columns: 1fr 1fr auto; }
 html.mobile-device .location-row { grid-template-columns: 1fr 1fr 70px auto; }
 html.mobile-device input,
 html.mobile-device select,

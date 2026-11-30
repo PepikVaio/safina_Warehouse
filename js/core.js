@@ -48,6 +48,7 @@ let qrScannerFrame = null;
 let qrScannerLibrary = null;
 
 const total = p => (p.locations || []).reduce((n,l)=>n + (Number(l.qty)||0),0);
+const partUnit = p => String(p?.unit||p?.locations?.find(location=>location.unit)?.unit||"ks");
 const formatLocation = location => {
   const rack=String(location?.rack||"").trim();
   const box=String(location?.box||"").trim();

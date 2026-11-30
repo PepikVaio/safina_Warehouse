@@ -10,6 +10,7 @@ function movementElement(name, mode=movementMode) {
     rack: "NewRack",
     box: "NewBox",
     qty: "Qty",
+    qtyLabel: "QtyLabel",
     error: "Error",
     cancel: "Cancel",
     submit: "Submit"
@@ -28,6 +29,9 @@ function updateMovementLocations(mode=movementMode) {
   const newFields=movementElement("newLocationFields",mode);
 
   const p=parts.find(x=>x.id===partSelect.value);
+
+  const qtyLabel=movementElement("qtyLabel",mode);
+  if(qtyLabel) qtyLabel.textContent=`Množství (${p?partUnit(p):"ks"})`;
 
   if(newFields) {
     newFields.classList.add("hidden");
@@ -52,7 +56,7 @@ function updateMovementLocations(mode=movementMode) {
 
   locationSelect.innerHTML=availableLocations
     .map(({location,index})=>
-      `<option value="${index}">${esc(formatLocation(location))} – ${Number(location.qty)||0} ks</option>`
+      `<option value="${index}">${esc(formatLocation(location))} – ${Number(location.qty)||0} ${esc(location.unit||partUnit(p))}</option>`
     )
     .join("");
 
@@ -135,6 +139,7 @@ async function saveMovement(e,mode=movementMode) {
         rack,
         box,
         qty:0,
+        unit:partUnit(p),
         stockedAt:""
       };
       if(!isSupervisor()) {
@@ -169,6 +174,7 @@ async function saveMovement(e,mode=movementMode) {
       partName:p.name,
       location:{rack:loc.rack,box:loc.box},
       qty,
+      unit:partUnit(p),
       requestedBy:`${currentUser.firstName} ${currentUser.lastName}`,
       requestedAt:new Date().toISOString()
     };
@@ -187,7 +193,8 @@ async function saveMovement(e,mode=movementMode) {
           partId:p.id,
           partName:p.name,
           location:formatLocation(loc),
-          qty
+          qty,
+          unit:partUnit(p)
         }];
         render();
         updateUserSettings();
@@ -224,7 +231,8 @@ async function saveMovement(e,mode=movementMode) {
     partId:p.id,
     partName:p.name,
     location:formatLocation(loc),
-    qty
+    qty,
+    unit:partUnit(p)
   };
 
   historyItems=[...historyItems,h];
@@ -386,7 +394,7 @@ function approveEditedMovementRequest(requestId,nextParts) {
       String(item.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
     );
     if(!location&&request.type==="in") {
-      location={rack,box,qty:0,stockedAt:""};
+      location={rack,box,qty:0,unit:request.unit||partUnit(part),stockedAt:""};
       part.locations.push(location);
     }
     if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
@@ -412,7 +420,8 @@ function approveEditedMovementRequest(requestId,nextParts) {
       partId:part.id,
       partName:part.name,
       location:formatLocation(location),
-      qty
+      qty,
+      unit:request.unit||partUnit(part)
     });
   }
 
@@ -466,7 +475,7 @@ async function saveNotifications() {
           String(item.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
         );
         if(!location&&request.type==="in") {
-          location={rack,box,qty:0,stockedAt:""};
+          location={rack,box,qty:0,unit:request.unit||partUnit(part),stockedAt:""};
           part.locations.push(location);
         }
         if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
@@ -492,7 +501,8 @@ async function saveNotifications() {
           partId:part.id,
           partName:part.name,
           location:formatLocation(location),
-          qty
+          qty,
+          unit:request.unit||partUnit(part)
         });
       }
 
@@ -570,7 +580,7 @@ async function reviewMovementRequest(requestId,action) {
         String(item.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
       );
       if(!location&&request.type==="in") {
-        location={rack,box,qty:0,stockedAt:""};
+        location={rack,box,qty:0,unit:request.unit||partUnit(part),stockedAt:""};
         part.locations.push(location);
       }
       if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
@@ -595,7 +605,8 @@ async function reviewMovementRequest(requestId,action) {
         partId:part.id,
         partName:part.name,
         location:formatLocation(location),
-        qty
+        qty,
+        unit:request.unit||partUnit(part)
       });
       await commitAll(nextParts,nextHistory,true);
     }

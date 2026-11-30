@@ -183,3 +183,20 @@ button:disabled,
 .nav-btn[data-view="history"] {
     --icon: url("../assets/icons/rotate-ccw-clock.svg");
 }
+
+.detail-wishlist {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    --icon: url("../assets/icons/heart.svg");
+}
+
+.detail-wishlist::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    background-color: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}

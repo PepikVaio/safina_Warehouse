@@ -305,7 +305,7 @@ function render() {
             location.textContent=locationText;
             location.classList.toggle("hidden",isReader()||!locationText);
             const quantity=row.querySelector(".stock-row-qty");
-            quantity.textContent=`${qty} ks`;
+            quantity.textContent=`${qty} ${partUnit(part)}`;
             quantity.classList.toggle("zero",qty===0);
             quantity.classList.toggle("hidden",isReader());
             fragment.append(row);
@@ -339,7 +339,7 @@ function render() {
         const qty=total(part);
         const minimum=Number(part.minimumQty)||0;
         const locationEntries=(part.locations||[])
-          .map(location=>({text:formatLocation(location),qty:Number(location.qty)||0}))
+          .map(location=>({text:formatLocation(location),qty:Number(location.qty)||0,unit:location.unit||partUnit(part)}))
           .filter(location=>location.text);
         const locationText=locationEntries.map(location=>location.text).join(" | ");
         const supplier=part.suppliers?.[0]||{};
@@ -352,12 +352,12 @@ function render() {
           desktopRow.querySelector(".stock-cell-name").textContent=part.name||"";
           desktopRow.querySelector(".stock-cell-id").textContent=part.id||"—";
           desktopRow.querySelector(".stock-cell-part-number").textContent=part.partNumber||"—";
-          desktopRow.querySelector(".stock-cell-qty").textContent=isReader()?"":`${qty} ks`;
+          desktopRow.querySelector(".stock-cell-qty").textContent=isReader()?"":`${qty} ${partUnit(part)}`;
           desktopRow.querySelector(".stock-cell-qty").classList.toggle("zero",qty===0);
-          desktopRow.querySelector(".stock-cell-minimum").textContent=String(minimum||"—");
+          desktopRow.querySelector(".stock-cell-minimum").textContent=minimum?`${minimum} ${partUnit(part)}`:"—";
           setTableLines(
             desktopRow.querySelector(".stock-cell-location"),
-            isReader()?[]:(locationEntries.length?locationEntries.map(location=>`${location.text} (${location.qty})`):["—"])
+            isReader()?[]:(locationEntries.length?locationEntries.map(location=>`${location.text} (${location.qty} ${location.unit})`):["—"])
           );
           desktopRow.querySelector(".stock-cell-supplier").textContent=supplier.name||"—";
           desktopRow.querySelector(".stock-cell-price").textContent=supplier.price||"—";
@@ -432,7 +432,8 @@ function renderHistory() {
         partId:request.partId,
         partName:request.partName,
         location:formatLocation(request.location),
-        qty:request.qty
+        qty:request.qty,
+        unit:request.unit||partUnit(parts.find(part=>part.id===request.partId))
       }))
     : [];
 
@@ -449,6 +450,7 @@ function renderHistory() {
 
   const historyTable=$("historyTable");
   const historyList=$("historyList");
+  const historyUnit=h=>h.unit||partUnit(parts.find(part=>part.id===h.partId));
 
   if(isMobileDevice()) {
     clearBatchedList(historyTable);
@@ -465,7 +467,7 @@ function renderHistory() {
             <strong class="history-row-name">${esc(h.partName||"—")}</strong>
           </div>
           <span class="history-row-movement history-row-movement--${h.type==="in"?"in":"out"}"><span class="history-row-movement-label">${movement}</span><small>${user}</small>${approval}</span>
-          <span class="history-row-location">${esc(location)} <strong>${sign}${esc(h.qty)} ks</strong></span>
+          <span class="history-row-location">${esc(location)} <strong>${sign}${esc(h.qty)} ${esc(historyUnit(h))}</strong></span>
         </div>
       </article>`;
     },'<p class="table-message">Historie je prázdná.</p>');
@@ -480,7 +482,7 @@ function renderHistory() {
         part:`${esc(h.partName)}<br><small>${esc(h.partId)}</small>`,
         movement:h.type==="in"?"Naskladnění":"Vyskladnění",
         location:esc(formatLocationText(h.location)),
-        qty:`<span class="qty">${sign}${h.qty} ks</span>`
+        qty:`<span class="qty">${sign}${h.qty} ${esc(historyUnit(h))}</span>`
       };
       return `<tr class="${h.status==="pending"?"movement-pending":""}">${keyedTableCells(columns,cells)}</tr>`;
     },'<tr><td colspan="6">Historie je prázdná.</td></tr>');
@@ -528,16 +530,16 @@ function renderWishlist() {
       const locationRows=isReader()?"":itemLocations.length
         ? itemLocations.map(location=>{
             const label=formatLocation(location)||"—";
-            return `<div class="wishlist-location"><span>${esc(label)}</span><strong>${Number(location.qty)||0} ks</strong></div>`;
+            return `<div class="wishlist-location"><span>${esc(label)}</span><strong>${Number(location.qty)||0} ${esc(location.unit||partUnit(part))}</strong></div>`;
           }).join("")
-        : `<div class="wishlist-location"><span>${esc(formatLocationText(group.location)||"—")}</span><strong>${group.totalQty==null?"—":`${Number(group.totalQty)||0} ks`}</strong></div>`;
+        : `<div class="wishlist-location"><span>${esc(formatLocationText(group.location)||"—")}</span><strong>${group.totalQty==null?"—":`${Number(group.totalQty)||0} ${esc(group.unit||partUnit(part))}`}</strong></div>`;
 
       return `<article class="user-row wishlist-row ${selectedPartId===group.partId?"selected":""}" data-id="${esc(group.partId)}" tabindex="0" aria-label="Otevřít detail ${esc(part?.name||group.partName||"")}">
         <div class="user-row-info">
           <strong>${esc(part?.name||group.partName||"—")}</strong>
           <div class="wishlist-requests">${requests}</div>
         </div>
-        ${isReader()?"":`<strong class="wishlist-total">${quantity==null?"—":`${Number(quantity)||0} ks`}</strong>`}
+        ${isReader()?"":`<strong class="wishlist-total">${quantity==null?"—":`${Number(quantity)||0} ${esc(partUnit(part))}`}</strong>`}
         ${isReader()?"":`<div class="wishlist-locations">${locationRows}</div>`}
       </article>`;
     },'<p class="table-message">Wishlist je prázdný.</p>');
@@ -551,7 +553,7 @@ function renderWishlist() {
         : (Array.isArray(group.locations)?group.locations:[]);
       const locations=itemLocations.length
         ? itemLocations.map(location=>
-            `${esc(formatLocation(location))} (${Number(location.qty)||0})`
+            `${esc(formatLocation(location))} (${Number(location.qty)||0} ${esc(location.unit||partUnit(part))})`
           ).join("<br>")
         : esc(part?"—":formatLocationText(group.location)||"—");
       const totalQty=part?total(part):group.totalQty;
@@ -560,7 +562,7 @@ function renderWishlist() {
         date:group.requests.map(request=>dateTimeText(request.at)).join("<br>"),
         user:group.requests.map(request=>esc(request.user||"—")).join("<br>"),
         name:esc(part?.name||group.partName||"—"),
-        totalQty:isReader()?"":`<span class="qty">${totalQty==null?"—":`${Number(totalQty)||0} ks`}</span>`,
+        totalQty:isReader()?"":`<span class="qty">${totalQty==null?"—":`${Number(totalQty)||0} ${esc(partUnit(part))}`}</span>`,
         location:isReader()?"":(locations||"—")
       };
 
@@ -603,7 +605,7 @@ function renderNotifications() {
         <span class="user-row-info">
           <strong>${esc(request.partName||"—")}</strong>
           <small><span class="movement-request-light ${request.type==="in"?"movement-request-light--in":"movement-request-light--out"}" aria-hidden="true"></span>${operation} | ${esc(request.requestedBy||"—")} · ${dateTimeText(request.requestedAt)}</small>
-          <small>${esc(formatLocation(request.location)||"—")} · ${delta} ks (celkem zůstane ${Math.max(0,remainder)} ks)</small>
+          <small>${esc(formatLocation(request.location)||"—")} · ${delta} ${esc(request.unit||partUnit(parts.find(part=>part.id===request.partId)))} (celkem zůstane ${Math.max(0,remainder)} ${esc(request.unit||partUnit(parts.find(part=>part.id===request.partId)))})</small>
         </span>
       </article>`;
   },'<p class="muted">Žádné pohyby nečekají na schválení.</p>');

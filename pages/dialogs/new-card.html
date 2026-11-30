@@ -1,37 +1,148 @@
 <dialog class="dialog" id="partDialog">
-    <form id="partForm">
-        <div class="dialog-header">
-            <div>
-                <p class="eyebrow">KARTA NÁHRADNÍHO DÍLU</p>
-                <h2 id="dialogTitle">Nová karta</h2>
-            </div><button class="icon-btn" id="closeDialog" type="button">×</button>
-        </div><input id="partId" type="hidden" />
-        <div class="form-grid">
-            <label class="field full"><span>Název dílu *</span><input id="partName" required="" /></label><label
-                class="field"><span>Objednací číslo</span><input id="partNumber" /></label><label
-                class="field"><span>Interní ID</span><input id="partInternalId" readonly="" /></label>
-            <div class="field full"><span>Obrázek dílu</span><input accept="image/*" id="partImage" type="file" /><img
-                    alt="Náhled obrázku" class="image-preview hidden" id="imagePreview" /><small
-                    class="muted dialog-note">Nahraný obrázek bude uložen ve složce images v soukromém GitHub
-                    repozitáři.</small></div>
-            <div class="section-label full">Dodavatelé</div>
-            <div class="supplier-list full" id="suppliers"></div><button class="btn btn-light full" id="addSupplier"
-                type="button">＋ Přidat dodavatele</button>
-            <template id="supplierRowTemplate">
-                <div class="supplier-row">
-                    <input placeholder="Název dodavatele" />
-                    <input placeholder="Např. 125 Kč" />
-                    <button type="button" class="btn btn-remove supplier-remove" title="Odebrat dodavatele" aria-label="Odebrat dodavatele">×</button>
-                </div>
-            </template>
-            <div class="section-label full">Interní informace</div><label class="field"><span>Interní karta</span><input
-                    id="partCard" /></label><label class="field"><span>Středisko</span><input
-                    id="partCostCenter" /></label><label class="field full"><span>Zařízení</span><input
-                    id="partMachine" /></label><label class="field full"><span>Minimální množství (ks)</span><input
-                    id="partMinimum" min="0" step="1" type="number" value="0" /></label><label
-                class="field full"><span>Poznámka</span><textarea id="partNote" rows="3"></textarea></label>
+  <form id="partForm">
+    <div class="dialog-header">
+      <div>
+        <p class="eyebrow">KARTA NÁHRADNÍHO DÍLU</p>
+        <h2 id="dialogTitle">Nová karta</h2>
+        <p class="muted" id="partInternalId"></p>
+      </div>
+
+      <button class="icon-btn" id="closeDialog" type="button">×</button>
+    </div>
+
+    <input id="partId" type="hidden" />
+
+    <div class="form-grid">
+      <label class="field full">
+        <span>Název dílu *</span>
+        <input id="partName" required />
+      </label>
+
+      <div class="field full">
+        <span>Obrázek dílu</span>
+        <input id="partImage" type="file" accept="image/*" />
+        <img id="imagePreview" class="image-preview hidden" alt="Náhled obrázku" />
+        <small class="muted dialog-note">
+          Nahraný obrázek bude uložen ve složce images v soukromém GitHub repozitáři.
+        </small>
+      </div>
+
+      <hr class="form-section-divider full" />
+      <div class="section-label full">Dodavatelé</div>
+      <div class="supplier-list full" id="suppliers">
+        <div class="supplier-row">
+          <div class="supplier-row-heading">
+            <input data-supplier-name placeholder="Název" aria-label="Název" />
+            <button
+              class="btn btn-remove supplier-remove hidden"
+              type="button"
+              title="Odebrat dodavatele"
+              aria-label="Odebrat dodavatele"
+              disabled
+              tabindex="-1"
+            >×</button>
+          </div>
+          <div class="supplier-row-fields">
+            <input data-supplier-part-number placeholder="Objednací číslo" aria-label="Objednací číslo" />
+            <input data-supplier-price placeholder="Cena" aria-label="Cena" />
+            <input data-supplier-currency placeholder="Měna" aria-label="Měna" />
+          </div>
         </div>
-        <div class="dialog-footer"><button class="btn btn-light" id="cancelPart" type="button">Zrušit</button><button
-                class="btn btn-primary" type="submit">Uložit</button></div>
-    </form>
+      </div>
+      <button class="btn btn-light full" id="addSupplier" type="button">
+        ＋ Přidat dodavatele
+      </button>
+
+      <template id="supplierRowTemplate">
+        <div class="supplier-row">
+          <div class="supplier-row-heading">
+            <input data-supplier-name placeholder="Název" aria-label="Název" />
+            <button
+              class="btn btn-remove supplier-remove hidden"
+              type="button"
+              title="Odebrat dodavatele"
+              aria-label="Odebrat dodavatele"
+              disabled
+              tabindex="-1"
+            >×</button>
+          </div>
+          <div class="supplier-row-fields">
+            <input data-supplier-part-number placeholder="Objednací číslo" aria-label="Objednací číslo" />
+            <input data-supplier-price placeholder="Cena" aria-label="Cena" />
+            <input data-supplier-currency placeholder="Měna" aria-label="Měna" />
+          </div>
+        </div>
+      </template>
+
+      <hr class="form-section-divider full" />
+      <div class="section-label full">Interní informace</div>
+
+      <div class="part-info-row part-info-row--1-3 full">
+        <label class="field">
+          <input id="partCostCenter" placeholder="Středisko" aria-label="Středisko" />
+        </label>
+
+        <label class="field">
+          <input id="partMachine" placeholder="Zařízení" aria-label="Zařízení" />
+        </label>
+      </div>
+
+      <div class="part-info-row part-info-row--3-1 full">
+        <label class="field">
+          <input id="partCard" placeholder="Interní karta" aria-label="Interní karta" />
+        </label>
+
+        <label class="field">
+          <input id="partMinimum" type="number" inputmode="numeric" min="0" step="1" placeholder="Min. množství (ks)" aria-label="Min. množství (ks)" />
+        </label>
+      </div>
+
+      <label class="field full">
+        <span>Poznámka</span>
+        <textarea id="partNote" rows="3"></textarea>
+      </label>
+
+      <hr class="form-section-divider full" />
+      <div class="part-location-section full" id="partLocationSection">
+        <div class="section-label">Umístění</div>
+        <div class="part-location-list" id="partLocations">
+          <div class="part-location-row">
+            <div class="part-location-fields">
+              <select data-location-rack aria-label="Regál (volitelné)">
+                <option value="" selected></option>
+                <option value="Regál 1">Regál 1</option>
+                <option value="Regál 2">Regál 2</option>
+              </select>
+              <input data-location-box placeholder="Box nebo vlastní umístění" aria-label="Box nebo vlastní umístění" />
+              <input data-location-qty type="number" inputmode="numeric" min="0" step="1" placeholder="Množství" aria-label="Množství" />
+              <input data-location-unit placeholder="Jednotka" aria-label="Jednotka" />
+              <button class="btn btn-remove part-location-remove hidden" type="button" title="Odebrat umístění" aria-label="Odebrat umístění" disabled tabindex="-1">×</button>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-light full" id="addPartLocation" type="button">＋ Přidat umístění</button>
+
+        <template id="partLocationRowTemplate">
+          <div class="part-location-row">
+            <div class="part-location-fields">
+              <select data-location-rack aria-label="Regál (volitelné)">
+                <option value="" selected></option>
+                <option value="Regál 1">Regál 1</option>
+                <option value="Regál 2">Regál 2</option>
+              </select>
+              <input data-location-box placeholder="Box nebo vlastní umístění" aria-label="Box nebo vlastní umístění" />
+              <input data-location-qty type="number" inputmode="numeric" min="0" step="1" placeholder="Množství" aria-label="Množství" />
+              <input data-location-unit placeholder="Jednotka" aria-label="Jednotka" />
+              <button class="btn btn-remove part-location-remove hidden" type="button" title="Odebrat umístění" aria-label="Odebrat umístění" disabled tabindex="-1">×</button>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <div class="dialog-footer">
+      <button class="btn btn-light" id="cancelPart" type="button">Zrušit</button>
+      <button class="btn btn-primary" type="submit">Uložit</button>
+    </div>
+  </form>
 </dialog>

@@ -10,21 +10,85 @@ function nextId() {
   ).padStart(5,"0");
 }
 
-function addSupplierRow(s={name:"",price:""}) {
-  const row=$("supplierRowTemplate").content.firstElementChild.cloneNode(true);
-  const inputs=row.querySelectorAll("input");
-  inputs[0].value=s.name||"";
-  inputs[1].value=s.price||"";
+function fillSupplierRow(row,s={}) {
+  row.querySelector("[data-supplier-name]").value=s.name||"";
+  row.querySelector("[data-supplier-part-number]").value=s.partNumber||"";
+  row.querySelector("[data-supplier-price]").value=s.price||"";
+  row.querySelector("[data-supplier-currency]").value=s.currency||"";
+}
 
+function wireSupplierRow(row) {
   const remove=row.querySelector(".supplier-remove");
   remove.onclick=()=>{
     row.remove();
+    updateSupplierRemoveButtons();
     updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
   };
-  remove.disabled=!isWriter();
+}
+
+function addSupplierRow(s={name:"",partNumber:"",price:"",currency:""}) {
+  const row=$("supplierRowTemplate").content.firstElementChild.cloneNode(true);
+  fillSupplierRow(row,s);
+  wireSupplierRow(row);
 
   $("suppliers").append(row);
+  updateSupplierRemoveButtons();
   updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
+}
+
+function updateSupplierRemoveButtons() {
+  const rows=[...$("suppliers").children];
+  rows.forEach(row=>{
+    const button=row.querySelector(".supplier-remove");
+    const hideButton=rows.length<=1;
+    row.querySelector(".supplier-row-heading")
+      .classList.toggle("supplier-row-heading--full",hideButton);
+    button.classList.toggle("hidden",hideButton);
+    button.disabled=!isWriter()||hideButton;
+    button.tabIndex=hideButton?-1:0;
+  });
+}
+
+function fillPartLocationRow(row,location={}) {
+  row.querySelector("[data-location-rack]").value=location.rack||"";
+  row.querySelector("[data-location-box]").value=location.box||"";
+  row.querySelector("[data-location-qty]").value=location.qty??"";
+  row.querySelector("[data-location-unit]").value=location.unit||"";
+}
+
+function wirePartLocationRow(row) {
+  const remove=row.querySelector(".part-location-remove");
+  row.querySelector("[data-location-unit]").oninput=event=>{
+    const unit=event.currentTarget.value;
+    $("partLocations").querySelectorAll("[data-location-unit]").forEach(input=>{
+      if(input!==event.currentTarget) input.value=unit;
+    });
+  };
+  remove.onclick=()=>{
+    row.remove();
+    updatePartLocationRemoveButtons();
+    updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
+  };
+}
+
+function addPartLocationRow(location=null) {
+  const row=$("partLocationRowTemplate").content.firstElementChild.cloneNode(true);
+  fillPartLocationRow(row,location||{rack:"",box:"",qty:"",unit:""});
+  wirePartLocationRow(row);
+  $("partLocations").append(row);
+  updatePartLocationRemoveButtons();
+  updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
+}
+
+function updatePartLocationRemoveButtons() {
+  const rows=[...$("partLocations").children];
+  rows.forEach(row=>{
+    const button=row.querySelector(".part-location-remove");
+    const hideButton=rows.length<=1;
+    button.classList.toggle("hidden",hideButton);
+    button.disabled=!isWriter()||hideButton;
+    button.tabIndex=hideButton?-1:0;
+  });
 }
 
 function openPart(id) {
@@ -40,19 +104,40 @@ function openPart(id) {
   $("dialogTitle").textContent=p?"Upravit kartu":"Nová karta";
 
   $("partName").value=p?.name||"";
-  $("partNumber").value=p?.partNumber||"";
-  $("partInternalId").value=p?.id||nextId();
+  $("partInternalId").textContent=p?.id||nextId();
 
   $("partCard").value=p?.internalCard||"";
   $("partCostCenter").value=p?.costCenter||"";
   $("partMachine").value=p?.machine||"";
-  $("partMinimum").value=p?.minimumQty??0;
+  $("partMinimum").value=p?.minimumQty??"";
   $("partNote").value=p?.note||"";
 
-  $("suppliers").innerHTML="";
+  $("partLocationSection").classList.toggle("hidden",!!p);
+  const locationRows=$("partLocations");
+  [...locationRows.children].slice(1).forEach(row=>row.remove());
+  const locationData=p?.locations?.length?p.locations:[{rack:"",box:"",qty:"",unit:""}];
+  const firstLocationRow=locationRows.firstElementChild;
+  if(firstLocationRow) {
+    fillPartLocationRow(firstLocationRow,locationData[0]);
+    wirePartLocationRow(firstLocationRow);
+  } else {
+    addPartLocationRow(locationData[0]);
+  }
+  locationData.slice(1).forEach(addPartLocationRow);
+  updatePartLocationRemoveButtons();
 
-  (p?.suppliers?.length?p.suppliers:[{name:"",price:""}])
-    .forEach(addSupplierRow);
+  const supplierRows=$("suppliers");
+  [...supplierRows.children].slice(1).forEach(row=>row.remove());
+  const supplierData=p?.suppliers?.length?p.suppliers:[{name:"",partNumber:"",price:"",currency:""}];
+  const firstSupplierRow=supplierRows.firstElementChild;
+  if(firstSupplierRow) {
+    fillSupplierRow(firstSupplierRow,supplierData[0]);
+    wireSupplierRow(firstSupplierRow);
+  } else {
+    addSupplierRow(supplierData[0]);
+  }
+  supplierData.slice(1).forEach(addSupplierRow);
+  updateSupplierRemoveButtons();
 
   $("imagePreview").classList.toggle("hidden",!p?.image);
 
@@ -67,7 +152,7 @@ function openPart(id) {
   watchSaveButton(saveButton,form,()=>({
     fields:[...form.querySelectorAll("input:not([type=button]):not([type=submit]),select,textarea")]
       .map(field=>field.type==="file"?field.files?.[0]?.name||"":field.value),
-    suppliers:[...$("suppliers").children].map(row=>[row.children[0].value,row.children[1].value]),
+    suppliers:[...$("suppliers").children].map(row=>[...row.querySelectorAll("input")].map(input=>input.value)),
     image:currentImageData?.name||""
   }));
   openDialog($("partDialog"),$("partName"));
@@ -144,15 +229,43 @@ async function savePart(e) {
 
   if(!requireWriter()) return;
 
-  const id=$("partId").value||$("partInternalId").value;
+  const id=$("partId").value||$("partInternalId").textContent;
   const old=parts.find(p=>p.id===id);
 
   const isNew=!old;
+  const newLocations=isNew?[...$("partLocations").children].map(row=>{
+    const rack=row.querySelector("[data-location-rack]").value.trim();
+    const box=row.querySelector("[data-location-box]").value.trim();
+    const qtyValue=row.querySelector("[data-location-qty]").value.trim();
+    const qty=qtyValue===""?0:Number(qtyValue);
+    const unit=row.querySelector("[data-location-unit]").value.trim();
+    return {rack,box,qty,unit};
+  }):[];
+
+  if(newLocations.some(location=>!Number.isInteger(location.qty)||location.qty<0)) {
+    toast("Zadej celé nezáporné množství pro každé umístění.");
+    return;
+  }
+
+  if(newLocations.some(location=>location.qty>0&&!location.rack&&!location.box)) {
+    toast("Vyplň regál nebo box pro každé umístění s množstvím.");
+    return;
+  }
+
+  if(newLocations.some(location=>location.qty>0&&!location.unit)) {
+    toast("Vyplň jednotku pro každé umístění s množstvím.");
+    return;
+  }
+
+  const savedLocations=newLocations.filter(location=>location.rack||location.box||location.qty>0)
+    .map(location=>({...location,stockedAt:location.qty>0?today():""}));
+
   const p={
     ...(old||{}),
     id,
     name:$("partName").value.trim(),
-    partNumber:$("partNumber").value.trim(),
+    unit:savedLocations.find(location=>location.unit)?.unit||old?.unit||partUnit(old),
+    partNumber:old?.partNumber||"",
     internalCard:$("partCard").value.trim(),
     costCenter:$("partCostCenter").value.trim(),
     machine:$("partMachine").value.trim(),
@@ -161,12 +274,14 @@ async function savePart(e) {
 
     suppliers:[...$("suppliers").children]
       .map(r=>({
-        name:r.children[0].value.trim(),
-        price:r.children[1].value.trim()
+        name:r.querySelector("[data-supplier-name]").value.trim(),
+        partNumber:r.querySelector("[data-supplier-part-number]").value.trim(),
+        price:r.querySelector("[data-supplier-price]").value.trim(),
+        currency:r.querySelector("[data-supplier-currency]").value.trim()
       }))
-      .filter(s=>s.name||s.price),
+      .filter(s=>s.name||s.partNumber||s.price||s.currency),
 
-    locations:old?.locations||[]
+    locations:old?.locations||savedLocations
   };
 
   const imageFile=currentImageData;
@@ -196,7 +311,8 @@ async function savePart(e) {
         partId:p.id,
         partName:p.name,
         location:formatLocation(loc),
-        qty:Number(loc.qty)
+        qty:Number(loc.qty),
+        unit:partUnit(p)
       }));
     if(receipts.length) historyItems=[...historyItems,...receipts];
   }
