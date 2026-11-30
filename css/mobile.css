@@ -19,7 +19,7 @@ html.mobile-device .mobile-bottom-nav.liquid-glass {
     position: fixed;
     z-index: 20;
     right: var(--mobile-nav-side-inset);
-    bottom: calc(var(--mobile-nav-bottom-gap) + env(safe-area-inset-bottom));
+    bottom: var(--mobile-nav-bottom-gap);
     left: var(--mobile-nav-side-inset);
     display: block !important;
     padding: 4px 5px;
@@ -70,7 +70,7 @@ html.mobile-device .mobile-camera-btn {
     --icon: url("../assets/icons/camera.svg");
 }
 html.mobile-device #takePhotoBtn { display: none; }
-html.mobile-device body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+html.mobile-device body { padding-bottom: 76px; }
 html.mobile-device .mobile-list { display: grid; }
 html.mobile-device #wishlistView .wishlist-table-wrap,
 html.mobile-device #historyView .history-table-wrap { display: none; }
