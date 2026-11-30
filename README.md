@@ -15,7 +15,8 @@ Webová aplikace používá GitHub Pages pro rozhraní a soukromý repozitář `
 - `css/dialogs.css` – styly všech dialogů, detailu, štítku a skeneru.
 - `css/lists.css` – společné prvky obrazovek a seznamů.
 - `css/desktop.css` – desktopová navigace a pravidla zobrazení pro počítač.
-- `css/mobile.css` – spodní skleněná mobilní navigace a mobilní rozvržení. Velikost lišty lze upravit v proměnných `--mobile-nav-*` na začátku souboru; mobilní navigace má pět tlačítek a skener se otevírá i z tlačítka Vyfotit v liště.
+- `css/mobile.css` – mobilní rozvržení a pětitlačítková spodní navigace; její rozměry lze upravit v proměnných `--mobile-nav-*` na začátku souboru.
+- `css/liquid-glass.css` – lokálně uložená MIT CSS/SVG implementace Liquid Glass, použitá pouze pro mobilní navigační lištu. Licence je v `licenses/liquid-glass/LICENSE`; aplikace nic nenačítá z externího CDN.
 
 ### JavaScript
 - `js/core.js` – společný stav aplikace, formátování, oprávnění a základní pomocné funkce.
