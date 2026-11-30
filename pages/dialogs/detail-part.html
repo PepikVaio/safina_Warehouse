@@ -13,19 +13,22 @@
     <div class="detail-top">
       <img class="detail-image hidden" id="detailImage" alt="" />
 
-      <div>
+      <div id="detailInfo">
         <p><strong>Středisko:</strong> <span id="detailCostCenter"></span></p>
         <p><strong>Zařízení:</strong> <span id="detailMachine"></span></p>
         <p><strong>Interní karta:</strong> <span id="detailInternalCard"></span></p>
-        <p id="detailTotalRow"><strong>Celkové množství:</strong> <span id="detailTotal"></span></p>
-        <p><strong>Minimální množství:</strong> <span id="detailMinimum"></span></p>
+        <p id="detailTotalRow"><strong>Cel. množství:</strong> <span id="detailTotal"></span></p>
+        <p><strong>Min. množství:</strong> <span id="detailMinimum"></span></p>
       </div>
     </div>
 
     <section id="detailNoteSection">
-      <h3>Poznámka</h3>
-      <div class="table-wrap detail-note-content" id="detailNote"></div>
+      <div class="detail-note-content">
+        <strong>Poznámka</strong>
+        <div id="detailNoteText">Zatím bez poznámky.</div>
+      </div>
     </section>
+    <hr class="form-section-divider" />
 
     <template id="detailSupplierTemplate">
       <tr data-detail-supplier>

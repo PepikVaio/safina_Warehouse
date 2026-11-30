@@ -170,7 +170,6 @@ function bind() {
   on("partDialog","close",reopenNotificationsAfterPartEdit);
 
   on("addSupplier","click",()=>addSupplierRow());
-  on("addPartLocation","click",()=>addPartLocationRow());
   on("partImage","change",previewImage);
 
   // Vyhledávání, filtry a QR skener
@@ -214,13 +213,7 @@ function bind() {
     }
 
     if(location) {
-      location.addEventListener("change",()=>{
-        const fields=movementElement("newLocationFields",mode);
-
-        if(fields) {
-          fields.classList.toggle("hidden",location.value!=="new");
-        }
-      });
+      location.addEventListener("change",()=>updateMovementEntryFields(mode));
     }
   });
 

@@ -1,5 +1,5 @@
 :root {
-    --app-button-height: 35px;
+    --app-button-height: 40px;
     --app-button-icon-size: 16px;
     --app-button-radius: 8px;
     --app-button-font-size: 13px;
@@ -286,11 +286,11 @@ button:disabled,
 
 .top-actions #newPartBtn,
 .top-actions #settingsBtn {
-    height: 30px;
-    min-height: 30px;
+    height: 35px;
+    min-height: 35px;
     padding: 0 8px;
     box-sizing: border-box;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .top-actions #settingsBtn {

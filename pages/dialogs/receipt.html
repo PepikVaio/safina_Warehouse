@@ -18,22 +18,11 @@
       <select id="receiptLocation" required></select>
     </label>
 
-    <div class="field full hidden" id="receiptNewLocationFields">
-      <span>Nové umístění</span>
-      <div class="new-location-inputs">
-        <select id="receiptNewRack" aria-label="Regál (volitelné)">
-          <option value=""></option>
-          <option value="Regál 1">Regál 1</option>
-          <option value="Regál 2">Regál 2</option>
-        </select>
-        <input id="receiptNewBox" placeholder="Box nebo vlastní umístění" aria-label="Box nebo vlastní umístění" />
-      </div>
+    <!-- Řádky i tlačítko pro další lokaci používají společnou šablonu; první horní část se ukáže jen pro nové umístění. -->
+    <div class="receipt-location-section full">
+      <div class="receipt-location-fields" id="receiptLocationFields"></div>
+      <div id="receiptAddLocationHost"></div>
     </div>
-
-    <label class="field">
-      <span id="receiptQtyLabel">Množství</span>
-      <input id="receiptQty" type="number" min="1" step="1" value="1" required />
-    </label>
 
     <p class="inline-error full" id="receiptError"></p>
 

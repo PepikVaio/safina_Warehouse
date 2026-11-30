@@ -216,6 +216,12 @@ textarea:focus {
     width: 100%;
 }
 
+.part-location-place-section {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+}
+
 .part-location-place {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
@@ -233,6 +239,24 @@ textarea:focus {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 8px;
     align-items: center;
+    width: 100%;
+}
+
+.part-location-quantity [data-location-quantity-label] {
+    grid-column: 1 / -1;
+}
+
+.receipt-location-fields {
+    width: 100%;
+}
+
+.receipt-location-section {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+}
+
+#receiptAddLocationHost .btn {
     width: 100%;
 }
 

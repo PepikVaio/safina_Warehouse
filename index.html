@@ -161,6 +161,10 @@
     pages/dialogs/notifications.html
   "></div>
 
+  <div id="appTemplates" data-html-files="
+    pages/templates/part-location-section.html
+  " hidden></div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -182,13 +186,15 @@
 
     async function loadScreens() {
       try {
-        const [views, dialogs] = await Promise.all([
+        const [views, dialogs, templates] = await Promise.all([
           loadFiles(fileList(document.getElementById("appView"))),
-          loadFiles(fileList(document.getElementById("appScreens")))
+          loadFiles(fileList(document.getElementById("appScreens"))),
+          loadFiles(fileList(document.getElementById("appTemplates")))
         ]);
 
         document.getElementById("appView").innerHTML = views.join("\n");
         document.getElementById("appScreens").innerHTML = dialogs.join("\n");
+        document.getElementById("appTemplates").innerHTML = templates.join("\n");
         const qrScript = document.createElement("script");
         qrScript.src =
           "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";

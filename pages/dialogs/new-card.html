@@ -76,7 +76,7 @@
         </label>
 
         <label class="field">
-          <input id="partMinimum" type="number" inputmode="numeric" min="0" step="1" placeholder="Min. mn."
+          <input id="partMinimum" type="number" inputmode="numeric" min="0" step="1" placeholder="Min. množství"
             aria-label="Minimální množství" />
         </label>
       </div>
@@ -87,36 +87,8 @@
       </label>
 
       <hr class="form-section-divider full" />
-      <div class="part-location-section full" id="partLocationSection">
-        <div class="section-label">Umístění</div>
-        <div
-          class="part-location-list"
-          id="partLocations"
-          data-row-template="partLocationRowTemplate"
-        >
-        </div>
-        <template id="partLocationRowTemplate">
-          <div class="part-location-row">
-            <div class="part-location-fields">
-              <div class="part-location-place">
-                <select data-location-rack aria-label="Regál (volitelné)">
-                  <option value="" selected></option>
-                  <option value="Regál 1">Regál 1</option>
-                  <option value="Regál 2">Regál 2</option>
-                </select>
-                <input data-location-box placeholder="Box nebo jiné umístění" aria-label="Box nebo jiné umístění" />
-                <button class="btn btn-remove part-location-remove hidden" type="button" title="Odebrat umístění" aria-label="Odebrat umístění" disabled tabindex="-1">×</button>
-              </div>
-              <div class="part-location-quantity">
-                <input data-location-qty type="number" inputmode="numeric" min="0" step="1" placeholder="Množství" aria-label="Množství" />
-                <input data-location-unit placeholder="Jednotka" aria-label="Jednotka" />
-              </div>
-            </div>
-          </div>
-        </template>
-        <button class="btn btn-light btn-with-icon btn-add-row full" id="addPartLocation" type="button">Přidat
-          umístění</button>
-      </div>
+      <!-- Celá sekce včetně opakovatelného řádku a tlačítka se načte z pages/templates/part-location-section.html. -->
+      <div id="partLocationSectionHost" class="full" data-section-template="partLocationSectionTemplate"></div>
     </div>
 
     <div class="dialog-footer">

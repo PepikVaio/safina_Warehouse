@@ -2,6 +2,34 @@
 // =========================================================
 
 let detailReturnToScanner=false;
+let detailInfoResizeObserver=null;
+let detailInfoResizeListenerAdded=false;
+
+function syncDetailImageHeight() {
+  const image=$("detailImage");
+  const info=$("detailInfo");
+  if(!image||!info) return;
+  if(image.classList.contains("hidden")) {
+    image.style.height="";
+    return;
+  }
+  const height=Math.ceil(info.getBoundingClientRect().height);
+  if(height>0) image.style.height=`${height}px`;
+}
+
+function observeDetailInfoHeight() {
+  const info=$("detailInfo");
+  if(!info) return;
+  if("ResizeObserver" in window) {
+    if(!detailInfoResizeObserver) detailInfoResizeObserver=new ResizeObserver(syncDetailImageHeight);
+    detailInfoResizeObserver.disconnect();
+    detailInfoResizeObserver.observe(info);
+  } else if(!detailInfoResizeListenerAdded) {
+    window.addEventListener("resize",syncDetailImageHeight);
+    detailInfoResizeListenerAdded=true;
+  }
+  requestAnimationFrame(syncDetailImageHeight);
+}
 
 function closeDetailDialog() {
   selectedNotificationMovementRequestId=null;
@@ -59,7 +87,7 @@ function showDetail(id,returnToScanner=false) {
   setDetailText("detailInternalCard",p.internalCard);
   setDetailText("detailCostCenter",p.costCenter);
   setDetailText("detailMachine",p.machine);
-  const detailNote=$("detailNote");
+  const detailNote=$("detailNoteText");
   if(detailNote) detailNote.textContent=String(p.note||"").trim()||"Zatím bez poznámky.";
 
   $("detailTotalRow").classList.toggle("hidden",reader);
@@ -122,6 +150,7 @@ function showDetail(id,returnToScanner=false) {
   $("detailStockOut").disabled=!canRequestMovement();
 
   openDialog($("detailDialog"));
+  observeDetailInfoHeight();
 
   if(p.image) {
     githubImageData(p.image).then(src=>{

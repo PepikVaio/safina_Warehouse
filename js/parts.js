@@ -52,31 +52,82 @@ function updateSupplierRemoveButtons() {
 }
 
 function fillPartLocationRow(row,location={}) {
-  row.querySelector("[data-location-rack]").value=location.rack||"";
-  row.querySelector("[data-location-box]").value=location.box||"";
-  row.querySelector("[data-location-qty]").value=location.qty??"";
-  row.querySelector("[data-location-unit]").value=location.unit||"";
+  const rack=row.querySelector("[data-location-rack]");
+  const box=row.querySelector("[data-location-box]");
+  const qty=row.querySelector("[data-location-qty]");
+  const unit=row.querySelector("[data-location-unit]");
+  if(rack) rack.value=location.rack||"";
+  if(box) box.value=location.box||"";
+  if(qty) qty.value=location.qty??"";
+  if(unit) unit.value=location.unit||"";
 }
 
 function wirePartLocationRow(row) {
   const remove=row.querySelector(".part-location-remove");
-  row.querySelector("[data-location-unit]").oninput=event=>{
+  const unitInput=row.querySelector("[data-location-unit]");
+  if(unitInput) unitInput.oninput=event=>{
     const unit=event.currentTarget.value;
     $("partLocations").querySelectorAll("[data-location-unit]").forEach(input=>{
       if(input!==event.currentTarget) input.value=unit;
     });
   };
-  remove.onclick=()=>{
+  if(remove) remove.onclick=()=>{
     row.remove();
     updatePartLocationRemoveButtons();
     updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
   };
 }
 
+function getPartLocationRowTemplate() {
+  return $("partLocationRowTemplate");
+}
+
+function clonePartLocationRow({includePlace=true,includeQuantity=true}={}) {
+  const row=getPartLocationRowTemplate()?.content?.firstElementChild?.cloneNode(true);
+  if(!row) return null;
+
+  const placeHost=row.querySelector("[data-location-place-host]");
+  const quantityHost=row.querySelector("[data-location-quantity-host]");
+  if(includePlace) {
+    const place=$("partLocationPlaceTemplate")?.content?.firstElementChild?.cloneNode(true);
+    if(place) placeHost.replaceWith(place);
+  }
+  if(includeQuantity) {
+    const quantity=$("partLocationQuantityTemplate")?.content?.firstElementChild?.cloneNode(true);
+    if(quantity) quantityHost.replaceWith(quantity);
+  }
+  return row;
+}
+
+function mountPartLocationSection() {
+  const host=$("partLocationSectionHost");
+  if(!host) return null;
+  if(host.firstElementChild) return host.firstElementChild;
+
+  const template=$(host.dataset.sectionTemplate);
+  const section=template?.content?.firstElementChild?.cloneNode(true);
+  if(!section) {
+    toast("Šablonu umístění se nepodařilo načíst.");
+    return null;
+  }
+
+  section.id="partLocationSection";
+  const list=section.querySelector("[data-location-list]");
+  const addButton=section.querySelector("[data-add-location]");
+  list.id="partLocations";
+  addButton.id="addPartLocation";
+  addButton.addEventListener("click",()=>addPartLocationRow());
+  host.append(section);
+  return section;
+}
+
 function addPartLocationRow(location=null) {
   const locationList=$("partLocations");
-  const rowTemplate=$(locationList.dataset.rowTemplate);
-  const row=rowTemplate.content.firstElementChild.cloneNode(true);
+  const row=clonePartLocationRow();
+  if(!row) {
+    toast("Šablonu řádku umístění se nepodařilo načíst.");
+    return;
+  }
   fillPartLocationRow(row,location||{rack:"",box:"",qty:"",unit:""});
   wirePartLocationRow(row);
   locationList.append(row);
@@ -100,6 +151,9 @@ function updatePartLocationRemoveButtons() {
 function openPart(id) {
   if(!requireWriter()) return;
 
+  const locationSection=mountPartLocationSection();
+  if(!locationSection) return;
+
   const p=parts.find(x=>x.id===id);
 
   currentImageData=null;
@@ -118,7 +172,7 @@ function openPart(id) {
   $("partMinimum").value=p?.minimumQty??"";
   $("partNote").value=p?.note||"";
 
-  $("partLocationSection").classList.toggle("hidden",!!p);
+  locationSection.classList.toggle("hidden",!!p);
   const locationRows=$("partLocations");
   [...locationRows.children].slice(1).forEach(row=>row.remove());
   const locationData=p?.locations?.length?p.locations:[{rack:"",box:"",qty:"",unit:""}];
