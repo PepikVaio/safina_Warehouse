@@ -4,7 +4,7 @@
     --stock-row-gap: 10px;
     --stock-row-quantity-size: 15px;
     --mobile-nav-side-inset: 12px;
-    --mobile-nav-bottom-gap: 16px;
+    --mobile-nav-bottom-gap: 22px;
     --mobile-nav-button-height: 44px;
     --mobile-nav-icon-size: 18px;
 }
@@ -70,7 +70,7 @@ html.mobile-device .mobile-camera-btn {
     --icon: url("../assets/icons/camera.svg");
 }
 html.mobile-device #takePhotoBtn { display: none; }
-html.mobile-device body { padding-bottom: 76px; }
+html.mobile-device body { padding-bottom: 82px; }
 html.mobile-device .mobile-list { display: grid; }
 html.mobile-device #wishlistView .wishlist-table-wrap,
 html.mobile-device #historyView .history-table-wrap { display: none; }
