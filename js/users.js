@@ -370,67 +370,67 @@ function renderUsers() {
         ||a.u.firstName.localeCompare(b.u.firstName,"cs");
     });
 
-  list.replaceChildren();
-
   if(sorted.length===0) {
-    list.append($("emptyUsersTemplate").content.cloneNode(true));
+    renderListInBatches(list,[],()=>null,$("emptyUsersTemplate").content.cloneNode(true));
+  } else {
+    renderListInBatches(list,sorted,(item,position)=>{
+      const {u,index,originalActive}=item;
+      const fragment=document.createDocumentFragment();
+      const previous=sorted[position-1];
+      if(position>0&&!originalActive&&previous?.originalActive) {
+        const separator=document.createElement("div");
+        separator.className="user-list-separator";
+        fragment.append(separator);
+      }
+
+      const active=isUserActive(u);
+      const row=$("userRowTemplate").content.firstElementChild.cloneNode(true);
+      row.dataset.index=index;
+      row.querySelector(".user-row-info strong").textContent=`${u.lastName} ${u.firstName}`;
+      const status=row.querySelector(".user-status");
+      status.classList.add(active?"active":"inactive");
+      status.querySelector(".user-status-label").textContent=active?"Aktivní":"Deaktivováno";
+      row.querySelector(".user-role-label").textContent=`| ${roleLabel(u.role)}`;
+      row.querySelector(".user-role").value=u.role;
+      const toggle=row.querySelector(".user-toggle");
+      toggle.textContent=toggle.dataset[active?"labelActive":"labelInactive"];
+      fragment.append(row);
+      return fragment;
+    },null);
   }
 
-  sorted.forEach(({u,index,originalActive},position)=>{
-    const active=isUserActive(u);
-    const previous=sorted[position-1];
+  list.onchange=async event=>{
+    const el=event.target.closest?.(".user-role");
+    if(!el||!list.contains(el)) return;
+    const i=Number(el.closest(".user-row").dataset.index);
+    const user=data.users[i];
+    const ownHash=await sha256Token(profile().token);
 
-    if(position>0&&!originalActive&&previous?.originalActive) {
-      const separator=document.createElement("div");
-      separator.className="user-list-separator";
-      list.append(separator);
+    if(user.tokenHash===ownHash&&el.value!=="admin") {
+      el.value=user.role;
+      toast("Roli právě přihlášeného správce nelze změnit.");
+      return;
     }
 
-    const row=$("userRowTemplate").content.firstElementChild.cloneNode(true);
-    row.dataset.index=index;
-    row.querySelector(".user-row-info strong").textContent=`${u.lastName} ${u.firstName}`;
-    const status=row.querySelector(".user-status");
-    status.classList.add(active?"active":"inactive");
-    status.querySelector(".user-status-label").textContent=active?"Aktivní":"Deaktivováno";
-    row.querySelector(".user-role-label").textContent=`| ${roleLabel(u.role)}`;
-    row.querySelector(".user-role").value=u.role;
-    const toggle=row.querySelector(".user-toggle");
-    toggle.textContent=toggle.dataset[active?"labelActive":"labelInactive"];
-    list.append(row);
-  });
+    if(
+      user.role==="admin"&&
+      el.value!=="admin"&&
+      isUserActive(user)&&
+      data.users.filter(x=>x.role==="admin"&&isUserActive(x)).length===1
+    ) {
+      el.value=user.role;
+      toast("Nelze odebrat roli poslednímu aktivnímu správci.");
+      return;
+    }
 
-  list.querySelectorAll(".user-role").forEach(el=>{
-    el.onchange=async()=>{
-      const i=Number(el.closest(".user-row").dataset.index);
-      const user=data.users[i];
-      const ownHash=await sha256Token(profile().token);
+    user.role=el.value;
+    renderUsers();
+  };
 
-      if(user.tokenHash===ownHash&&el.value!=="admin") {
-        el.value=user.role;
-        toast("Roli právě přihlášeného správce nelze změnit.");
-        return;
-      }
-
-      if(
-        user.role==="admin"&&
-        el.value!=="admin"&&
-        isUserActive(user)&&
-        data.users.filter(x=>x.role==="admin"&&isUserActive(x)).length===1
-      ) {
-        el.value=user.role;
-        toast("Nelze odebrat roli poslednímu aktivnímu správci.");
-        return;
-      }
-
-      user.role=el.value;
-
-      renderUsers();
-    };
-  });
-
-  list.querySelectorAll(".user-toggle").forEach(el=>{
-    el.onclick=async()=>{
-      const i=Number(el.closest(".user-row").dataset.index);
+  list.onclick=async event=>{
+    const toggle=event.target.closest?.(".user-toggle");
+    if(toggle&&list.contains(toggle)) {
+      const i=Number(toggle.closest(".user-row").dataset.index);
       const user=data.users[i];
       const ownHash=await sha256Token(profile().token);
 
@@ -440,7 +440,6 @@ function renderUsers() {
       }
 
       const active=isUserActive(user);
-
       if(
         active&&
         user.role==="admin"&&
@@ -451,14 +450,13 @@ function renderUsers() {
       }
 
       user.status=active?"deactive":"active";
-
       renderUsers();
-    };
-  });
+      return;
+    }
 
-  list.querySelectorAll(".user-remove").forEach(el=>{
-    el.onclick=async()=>{
-      const i=Number(el.closest(".user-row").dataset.index);
+    const remove=event.target.closest?.(".user-remove");
+    if(remove&&list.contains(remove)) {
+      const i=Number(remove.closest(".user-row").dataset.index);
       const u=data.users[i];
 
       if(!confirm(`Odebrat uživatele ${u.firstName} ${u.lastName}?`)) {
@@ -482,8 +480,8 @@ function renderUsers() {
       data.users.splice(i,1);
 
       renderUsers();
-    };
-  });
+    }
+  };
 
   updateWatchedSaveButton($("saveUsersList"));
 }

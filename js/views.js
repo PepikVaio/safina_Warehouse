@@ -32,6 +32,91 @@ function setTableLines(element,values) {
   });
 }
 
+const batchedListStates=new WeakMap();
+const listBatchSize=60;
+
+function clearBatchedList(container) {
+  if(!container) return;
+  batchedListStates.get(container)?.observer?.disconnect();
+  const state={observer:null};
+  batchedListStates.set(container,state);
+  container.replaceChildren();
+  return state;
+}
+
+function renderListInBatches(container,items,renderItem,emptyMarkup,batchSize=listBatchSize,afterBatch=null) {
+  if(!container) return;
+  const state=clearBatchedList(container);
+
+  if(!items.length) {
+    if(typeof emptyMarkup==="string") container.insertAdjacentHTML("beforeend",emptyMarkup);
+    else if(emptyMarkup) container.append(emptyMarkup);
+    return;
+  }
+
+  let cursor=0;
+
+  const appendBatch=()=>{
+    if(batchedListStates.get(container)!==state) return;
+    container.querySelector(":scope > .list-load-sentinel")?.remove();
+
+    const previousLast=container.lastElementChild;
+    const fragment=document.createDocumentFragment();
+    let markup="";
+    const end=Math.min(cursor+batchSize,items.length);
+    for(;cursor<end;cursor++) {
+      const result=renderItem(items[cursor],cursor);
+      if(typeof result==="string") markup+=result;
+      else if(result instanceof Node) fragment.append(result);
+    }
+
+    if(markup) container.insertAdjacentHTML("beforeend",markup);
+    if(fragment.childNodes.length) container.append(fragment);
+    if(afterBatch) {
+      const added=[];
+      let node=previousLast?.nextElementSibling||container.firstElementChild;
+      while(node) {
+        added.push(node);
+        node=node.nextElementSibling;
+      }
+      afterBatch(added);
+    }
+
+    if(cursor>=items.length) return;
+
+    let sentinel;
+    if(container.tagName==="TBODY") {
+      sentinel=document.createElement("tr");
+      sentinel.className="list-load-sentinel";
+      sentinel.setAttribute("aria-hidden","true");
+      const cell=document.createElement("td");
+      cell.colSpan=100;
+      sentinel.append(cell);
+    } else {
+      sentinel=document.createElement("div");
+      sentinel.className="list-load-sentinel";
+      sentinel.setAttribute("aria-hidden","true");
+    }
+    container.append(sentinel);
+
+    if("IntersectionObserver" in window) {
+      if(!state.observer) {
+        state.observer=new IntersectionObserver(entries=>{
+          const entry=entries.find(item=>item.isIntersecting);
+          if(!entry||batchedListStates.get(container)!==state) return;
+          state.observer.unobserve(entry.target);
+          requestAnimationFrame(appendBatch);
+        },{rootMargin:"500px 0px"});
+      }
+      state.observer.observe(sentinel);
+    } else {
+      requestAnimationFrame(appendBatch);
+    }
+  };
+
+  appendBatch();
+}
+
 function moveMobileNavIndicator(view) {
   const indicator=document.querySelector(".mobile-bottom-nav .mobile-nav-indicator");
   const index={stock:0,wishlist:1,orders:2,history:3}[view];
@@ -186,7 +271,7 @@ function render() {
   stockListObserver?.disconnect();
   stockListObserver=null;
   mobileList.replaceChildren();
-  tableBody.replaceChildren();
+  clearBatchedList(tableBody);
 
   if(!stockLoadMessage) {
     if(filtered.length) {
@@ -197,7 +282,7 @@ function render() {
           mobileList.querySelector(".stock-list-sentinel")?.remove();
           const fragment=document.createDocumentFragment();
           const batchImages=[];
-          const end=Math.min(cursor+60,filtered.length);
+        const end=Math.min(cursor+listBatchSize,filtered.length);
 
           for(;cursor<end;cursor++) {
             const part=filtered[cursor];
@@ -250,7 +335,7 @@ function render() {
         };
 
         appendNextBatch();
-      } else filtered.forEach(part=>{
+      } else renderListInBatches(tableBody,filtered,part=>{
         const qty=total(part);
         const minimum=Number(part.minimumQty)||0;
         const locationEntries=(part.locations||[])
@@ -290,7 +375,9 @@ function render() {
             }
             desktopRow.append(cell);
           });
-        tableBody.append(desktopRow);
+        return desktopRow;
+      },'<tr><td colspan="9">Žádné položky neodpovídají filtru.</td></tr>',listBatchSize,nodes=>{
+        loadVisibleStockImages(nodes.flatMap(node=>[...node.querySelectorAll("img[data-stock-image]")]));
       });
     } else {
       if(mobileDevice) {
@@ -309,7 +396,7 @@ function render() {
     }
   }
 
-  if(!mobileDevice) loadVisibleStockImages();
+  if(!mobileDevice&&!filtered.length) loadVisibleStockImages();
 
   $("statParts").textContent=stockLoadMessage?"…":parts.length;
 
@@ -364,8 +451,8 @@ function renderHistory() {
   const historyList=$("historyList");
 
   if(isMobileDevice()) {
-    historyTable.innerHTML="";
-    historyList.innerHTML=rows.map(h=>{
+    clearBatchedList(historyTable);
+    renderListInBatches(historyList,rows,h=>{
       const movement=h.type==="in"?"Naskladnění":"Vyskladnění";
       const sign=h.type==="in"?"+":"−";
       const user=esc(h.user||"—");
@@ -381,22 +468,22 @@ function renderHistory() {
           <span class="history-row-location">${esc(location)} <strong>${sign}${esc(h.qty)} ks</strong></span>
         </div>
       </article>`;
-    }).join("")||'<p class="table-message">Historie je prázdná.</p>';
+    },'<p class="table-message">Historie je prázdná.</p>');
   } else {
-    historyList.innerHTML="";
+    clearBatchedList(historyList);
     const columns=keyedTableColumns(historyTable.closest("table"));
-    historyTable.innerHTML=rows.map(h=>{
-    const sign=h.type==="in"?"+":"−";
-    const cells={
-      date:dateTimeText(h.at),
-      user:`${esc(h.user||"—")}${h.approvedBy?`<br><small>Schválil: ${esc(h.approvedBy)}</small>`:""}`,
-      part:`${esc(h.partName)}<br><small>${esc(h.partId)}</small>`,
-      movement:h.type==="in"?"Naskladnění":"Vyskladnění",
-      location:esc(formatLocationText(h.location)),
-      qty:`<span class="qty">${sign}${h.qty} ks</span>`
-    };
-    return `<tr class="${h.status==="pending"?"movement-pending":""}">${keyedTableCells(columns,cells)}</tr>`;
-    }).join("")||'<tr><td colspan="6">Historie je prázdná.</td></tr>';
+    renderListInBatches(historyTable,rows,h=>{
+      const sign=h.type==="in"?"+":"−";
+      const cells={
+        date:dateTimeText(h.at),
+        user:`${esc(h.user||"—")}${h.approvedBy?`<br><small>Schválil: ${esc(h.approvedBy)}</small>`:""}`,
+        part:`${esc(h.partName)}<br><small>${esc(h.partId)}</small>`,
+        movement:h.type==="in"?"Naskladnění":"Vyskladnění",
+        location:esc(formatLocationText(h.location)),
+        qty:`<span class="qty">${sign}${h.qty} ks</span>`
+      };
+      return `<tr class="${h.status==="pending"?"movement-pending":""}">${keyedTableCells(columns,cells)}</tr>`;
+    },'<tr><td colspan="6">Historie je prázdná.</td></tr>');
   }
 }
 
@@ -426,10 +513,11 @@ function renderWishlist() {
   });
 
   const groups=[...grouped.values()];
+  const partsById=new Map(parts.map(part=>[part.id,part]));
   if(isMobileDevice()) {
-    table.innerHTML="";
-    list.innerHTML=groups.map(group=>{
-      const part=parts.find(candidate=>candidate.id===group.partId);
+    clearBatchedList(table);
+    renderListInBatches(list,groups,group=>{
+      const part=partsById.get(group.partId);
       const itemLocations=part
         ? (part.locations||[])
         : (Array.isArray(group.locations)?group.locations:[]);
@@ -452,32 +540,32 @@ function renderWishlist() {
         ${isReader()?"":`<strong class="wishlist-total">${quantity==null?"—":`${Number(quantity)||0} ks`}</strong>`}
         ${isReader()?"":`<div class="wishlist-locations">${locationRows}</div>`}
       </article>`;
-    }).join("")||'<p class="table-message">Wishlist je prázdný.</p>';
+    },'<p class="table-message">Wishlist je prázdný.</p>');
   } else {
-    list.innerHTML="";
+    clearBatchedList(list);
     const columns=keyedTableColumns(table.closest("table"));
-    table.innerHTML=groups.map(group=>{
-    const part=parts.find(candidate=>candidate.id===group.partId);
-    const itemLocations=part
-      ? (part.locations||[])
-      : (Array.isArray(group.locations)?group.locations:[]);
-    const locations=itemLocations.length
-      ? itemLocations.map(location=>
-          `${esc(formatLocation(location))} (${Number(location.qty)||0})`
-        ).join("<br>")
-      : esc(part?"—":formatLocationText(group.location)||"—");
-    const totalQty=part?total(part):group.totalQty;
+    renderListInBatches(table,groups,group=>{
+      const part=partsById.get(group.partId);
+      const itemLocations=part
+        ? (part.locations||[])
+        : (Array.isArray(group.locations)?group.locations:[]);
+      const locations=itemLocations.length
+        ? itemLocations.map(location=>
+            `${esc(formatLocation(location))} (${Number(location.qty)||0})`
+          ).join("<br>")
+        : esc(part?"—":formatLocationText(group.location)||"—");
+      const totalQty=part?total(part):group.totalQty;
 
-    const cells={
-      date:group.requests.map(request=>dateTimeText(request.at)).join("<br>"),
-      user:group.requests.map(request=>esc(request.user||"—")).join("<br>"),
-      name:esc(part?.name||group.partName||"—"),
-      totalQty:isReader()?"":`<span class="qty">${totalQty==null?"—":`${Number(totalQty)||0} ks`}</span>`,
-      location:isReader()?"":(locations||"—")
-    };
+      const cells={
+        date:group.requests.map(request=>dateTimeText(request.at)).join("<br>"),
+        user:group.requests.map(request=>esc(request.user||"—")).join("<br>"),
+        name:esc(part?.name||group.partName||"—"),
+        totalQty:isReader()?"":`<span class="qty">${totalQty==null?"—":`${Number(totalQty)||0} ks`}</span>`,
+        location:isReader()?"":(locations||"—")
+      };
 
-    return `<tr data-id="${esc(group.partId)}" class="${selectedPartId===group.partId?"selected":""}">${keyedTableCells(columns,cells)}</tr>`;
-    }).join("")||'<tr><td colspan="5">Wishlist je prázdný.</td></tr>';
+      return `<tr data-id="${esc(group.partId)}" class="${selectedPartId===group.partId?"selected":""}">${keyedTableCells(columns,cells)}</tr>`;
+    },'<tr><td colspan="5">Wishlist je prázdný.</td></tr>');
   }
 
   loadVisibleStockImages();
@@ -492,17 +580,23 @@ function renderNotifications() {
     .sort((a,b)=>String(a.requestedAt||"").localeCompare(String(b.requestedAt||"")));
   if(notificationBatchActive) pending.forEach(request=>notificationBatchIds.add(request.id));
 
-  list.innerHTML=pending.map(request=>{
-    const part=parts.find(candidate=>candidate.id===request.partId);
-    let remaining=part?total(part):0;
-    for(const item of pending) {
-      if(item.partId!==request.partId) continue;
-      remaining+=item.type==="in"?(Number(item.qty)||0):-(Number(item.qty)||0);
-      if(item.id===request.id) break;
-    }
+  const partsById=new Map(parts.map(part=>[part.id,part]));
+  const remainingByPart=new Map();
+  const remainderByRequest=new Map();
+  pending.forEach(request=>{
+    const part=partsById.get(request.partId);
+    let remaining=remainingByPart.has(request.partId)
+      ? remainingByPart.get(request.partId)
+      : part?total(part):0;
+    remaining+=request.type==="in"?(Number(request.qty)||0):-(Number(request.qty)||0);
+    remainingByPart.set(request.partId,remaining);
+    remainderByRequest.set(request.id,Math.max(0,remaining));
+  });
+
+  renderListInBatches(list,pending,request=>{
     const qty=Number(request.qty)||0;
     const delta=request.type==="in"?`+${qty}`:`−${qty}`;
-    const remainder=Number.isFinite(remaining)?Math.max(0,remaining):0;
+    const remainder=remainderByRequest.get(request.id)||0;
     const operation=request.type==="in"?"Naskladnění":"Vyskladnění";
     return `
       <article class="user-row movement-request-row" data-request-detail="${esc(request.partId)}" data-request-id="${esc(request.id)}" tabindex="0" role="button" aria-label="Otevřít detail dílu ${esc(request.partName||"")}">
@@ -512,7 +606,7 @@ function renderNotifications() {
           <small>${esc(formatLocation(request.location)||"—")} · ${delta} ks (celkem zůstane ${Math.max(0,remainder)} ks)</small>
         </span>
       </article>`;
-  }).join("")||'<p class="muted">Žádné pohyby nečekají na schválení.</p>';
+  },'<p class="muted">Žádné pohyby nečekají na schválení.</p>');
 
   const status=$("notificationsStatus");
   if(status) status.textContent="";

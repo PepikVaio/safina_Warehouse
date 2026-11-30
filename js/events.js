@@ -5,6 +5,7 @@
 // =========================================================
 
 function bind() {
+  let suppressMobileNavClickUntil=0;
   const brandMark=$("brandMark");
   if(brandMark) {
     brandMark.addEventListener("click",()=>window.location.reload());
@@ -185,7 +186,14 @@ function bind() {
   });
   on("stockFilter","change",render);
   on("takePhotoBtn","click",openQrScanner);
-  on("mobileTakePhotoBtn","click",openQrScanner);
+  on("mobileTakePhotoBtn","click",event=>{
+    if(event.detail>0&&Date.now()<suppressMobileNavClickUntil) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    openQrScanner();
+  });
   on("partsTable","click",handlePartRowClick);
   on("partsList","click",handlePartRowClick);
   on("wishlistTable","click",handlePartRowClick);
@@ -193,45 +201,78 @@ function bind() {
 
   const mobileNav=document.querySelector(".mobile-bottom-nav .liquid-glass__content");
   document.querySelectorAll(".mobile-bottom-nav .nav-btn").forEach(button=>{
-    if(button.dataset.view) button.addEventListener("click",()=>switchView(button.dataset.view));
+    if(button.dataset.view) button.addEventListener("click",event=>{
+      if(event.detail>0&&Date.now()<suppressMobileNavClickUntil) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      switchView(button.dataset.view);
+    });
   });
   if(mobileNav) {
-    let gesture=null;
-    mobileNav.addEventListener("touchstart",event=>{
-      const button=event.target.closest(".nav-btn");
-      const touch=event.changedTouches[0];
-      if(!button||!touch) return;
-      event.preventDefault();
-      gesture={button,x:touch.clientX,y:touch.clientY};
-    },{passive:false});
-    mobileNav.addEventListener("touchmove",event=>{
-      if(!gesture) return;
-      event.preventDefault();
-    },{passive:false});
-    mobileNav.addEventListener("touchend",event=>{
-      if(!gesture) return;
-      event.preventDefault();
-      const touch=event.changedTouches[0];
-      const deltaX=touch?touch.clientX-gesture.x:0;
-      const deltaY=touch?touch.clientY-gesture.y:0;
-      const startButton=gesture.button;
-      gesture=null;
+    const visibleTabs=()=>[...mobileNav.querySelectorAll(".nav-btn[data-view]")]
+      .filter(button=>!button.classList.contains("hidden"));
+    const activateGesture=(gesture,endX,endY)=>{
+      const deltaX=endX-gesture.x;
+      const deltaY=endY-gesture.y;
+      suppressMobileNavClickUntil=Date.now()+700;
 
       if(Math.abs(deltaX)>32&&Math.abs(deltaX)>Math.abs(deltaY)*1.2) {
-        const tabs=[...mobileNav.querySelectorAll(".nav-btn[data-view]")]
-          .filter(button=>!button.classList.contains("hidden"));
-        const activeButton=startButton.dataset.view
-          ? startButton
+        const tabs=visibleTabs();
+        const activeButton=gesture.button.dataset.view
+          ? gesture.button
           : mobileNav.querySelector(".nav-btn.active[data-view]");
         const startIndex=tabs.indexOf(activeButton);
         const nextIndex=Math.max(0,Math.min(tabs.length-1,startIndex+(deltaX<0?1:-1)));
         if(startIndex>=0&&nextIndex!==startIndex) switchView(tabs[nextIndex].dataset.view);
-        return;
+      } else if(gesture.button.dataset.view) {
+        switchView(gesture.button.dataset.view);
+      } else if(gesture.button.id==="mobileTakePhotoBtn") {
+        openQrScanner();
       }
+    };
 
-      startButton.click();
-    },{passive:false});
-    mobileNav.addEventListener("touchcancel",()=>{gesture=null;},{passive:true});
+    if(window.PointerEvent) {
+      let gesture=null;
+      mobileNav.addEventListener("pointerdown",event=>{
+        if(event.pointerType==="mouse") return;
+        const button=event.target.closest(".nav-btn");
+        if(!button) return;
+        event.preventDefault();
+        try { mobileNav.setPointerCapture(event.pointerId); } catch {}
+        gesture={button,x:event.clientX,y:event.clientY,pointerId:event.pointerId};
+      });
+      mobileNav.addEventListener("pointerup",event=>{
+        if(!gesture||gesture.pointerId!==event.pointerId) return;
+        event.preventDefault();
+        const current=gesture;
+        gesture=null;
+        activateGesture(current,event.clientX,event.clientY);
+      });
+      mobileNav.addEventListener("pointercancel",()=>{gesture=null;});
+    } else {
+      let gesture=null;
+      mobileNav.addEventListener("touchstart",event=>{
+        const button=event.target.closest(".nav-btn");
+        const touch=event.changedTouches[0];
+        if(!button||!touch) return;
+        event.preventDefault();
+        gesture={button,x:touch.clientX,y:touch.clientY};
+      },{passive:false});
+      mobileNav.addEventListener("touchmove",event=>{
+        if(gesture) event.preventDefault();
+      },{passive:false});
+      mobileNav.addEventListener("touchend",event=>{
+        if(!gesture) return;
+        event.preventDefault();
+        const touch=event.changedTouches[0];
+        const current=gesture;
+        gesture=null;
+        if(touch) activateGesture(current,touch.clientX,touch.clientY);
+      },{passive:false});
+      mobileNav.addEventListener("touchcancel",()=>{gesture=null;},{passive:true});
+    }
   }
   moveMobileNavIndicator("stock");
 
