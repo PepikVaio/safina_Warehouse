@@ -1,75 +1,240 @@
-@media (max-width:760px) {
-    .topbar {
-        height: auto;
-        min-height: 64px;
-        padding: 10px 12px
-    }
-
-    .save-state {
-        display: none
-    }
-
-    .container {
-        padding: 14px 14px 50px
-    }
-
-    .top-actions {
-        gap: 7px;
-        flex-wrap: wrap;
-        justify-content: flex-end
-    }
-
-    .top-actions .btn {
-        font-size: 11px;
-        padding: 8px 9px
-    }
-
-    .user-identity {
-        width: 100%;
-        text-align: right;
-        font-size: 11px
-    }
-
-    .admin-test {
-        display: grid
-    }
-
-    .admin-test .btn {
-        width: 100%
-    }
-
-    .top-actions #userManagementBtn {
-        order: 3
-    }
-
-    .toolbar select {
-        width: 100%
-    }
-
-    .form-grid {
-        grid-template-columns: 1fr
-    }
-
-    .field.full,
-    .section-label.full,
-    .full {
-        grid-column: auto
-    }
-
-    .supplier-row {
-        grid-template-columns: 1fr 1fr auto
-    }
-
-    .location-row {
-        grid-template-columns: 1fr 1fr 70px auto
-    }
+/* Easy-to-change mobile stock row dimensions. */
+:root {
+    --stock-row-image-size: 52px;
+    --stock-row-gap: 10px;
+    --stock-row-quantity-size: 15px;
+    --mobile-nav-side-inset: 12px;
+    --mobile-nav-bottom-gap: 8px;
+    --mobile-nav-button-height: 44px;
+    --mobile-nav-icon-size: 18px;
 }
 
-/* Keep form text readable and prevent zoom when typing on iOS Safari. */
-@media (max-width:760px) {
-    input,
-    select,
-    textarea {
-        font-size: 16px !important
-    }
+/* Mobile-only navigation and compact list variants. */
+html.mobile-device .mobile-only { display: block !important; }
+.mobile-bottom-nav {
+    display: none;
 }
+html.mobile-device .mobile-bottom-nav {
+    position: fixed;
+    z-index: 20;
+    right: var(--mobile-nav-side-inset);
+    bottom: calc(var(--mobile-nav-bottom-gap) + env(safe-area-inset-bottom));
+    left: var(--mobile-nav-side-inset);
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1px;
+    padding: 4px 5px;
+    border: 1px solid rgba(255, 255, 255, .82);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, .68);
+    box-shadow: 0 8px 24px rgba(23, 32, 51, .18), inset 0 1px 0 rgba(255, 255, 255, .95);
+    -webkit-backdrop-filter: blur(20px) saturate(175%);
+    backdrop-filter: blur(20px) saturate(175%);
+}
+html.mobile-device .mobile-bottom-nav .nav-btn {
+    min-width: 0;
+    min-height: var(--mobile-nav-button-height);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 2px 1px;
+    border: 0;
+    border-radius: 14px;
+    color: #586277;
+    background: transparent;
+    font-size: 9px;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+html.mobile-device .mobile-bottom-nav .nav-btn.active {
+    color: #bd5b0d;
+    background: rgba(244, 123, 32, .13);
+}
+html.mobile-device .mobile-bottom-nav .nav-btn::before {
+    width: var(--mobile-nav-icon-size);
+    height: var(--mobile-nav-icon-size);
+    flex-basis: var(--mobile-nav-icon-size);
+}
+html.mobile-device .mobile-camera-btn {
+    --icon: url("../assets/icons/camera.svg");
+}
+html.mobile-device #takePhotoBtn { display: none; }
+html.mobile-device body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+html.mobile-device .mobile-list { display: grid; }
+html.mobile-device #wishlistView .wishlist-table-wrap,
+html.mobile-device #historyView .history-table-wrap { display: none; }
+html.mobile-device #stockView .stock-list { display: grid !important; }
+html.mobile-device #stockView .stock-table-wrap { display: none; }
+.role-reader #stockView .stock-row-location,
+.role-reader #stockView .stock-row-qty { display: none !important; }
+
+.mobile-list {
+    display: none;
+    gap: 8px;
+}
+
+.wishlist-row,
+.history-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+/* Stock rows follow the same compact card treatment as the user list. */
+.stock-list {
+    display: none;
+    gap: 8px;
+}
+
+.stock-row {
+    grid-template-columns: var(--stock-row-image-size) minmax(0, 1fr) auto;
+    gap: var(--stock-row-gap);
+    padding: 10px;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+}
+
+.stock-row:hover,
+.stock-row.selected {
+    background: #fff8f2;
+    border-color: #f5b27f;
+}
+
+.stock-row:focus {
+    outline: none;
+}
+
+.stock-row:focus-visible {
+    border-color: #f47b20;
+}
+
+.stock-row-image {
+    display: grid;
+    place-items: center;
+    width: var(--stock-row-image-size);
+    height: var(--stock-row-image-size);
+    overflow: hidden;
+    border-radius: 8px;
+    background: #f1f3f6;
+    color: #98a2b3;
+}
+
+.stock-row-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.stock-image-placeholder {
+    width: 22px;
+    height: 22px;
+    border: 2px solid #c7cdd6;
+    border-radius: 4px;
+    position: relative;
+}
+
+.stock-image-placeholder::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    bottom: 3px;
+    height: 8px;
+    border-top: 2px solid #c7cdd6;
+    transform: skewY(-30deg);
+}
+
+.stock-row-info {
+    min-width: 0;
+}
+
+/* The dialog user-list rules make .user-row-info span both columns on phones.
+   Stock cards need it beside the thumbnail, with the quantity in column three. */
+.stock-row .user-row-info {
+    grid-column: auto;
+}
+
+.stock-row .user-row-info strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stock-row .user-row-info small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stock-row-location {
+    overflow-wrap: anywhere;
+}
+
+.stock-row-qty {
+    justify-self: end;
+    font-size: var(--stock-row-quantity-size);
+    white-space: nowrap;
+}
+
+.stock-row-details {
+    display: none;
+}
+
+.stock-row-detail {
+    min-width: 0;
+}
+
+.stock-row-detail span,
+.stock-row-detail strong {
+    display: block;
+}
+
+.stock-row-detail span {
+    margin-bottom: 3px;
+    color: #718096;
+    font-size: 10px;
+}
+
+.stock-row-detail strong {
+    color: #344054;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.stock-row.below-minimum .stock-row-qty {
+    color: #dc5252;
+}
+
+
+html.mobile-device .notification-button { right: -2px; }
+html.mobile-device .movement-request-row { grid-template-columns: 10px minmax(0, 1fr); }
+html.mobile-device .page-heading h1 { font-size: 24px; }
+html.mobile-device .stats { gap: 8px; }
+html.mobile-device .stat-card { padding: 12px; }
+html.mobile-device .stat-card span { font-size: 10px; }
+html.mobile-device .stat-card strong { font-size: 21px; }
+html.mobile-device .toolbar { flex-direction: column; }
+html.mobile-device .search-wrap { max-width: none; min-height: 42px; }
+html.mobile-device .nav-btn { padding: 12px 10px; font-size: 12px; }
+html.mobile-device .topbar { height: auto; min-height: 64px; padding: 10px 12px; }
+html.mobile-device .save-state { display: none; }
+html.mobile-device .container { padding: 14px 14px 50px; }
+html.mobile-device .top-actions { gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+html.mobile-device .top-actions .btn { font-size: 11px; padding: 8px 9px; }
+html.mobile-device .user-identity { width: 100%; text-align: right; font-size: 11px; }
+html.mobile-device .admin-test { display: grid; }
+html.mobile-device .admin-test .btn { width: 100%; }
+html.mobile-device .top-actions #userManagementBtn { order: 3; }
+html.mobile-device .toolbar select { width: 100%; }
+html.mobile-device .form-grid { grid-template-columns: 1fr; }
+html.mobile-device .field.full,
+html.mobile-device .section-label.full,
+html.mobile-device .full { grid-column: auto; }
+html.mobile-device .supplier-row { grid-template-columns: 1fr 1fr auto; }
+html.mobile-device .location-row { grid-template-columns: 1fr 1fr 70px auto; }
+html.mobile-device input,
+html.mobile-device select,
+html.mobile-device textarea { font-size: 16px !important; }

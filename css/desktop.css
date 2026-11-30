@@ -1,0 +1,22 @@
+/* Desktop-only shell and list presentation. */
+.mobile-only { display: none !important; }
+.desktop-main-nav {
+    align-self: stretch;
+    display: flex;
+    align-items: stretch;
+    gap: 7px;
+    margin: 0;
+    border: 0;
+    white-space: nowrap;
+}
+.desktop-main-nav .nav-btn {
+    color: #d2d8e3;
+    padding: 0 11px;
+    border-bottom-color: transparent;
+}
+.desktop-main-nav .nav-btn:hover { color: #fff; }
+.desktop-main-nav .nav-btn.active {
+    color: #f47b20;
+    border-bottom-color: #f47b20;
+}
+html.mobile-device .desktop-only { display: none !important; }

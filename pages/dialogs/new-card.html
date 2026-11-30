@@ -17,6 +17,13 @@
             <div class="section-label full">Dodavatelé</div>
             <div class="supplier-list full" id="suppliers"></div><button class="btn btn-light full" id="addSupplier"
                 type="button">＋ Přidat dodavatele</button>
+            <template id="supplierRowTemplate">
+                <div class="supplier-row">
+                    <input placeholder="Název dodavatele" />
+                    <input placeholder="Např. 125 Kč" />
+                    <button type="button" class="btn btn-remove supplier-remove" title="Odebrat dodavatele" aria-label="Odebrat dodavatele">×</button>
+                </div>
+            </template>
             <div class="section-label full">Interní informace</div><label class="field"><span>Interní karta</span><input
                     id="partCard" /></label><label class="field"><span>Středisko</span><input
                     id="partCostCenter" /></label><label class="field full"><span>Zařízení</span><input

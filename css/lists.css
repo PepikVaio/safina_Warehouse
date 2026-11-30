@@ -74,11 +74,24 @@
     color: #dc5252
 }
 
+
+.table-message {
+    color: #718096;
+    text-align: center;
+    padding: 24px
+}
+/* Snadno měnitelné rozměry skladového seznamu; hodnoty odpovídají původnímu vzhledu. */
+:root {
+    --stock-table-image-size: 48px;
+}
+
+
+
 .stock-table-image {
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    width: var(--stock-table-image-size);
+    height: var(--stock-table-image-size);
     overflow: hidden;
     border-radius: 7px;
     background: #f1f3f6;
@@ -93,28 +106,6 @@
 #partsTable tr:focus-visible {
     outline: 2px solid #f47b20;
     outline-offset: -2px;
-}
-
-.mobile-list {
-    display: none;
-    gap: 8px;
-}
-
-.mobile-device #wishlistView .wishlist-mobile-list,
-.mobile-device #historyView .history-mobile-list {
-    display: grid;
-}
-
-.mobile-device #wishlistView .wishlist-table-wrap,
-.mobile-device #historyView .history-table-wrap {
-    display: none;
-}
-
-.wishlist-row,
-.history-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
 }
 
 .wishlist-row .user-row-info {
@@ -219,6 +210,8 @@
     white-space: nowrap;
 }
 
+
+
 .history-row-date {
     color: #718096;
     font-size: 11px;
@@ -320,147 +313,11 @@
     color: #8f2525;
 }
 
-/* Stock rows follow the same compact card treatment as the user list. */
-.stock-list {
-    display: none;
-    gap: 8px;
+.movement-pending > td {
+    background: #fff0f0 !important;
+    color: #8f2525;
 }
 
-.mobile-device #stockView .stock-list {
-    display: grid;
-}
-
-.mobile-device #stockView .stock-table-wrap {
-    display: none;
-}
-
-.stock-row {
-    grid-template-columns: 52px minmax(0, 1fr) auto;
-    gap: 10px;
-    padding: 10px;
-    cursor: pointer;
-    transition: background-color .15s, border-color .15s;
-}
-
-.stock-row:hover,
-.stock-row.selected {
-    background: #fff8f2;
-    border-color: #f5b27f;
-}
-
-.stock-row:focus {
-    outline: none;
-}
-
-.stock-row:focus-visible {
-    border-color: #f47b20;
-}
-
-.stock-row-image {
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: #f1f3f6;
-    color: #98a2b3;
-}
-
-.stock-row-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.stock-image-placeholder {
-    width: 22px;
-    height: 22px;
-    border: 2px solid #c7cdd6;
-    border-radius: 4px;
-    position: relative;
-}
-
-.stock-image-placeholder::after {
-    content: "";
-    position: absolute;
-    left: 3px;
-    right: 3px;
-    bottom: 3px;
-    height: 8px;
-    border-top: 2px solid #c7cdd6;
-    transform: skewY(-30deg);
-}
-
-.stock-row-info {
-    min-width: 0;
-}
-
-/* The dialog user-list rules make .user-row-info span both columns on phones.
-   Stock cards need it beside the thumbnail, with the quantity in column three. */
-.stock-row .user-row-info {
-    grid-column: auto;
-}
-
-.stock-row .user-row-info strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.stock-row .user-row-info small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.stock-row-location {
-    overflow-wrap: anywhere;
-}
-
-.stock-row-qty {
-    justify-self: end;
-    font-size: 15px;
-    white-space: nowrap;
-}
-
-.stock-row-details {
-    display: none;
-}
-
-.stock-row-detail {
-    min-width: 0;
-}
-
-.stock-row-detail span,
-.stock-row-detail strong {
-    display: block;
-}
-
-.stock-row-detail span {
-    margin-bottom: 3px;
-    color: #718096;
-    font-size: 10px;
-}
-
-.stock-row-detail strong {
-    color: #344054;
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-}
-
-.stock-row.below-minimum .stock-row-qty {
-    color: #dc5252;
-}
-
-
-.table-message {
-    color: #718096;
-    text-align: center;
-    padding: 24px
-}
 
 .notification-actions {
     display: flex;
@@ -504,10 +361,6 @@
     margin-top: 2px;
 }
 
-.movement-pending > td {
-    background: #fff0f0 !important;
-    color: #8f2525;
-}
 
 .role-reader #stockView [data-column="qty"],
 .role-reader #stockView [data-column="location"],
@@ -516,48 +369,4 @@
 .role-reader #wishlistView [data-column="location"],
 .role-reader #wishlistView [data-column="totalQty"] {
     display: none
-}
-
-@media (max-width:760px) {
-    .notification-button {
-        right: -2px
-    }
-
-    .movement-request-row {
-        grid-template-columns: 10px minmax(0, 1fr);
-    }
-
-    .page-heading h1 {
-        font-size: 24px
-    }
-
-    .stats {
-        gap: 8px
-    }
-
-    .stat-card {
-        padding: 12px
-    }
-
-    .stat-card span {
-        font-size: 10px
-    }
-
-    .stat-card strong {
-        font-size: 21px
-    }
-
-    .toolbar {
-        flex-direction: column
-    }
-
-    .search-wrap {
-        max-width: none;
-        min-height: 42px
-    }
-
-    .nav-btn {
-        padding: 12px 10px;
-        font-size: 12px
-    }
 }

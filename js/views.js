@@ -12,18 +12,23 @@ function keyedTableCells(columns,cells) {
     .join("");
 }
 
-function stockMobileImageMarkup(part) {
-  const image=part.image
-    ? `<img data-stock-image="${esc(part.image)}" alt="" loading="lazy">`
-    : `<span class="stock-image-placeholder" aria-hidden="true"></span>`;
-  return `<span class="stock-row-image">${image}</span>`;
+function stockRowImage(wrapper,part) {
+  const placeholder=wrapper.querySelector(".stock-image-placeholder");
+  if(!part.image) return;
+
+  const image=document.createElement("img");
+  image.dataset.stockImage=part.image;
+  image.alt="";
+  image.loading="lazy";
+  placeholder?.replaceWith(image);
 }
 
-function stockTableImageMarkup(part) {
-  const image=part.image
-    ? `<img data-stock-image="${esc(part.image)}" alt="" loading="lazy">`
-    : `<span class="stock-image-placeholder" aria-hidden="true"></span>`;
-  return `<span class="stock-table-image">${image}</span>`;
+function setTableLines(element,values) {
+  element.replaceChildren();
+  values.filter(value=>value!=="").forEach((value,index)=>{
+    if(index) element.append(document.createElement("br"));
+    element.append(document.createTextNode(value));
+  });
 }
 
 function switchView(view) {
@@ -160,61 +165,91 @@ function render() {
     );
   });
 
+  const mobileList=$("partsList");
+  const tableBody=$("partsTable");
+  const columns=keyedTableColumns(tableBody.closest("table"));
   const mobileDevice=isMobileDevice();
+  mobileList.replaceChildren();
+  tableBody.replaceChildren();
 
-  if(mobileDevice) {
-    $("partsTable").innerHTML="";
-    $("partsList").innerHTML=stockLoadMessage
-      ? ""
-      : filtered.map(p=>{
-        const qty=total(p);
-        const locationText=(p.locations||[])
-          .map(formatLocation)
-          .filter(Boolean)
-          .join(" | ");
-        const image=stockMobileImageMarkup(p);
-        return `<article data-id="${esc(p.id)}" class="user-row stock-row ${selectedPartId===p.id?"selected":""}" tabindex="0" aria-label="${esc(p.name)}">
-          ${image}
-          <div class="user-row-info">
-            <strong>${esc(p.name)}</strong>
-            <small>${esc(p.id||"—")}</small>
-            ${!isReader()&&locationText?`<small class="stock-row-location">${esc(locationText)}</small>`:""}
-          </div>
-          ${isReader()?"":`<strong class="stock-row-qty qty ${qty===0?"zero":""}">${qty} ks</strong>`}
-        </article>`;
-      }).join("")||'<p class="table-message">Žádné položky neodpovídají filtru.</p>';
-  } else {
-    $("partsList").innerHTML="";
-    const columns=keyedTableColumns($("partsTable").closest("table"));
-    $("partsTable").innerHTML=stockLoadMessage
-      ? ""
-      : filtered.map(p=>{
-    const qty=total(p);
-    const min=Number(p.minimumQty)||0;
-    const s=p.suppliers?.[0]||{};
+  if(!stockLoadMessage) {
+    if(filtered.length) {
+      filtered.forEach(part=>{
+        const qty=total(part);
+        const minimum=Number(part.minimumQty)||0;
+        const locationEntries=(part.locations||[])
+          .map(location=>({text:formatLocation(location),qty:Number(location.qty)||0}))
+          .filter(location=>location.text);
+        const locationText=locationEntries.map(location=>location.text).join(" | ");
+        const supplier=part.suppliers?.[0]||{};
 
-    const loc=(p.locations||[])
-      .map(l=>`${esc(formatLocation(l))} (${Number(l.qty)||0})`)
-      .join("<br>");
+        if(mobileDevice) {
+          const mobileRow=$("stockMobileRowTemplate").content.firstElementChild.cloneNode(true);
+          mobileRow.dataset.id=part.id;
+          mobileRow.classList.toggle("selected",selectedPartId===part.id);
+          mobileRow.classList.toggle("below-minimum",!isReader()&&minimum>0&&qty<minimum);
+          mobileRow.setAttribute("aria-label",part.name||part.id||"Položka skladu");
+          stockRowImage(mobileRow.querySelector(".stock-row-image"),part);
+          mobileRow.querySelector(".stock-row-name").textContent=part.name||"";
+          mobileRow.querySelector(".stock-row-id").textContent=part.id||"—";
+          const mobileLocation=mobileRow.querySelector(".stock-row-location");
+          mobileLocation.textContent=locationText;
+          mobileLocation.classList.toggle("hidden",isReader()||!locationText);
+          const mobileQty=mobileRow.querySelector(".stock-row-qty");
+          mobileQty.textContent=`${qty} ks`;
+          mobileQty.classList.toggle("zero",qty===0);
+          mobileQty.classList.toggle("hidden",isReader());
+          mobileList.append(mobileRow);
+        } else {
+          const desktopRow=$("stockDesktopRowTemplate").content.firstElementChild.cloneNode(true);
+          desktopRow.dataset.id=part.id;
+          desktopRow.classList.toggle("selected",selectedPartId===part.id);
+          desktopRow.classList.toggle("below-minimum",!isReader()&&minimum>0&&qty<minimum);
+          stockRowImage(desktopRow.querySelector(".stock-table-image"),part);
+          desktopRow.querySelector(".stock-cell-name").textContent=part.name||"";
+          desktopRow.querySelector(".stock-cell-id").textContent=part.id||"—";
+          desktopRow.querySelector(".stock-cell-part-number").textContent=part.partNumber||"—";
+          desktopRow.querySelector(".stock-cell-qty").textContent=isReader()?"":`${qty} ks`;
+          desktopRow.querySelector(".stock-cell-qty").classList.toggle("zero",qty===0);
+          desktopRow.querySelector(".stock-cell-minimum").textContent=String(minimum||"—");
+          setTableLines(
+            desktopRow.querySelector(".stock-cell-location"),
+            isReader()?[]:(locationEntries.length?locationEntries.map(location=>`${location.text} (${location.qty})`):["—"])
+          );
+          desktopRow.querySelector(".stock-cell-supplier").textContent=supplier.name||"—";
+          desktopRow.querySelector(".stock-cell-price").textContent=supplier.price||"—";
+          setTableLines(
+            desktopRow.querySelector(".stock-cell-dates"),
+            isReader()?[]:((part.locations||[]).length?(part.locations||[]).map(location=>dateText(location.stockedAt)):["—"])
+          );
 
-    const dates=(p.locations||[])
-      .map(l=>dateText(l.stockedAt))
-      .join("<br>")||"—";
-
-    const cells={
-      name:`<strong>${esc(p.name)}</strong><br><small>${esc(p.id)}</small>`,
-      partNumber:esc(p.partNumber||"—"),
-      qty:isReader()?"":`<span class="qty ${qty===0?"zero":""}">${qty} ks</span>`,
-      minimum:String(min||"—"),
-      location:isReader()?"":(loc||"—"),
-      supplier:esc(s.name||"—"),
-      price:esc(s.price||"—"),
-      dates:isReader()?"":dates,
-      image:stockTableImageMarkup(p)
-    };
-
-    return `<tr data-id="${esc(p.id)}" tabindex="0" class="${selectedPartId===p.id?"selected":""} ${!isReader()&&min>0&&qty<min?"below-minimum":""}">${keyedTableCells(columns,cells)}</tr>`;
-  }).join("")||`<tr><td colspan="${columns.length}">Žádné položky neodpovídají filtru.</td></tr>`;
+          const cells=new Map([...desktopRow.children].map(cell=>[cell.dataset.column,cell]));
+          columns.forEach(column=>{
+            let cell=cells.get(column);
+            if(!cell) {
+              cell=document.createElement("td");
+              cell.dataset.column=column;
+            }
+            desktopRow.append(cell);
+          });
+          tableBody.append(desktopRow);
+        }
+      });
+    } else {
+      if(mobileDevice) {
+        const mobileEmpty=document.createElement("p");
+        mobileEmpty.className="table-message";
+        mobileEmpty.textContent="Žádné položky neodpovídají filtru.";
+        mobileList.append(mobileEmpty);
+      } else {
+        const emptyRow=document.createElement("tr");
+        const emptyCell=document.createElement("td");
+        emptyCell.colSpan=columns.length;
+        emptyCell.textContent="Žádné položky neodpovídají filtru.";
+        emptyRow.append(emptyCell);
+        tableBody.append(emptyRow);
+      }
+    }
   }
 
   loadVisibleStockImages();

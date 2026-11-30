@@ -32,6 +32,12 @@
     const host = document.getElementById("previewHost");
     let mock = { parts: [], users: [], history: [], wishlist: [] };
     let entries = [];
+    const isMobileDevice = () => Boolean(
+      navigator.userAgentData?.mobile ||
+      /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || "") ||
+      (/Macintosh/i.test(navigator.userAgent || "") && navigator.maxTouchPoints > 1)
+    );
+    document.documentElement.classList.toggle("mobile-device", isMobileDevice());
 
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -42,7 +48,7 @@
       const body = table?.querySelector("tbody");
       if (!body) return;
       const columns = [...table.querySelectorAll("thead th[data-column]")].map(th => th.dataset.column);
-      body.innerHTML = rows.length ? rows.map(row => `<tr>${columns.map(col => `<td>${row[col] ?? "—"}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${Math.max(columns.length, 1)}">Zatím bez položek.</td></tr>`;
+      body.innerHTML = rows.length ? rows.map(row => `<tr>${columns.map(col => `<td data-column="${escapeHtml(col)}">${row[col] ?? "—"}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${Math.max(columns.length, 1)}">Zatím bez položek.</td></tr>`;
     };
 
     async function loadSource() {
@@ -55,13 +61,14 @@
       const source = await indexResponse.text();
       mock = { ...mock, ...await dataResponse.json() };
 
-      // Reuse the same page registries as the real app, so new registered screens and dialogs appear here automatically.
-      const readRegistry = name => {
-        const match = source.match(new RegExp(`const\\s+${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*;`));
-        return match ? [...match[1].matchAll(/["']([^"']+\.html)["']/g)].map(found => found[1]) : [];
-      };
-      const views = readRegistry("viewFiles");
-      const dialogs = readRegistry("dialogFiles");
+      // Read the same HTML file lists as the app so additions remain discoverable.
+      const sourceDocument = new DOMParser().parseFromString(source, "text/html");
+      const readRegistry = id => (sourceDocument.getElementById(id)?.dataset.htmlFiles || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      const views = readRegistry("appView");
+      const dialogs = readRegistry("appScreens");
       entries = [
         ...views.map(path => ({ path, kind: "Obrazovky" })),
         ...dialogs.map(path => ({ path, kind: "Dialogy" }))
@@ -144,6 +151,7 @@
       const users = mock.users || [];
       const sample = parts[0] || {};
       const locations = sample.locations || [];
+      const formatLocation = location => `${String(location.rack || "").trim()}${String(location.box || "").trim()}`;
       const partName = escapeHtml(sample.name || "Ukázkový díl");
       const partId = escapeHtml(sample.id || "ND-00001");
       const partNumber = escapeHtml(sample.partNumber || "DEMO-001");
@@ -153,11 +161,12 @@
           const qty = (part.locations || []).reduce((sum, loc) => sum + (Number(loc.qty) || 0), 0);
           const supplier = part.suppliers?.[0] || {};
           const cell = {
+            image: '<span class="stock-table-image"><span class="stock-image-placeholder"></span></span>',
             name: `<strong>${escapeHtml(part.name)}</strong><br><small>${escapeHtml(part.id)}</small>`,
             partNumber: escapeHtml(part.partNumber || "—"),
             qty: `<span class="qty">${qty} ks</span>`,
             minimum: String(Number(part.minimumQty) || "—"),
-            location: (part.locations || []).map(loc => `${escapeHtml(loc.rack)} / ${escapeHtml(loc.box)} (${Number(loc.qty) || 0})`).join("<br>") || "—",
+            location: (part.locations || []).map(loc => `${escapeHtml(formatLocation(loc))} (${Number(loc.qty) || 0})`).join("<br>") || "—",
             supplier: escapeHtml(supplier.name || "—"),
             price: escapeHtml(supplier.price || "—"),
             dates: (part.locations || []).map(loc => escapeHtml(loc.stockedAt || "—")).join("<br>") || "—"
@@ -165,6 +174,22 @@
           return cell;
         });
         rowCells(host.querySelector("table"), rows);
+        const mobileList = host.querySelector("#partsList");
+        const rowTemplate = host.querySelector("#stockMobileRowTemplate");
+        if (mobileList && rowTemplate) {
+          mobileList.replaceChildren();
+          parts.forEach(part => {
+            const row = rowTemplate.content.firstElementChild.cloneNode(true);
+            const locationsText = (part.locations || []).map(formatLocation).filter(Boolean).join(" | ");
+            row.setAttribute("aria-label", part.name || part.id || "Položka skladu");
+            row.querySelector(".stock-row-name").textContent = part.name || "";
+            row.querySelector(".stock-row-id").textContent = part.id || "—";
+            row.querySelector(".stock-row-location").textContent = locationsText;
+            row.querySelector(".stock-row-location").classList.toggle("hidden", !locationsText);
+            row.querySelector(".stock-row-qty").textContent = `${(part.locations || []).reduce((sum, loc) => sum + (Number(loc.qty) || 0), 0)} ks`;
+            mobileList.append(row);
+          });
+        }
       }
       if (/\/lists\/history\.html$/i.test(path)) {
         rowCells(host.querySelector("table"), (mock.history || []).map(item => ({
@@ -179,7 +204,7 @@
           const part = parts.find(candidate => candidate.id === item.partId) || {};
           return {
             date: escapeHtml(item.at || item.date || "—"), name: escapeHtml(part.name || item.partName),
-            location: (part.locations || []).map(loc => `${escapeHtml(loc.rack)} / ${escapeHtml(loc.box)} (${Number(loc.qty) || 0})`).join("<br>") || "—",
+            location: (part.locations || []).map(loc => `${escapeHtml(formatLocation(loc))} (${Number(loc.qty) || 0})`).join("<br>") || "—",
             totalQty: `${(part.locations || []).reduce((sum, loc) => sum + (Number(loc.qty) || 0), 0)} ks`,
             user: escapeHtml(item.user || "—")
           };
@@ -192,7 +217,7 @@
         if (partSelect) partSelect.innerHTML = parts.map(part => `<option value="${escapeHtml(part.id)}">${escapeHtml(part.name)} (${escapeHtml(part.id)})</option>`).join("");
         const locationSelect = host.querySelector(`#${prefix}Location`);
         if (locationSelect) {
-          locationSelect.innerHTML = locations.map((loc, index) => `<option value="${index}">${escapeHtml(loc.rack)} / ${escapeHtml(loc.box)} – ${Number(loc.qty) || 0} ks</option>`).join("");
+          locationSelect.innerHTML = locations.map((loc, index) => `<option value="${index}">${escapeHtml(`${String(loc.rack || "").trim()}${String(loc.box || "").trim()}`)} – ${Number(loc.qty) || 0} ks</option>`).join("");
           if (prefix === "receipt") locationSelect.innerHTML += '<option value="new">＋ Zadat nové umístění</option>';
         }
         value(`${prefix}Qty`, "3");
@@ -211,11 +236,33 @@
         value("partInternalId", "ND-00004"); value("partCard", "K-1204"); value("partCostCenter", "T6");
         value("partMachine", "Lis 02"); value("partMinimum", "6"); value("partNote", "Ukázková poznámka k dílu.");
         const suppliers = host.querySelector("#suppliers");
-        if (suppliers) suppliers.innerHTML = '<div class="supplier-row"><input value="Ukázkový dodavatel" disabled><input value="245 Kč" disabled><button type="button" class="btn btn-remove">×</button></div>';
+        if (suppliers) {
+          const row = host.querySelector("#supplierRowTemplate").content.firstElementChild.cloneNode(true);
+          const inputs = row.querySelectorAll("input");
+          inputs[0].value = "Ukázkový dodavatel";
+          inputs[1].value = "245 Kč";
+          inputs.forEach(input => input.disabled = true);
+          row.querySelector("button").disabled = true;
+          suppliers.append(row);
+        }
       }
       if (/\/dialogs\/list-users\.html$/i.test(path)) {
         const list = host.querySelector("#usersList");
-        if (list) list.innerHTML = users.map(user => `<div class="user-row"><div class="user-row-info"><strong>${escapeHtml(user.lastName)} ${escapeHtml(user.firstName)}</strong><small><span class="user-role-label">${escapeHtml(user.role)}</span></small></div><span></span><div class="user-actions"><button class="btn btn-light" type="button">Deaktivovat</button><button class="btn btn-remove" type="button">×</button></div></div>`).join("");
+        if (list) {
+          list.replaceChildren();
+          users.forEach(user => {
+            const row = host.querySelector("#userRowTemplate").content.firstElementChild.cloneNode(true);
+            row.querySelector(".user-row-info strong").textContent = `${user.lastName} ${user.firstName}`;
+            const status = row.querySelector(".user-status");
+            status.classList.add("active");
+            status.querySelector(".user-status-label").textContent = "Aktivní";
+            row.querySelector(".user-role-label").textContent = `| ${user.role}`;
+            row.querySelector(".user-role").value = user.role;
+            row.querySelector(".user-role").disabled = true;
+            row.querySelectorAll("button").forEach(button => button.disabled = true);
+            list.append(row);
+          });
+        }
       }
       if (/\/dialogs\/part-detail\.html$/i.test(path)) {
         text("detailTitle", sample.name || "Ukázkový díl");

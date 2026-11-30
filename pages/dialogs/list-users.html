@@ -13,6 +13,29 @@
       <p class="muted">Načítání uživatelů…</p>
     </div>
 
+    <template id="userRowTemplate">
+      <div class="user-row">
+        <div class="user-row-info">
+          <strong></strong>
+          <small>
+            <span class="user-status"><span class="user-status-dot"></span><span class="user-status-label"></span></span>
+            <span class="user-role-label"></span>
+          </small>
+        </div>
+        <select class="user-role" aria-label="Role uživatele">
+          <option value="admin">Admin</option>
+          <option value="write">Write</option>
+          <option value="supervisor">Supervisor</option>
+          <option value="read">Read</option>
+        </select>
+        <div class="user-actions">
+          <button type="button" class="btn btn-light user-toggle" data-label-active="Deaktivovat" data-label-inactive="Aktivovat">Deaktivovat</button>
+          <button type="button" class="btn btn-remove user-remove" title="Odebrat uživatele" aria-label="Odebrat uživatele">×</button>
+        </div>
+      </div>
+    </template>
+    <template id="emptyUsersTemplate"><p class="muted">Zatím nejsou přidáni žádní uživatelé.</p></template>
+
     <div class="dialog-footer dialog-footer--split dialog-footer--single-row">
       <button class="btn btn-light" id="addUserBtn" type="button">
         Přidat uživatele

@@ -99,47 +99,11 @@
     margin-top: 0;
 }
 
-/* Part detail footer: stock actions above, secondary actions below. */
-.dialog-footer--part-detail {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "qr main";
-    align-items: center;
+.small {
+    font-size: 11px;
+    margin-top: 5px;
 }
 
-.detail-stock-actions {
-    --dialog-action-gap: 9px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--dialog-action-gap);
-    width: 100%;
-    margin-top: 16px;
-}
-
-.detail-stock-movements {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--dialog-action-gap);
-}
-
-.detail-stock-actions .detail-wishlist {
-    margin-left: auto;
-}
-
-.detail-qr-action {
-    grid-area: qr;
-    justify-self: start;
-}
-
-.detail-main-actions {
-    grid-area: main;
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--dialog-action-gap);
-}
 
 /* User list and profile dialogs */
 .users-list {
@@ -205,11 +169,6 @@
 .user-status.inactive .user-status-dot {
     background: #ef4444;
     box-shadow: 0 0 6px #ef4444;
-}
-
-.user-role-label {
-    margin-left: 1px;
-    color: #8b95a5;
 }
 
 #listUsersDialog h3 {
@@ -293,6 +252,54 @@
     cursor: default;
 }
 
+
+/* Part detail footer: stock actions above, secondary actions below. */
+.dialog-footer--part-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "qr main";
+    align-items: center;
+}
+
+.detail-stock-actions {
+    --dialog-action-gap: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--dialog-action-gap);
+    width: 100%;
+    margin-top: 16px;
+}
+
+.detail-stock-movements {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--dialog-action-gap);
+}
+
+.detail-stock-actions .detail-wishlist {
+    margin-left: auto;
+}
+
+.detail-qr-action {
+    grid-area: qr;
+    justify-self: start;
+}
+
+.detail-main-actions {
+    grid-area: main;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--dialog-action-gap);
+}
+
+.user-role-label {
+    margin-left: 1px;
+    color: #8b95a5;
+}
+
 /* Detail and QR label dialogs */
 .detail-top {
     display: grid;
@@ -337,11 +344,6 @@
     min-height: 90px;
     display: grid;
     place-items: center;
-}
-
-.small {
-    font-size: 11px;
-    margin-top: 5px;
 }
 
 .label-preview {
@@ -462,6 +464,51 @@
     font-size: 13px;
     margin: 16px 0;
 }
+
+
+/* Camera scanner dialog created by qr.js */
+.qr-scanner-dialog {
+    width: min(440px, calc(100% - 24px));
+    max-height: 90vh;
+    background: #fff;
+    color: #172033;
+}
+
+.qr-scanner-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #111;
+    margin-top: 20px;
+}
+
+.qr-scanner-video {
+    display: block;
+    width: 100%;
+    min-height: 220px;
+    object-fit: cover;
+}
+
+.qr-scanner-frame {
+    position: absolute;
+    top: 20%;
+    left: 15%;
+    width: 70%;
+    height: 60%;
+    border: 3px solid #22c55e;
+    border-radius: 12px;
+    pointer-events: none;
+}
+
+.qr-scanner-status {
+    margin: 16px 0 0;
+    text-align: center;
+}
+
+.qr-scanner-cancel {
+    width: 100%;
+}
+
 
 @media (max-width: 760px) {
     .dialog {
@@ -607,49 +654,6 @@
         padding: 3mm !important;
         box-shadow: none !important;
     }
-}
-
-/* Camera scanner dialog created by qr.js */
-.qr-scanner-dialog {
-    width: min(440px, calc(100% - 24px));
-    max-height: 90vh;
-    background: #fff;
-    color: #172033;
-}
-
-.qr-scanner-stage {
-    position: relative;
-    overflow: hidden;
-    border-radius: 12px;
-    background: #111;
-    margin-top: 20px;
-}
-
-.qr-scanner-video {
-    display: block;
-    width: 100%;
-    min-height: 220px;
-    object-fit: cover;
-}
-
-.qr-scanner-frame {
-    position: absolute;
-    top: 20%;
-    left: 15%;
-    width: 70%;
-    height: 60%;
-    border: 3px solid #22c55e;
-    border-radius: 12px;
-    pointer-events: none;
-}
-
-.qr-scanner-status {
-    margin: 16px 0 0;
-    text-align: center;
-}
-
-.qr-scanner-cancel {
-    width: 100%;
 }
 
 @media print {

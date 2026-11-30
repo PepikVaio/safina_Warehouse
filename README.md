@@ -2,10 +2,28 @@
 
 Webová aplikace používá GitHub Pages pro rozhraní a soukromý repozitář `PepikVaio/safina_Warehouse_Data` pro skladová data, historii, uživatele a obrázky.
 
-## Soubory
-- `index.html` – struktura aplikace
-- `app.js` – práce s GitHub API a skladovou evidencí
-- `style.css` – vzhled
+## Struktura a úpravy aplikace
+
+### HTML
+- `index.html` obsahuje společnou hlavičku a pořadí HTML fragmentů a JavaScript souborů v atributech `data-html-files` a `data-app-scripts`.
+- `pages/lists/` obsahuje HTML jednotlivých seznamů; `pages/dialogs/` obsahuje statickou strukturu dialogů. Skladový seznam má v HTML oddělenou šablonu řádku pro desktopovou tabulku a mobilní kartu; JavaScript doplňuje do zvolené varianty společná data.
+- Pořadí záhlaví tabulky upravíš přesunutím příslušných `<th data-column="…">` v HTML. Tělo tabulky se při vykreslení páruje podle `data-column`, takže sloupce můžeš přeskupit bez přepisování JavaScriptu.
+
+### CSS
+- `css/style.css` – společný základ a obecné prvky stránky.
+- `css/buttons.css`, `css/forms.css` – tlačítka a formuláře.
+- `css/dialogs.css` – styly všech dialogů, detailu, štítku a skeneru.
+- `css/lists.css` – společné prvky obrazovek a seznamů.
+- `css/desktop.css` – desktopová navigace a pravidla zobrazení pro počítač.
+- `css/mobile.css` – spodní skleněná mobilní navigace a mobilní rozvržení. Velikost lišty lze upravit v proměnných `--mobile-nav-*` na začátku souboru; mobilní navigace má pět tlačítek a skener se otevírá i z tlačítka Vyfotit v liště.
+
+### JavaScript
+- `js/core.js` – společný stav aplikace, formátování, oprávnění a základní pomocné funkce.
+- `js/events.js` – přiřazení událostí tlačítkům a formulářům.
+- `js/account.js`, `js/users.js`, `js/storage.js`, `js/views.js`, `js/parts.js`, `js/movements.js`, `js/details.js`, `js/qr.js`, `js/push.js` – účet, uživatelé, ukládání, vykreslení seznamů, karty, pohyby, detail, QR a oznámení.
+- `js/app.js` – spuštění aplikace.
+
+Strukturu a vzhled držíme v HTML a CSS. JavaScript zůstává tam, kde je potřeba pracovat s daty, GitHubem, oprávněními nebo uživatelskými akcemi; tyto části nejde bezpečně nahradit samotným HTML a CSS. Nový statický dialog přidej do `pages/dialogs/` a jeho cestu doplň do `data-html-files` v `index.html`.
 
 ## Ikony
 Ikony pocházejí z [Lucide](https://lucide.dev/icons), používají licenci [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) a jsou uložené jako SVG v `assets/icons/` nebo přímo v HTML. Zvoneček notifikací používá `bell.svg` a `bell-ring.svg`.

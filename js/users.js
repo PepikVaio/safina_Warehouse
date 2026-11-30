@@ -370,51 +370,34 @@ function renderUsers() {
         ||a.u.firstName.localeCompare(b.u.firstName,"cs");
     });
 
-  list.innerHTML=sorted.map(({u,index,originalActive},position)=>{
-    const active=isUserActive(u);
+  list.replaceChildren();
 
+  if(sorted.length===0) {
+    list.append($("emptyUsersTemplate").content.cloneNode(true));
+  }
+
+  sorted.forEach(({u,index,originalActive},position)=>{
+    const active=isUserActive(u);
     const previous=sorted[position-1];
 
-    const separator=
-      position>0 &&
-      !originalActive &&
-      previous?.originalActive
-        ? '<div class="user-list-separator"></div>'
-        : '';
+    if(position>0&&!originalActive&&previous?.originalActive) {
+      const separator=document.createElement("div");
+      separator.className="user-list-separator";
+      list.append(separator);
+    }
 
-    return `
-      ${separator}
-      <div class="user-row" data-index="${index}">
-        <div class="user-row-info">
-          <strong>${esc(u.lastName)} ${esc(u.firstName)}</strong>
-          <small>
-            <span class="user-status ${active?"active":"inactive"}">
-              <span class="user-status-dot"></span>
-              ${active?"Aktivní":"Deaktivováno"}
-            </span>
-            <span class="user-role-label">| ${roleLabel(u.role)}</span>
-          </small>
-        </div>
-
-        <select class="user-role" aria-label="Role uživatele">
-          <option value="admin" ${u.role==="admin"?"selected":""}>Admin</option>
-          <option value="write" ${u.role==="write"?"selected":""}>Write</option>
-          <option value="supervisor" ${u.role==="supervisor"?"selected":""}>Supervisor</option>
-          <option value="read" ${u.role==="read"?"selected":""}>Read</option>
-        </select>
-
-        <div class="user-actions">
-          <button type="button" class="btn btn-light user-toggle">
-            ${active?"Deaktivovat":"Aktivovat"}
-          </button>
-
-          <button type="button" class="btn btn-remove user-remove" title="Odebrat uživatele" aria-label="Odebrat uživatele">
-            ×
-          </button>
-        </div>
-      </div>
-    `;
-  }).join("")||'<p class="muted">Zatím nejsou přidáni žádní uživatelé.</p>';
+    const row=$("userRowTemplate").content.firstElementChild.cloneNode(true);
+    row.dataset.index=index;
+    row.querySelector(".user-row-info strong").textContent=`${u.lastName} ${u.firstName}`;
+    const status=row.querySelector(".user-status");
+    status.classList.add(active?"active":"inactive");
+    status.querySelector(".user-status-label").textContent=active?"Aktivní":"Deaktivováno";
+    row.querySelector(".user-role-label").textContent=`| ${roleLabel(u.role)}`;
+    row.querySelector(".user-role").value=u.role;
+    const toggle=row.querySelector(".user-toggle");
+    toggle.textContent=toggle.dataset[active?"labelActive":"labelInactive"];
+    list.append(row);
+  });
 
   list.querySelectorAll(".user-role").forEach(el=>{
     el.onchange=async()=>{

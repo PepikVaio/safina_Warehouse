@@ -22,7 +22,7 @@
     </select>
   </div>
 
-  <div class="table-wrap stock-table-wrap">
+  <div class="table-wrap stock-table-wrap desktop-only">
     <table>
       <thead>
         <tr>
@@ -41,5 +41,31 @@
     </table>
   </div>
 
-  <div class="stock-list" id="partsList"></div>
+  <div class="stock-list mobile-only" id="partsList"></div>
+
+  <template id="stockDesktopRowTemplate">
+    <tr tabindex="0">
+      <td data-column="image"><span class="stock-table-image"><span class="stock-image-placeholder" aria-hidden="true"></span></span></td>
+      <td data-column="name"><strong class="stock-cell-name"></strong><br /><small class="stock-cell-id"></small></td>
+      <td data-column="partNumber" class="stock-cell-part-number"></td>
+      <td data-column="qty" class="stock-cell-qty"></td>
+      <td data-column="minimum" class="stock-cell-minimum"></td>
+      <td data-column="location" class="stock-cell-location"></td>
+      <td data-column="supplier" class="stock-cell-supplier"></td>
+      <td data-column="price" class="stock-cell-price"></td>
+      <td data-column="dates" class="stock-cell-dates"></td>
+    </tr>
+  </template>
+
+  <template id="stockMobileRowTemplate">
+    <article class="user-row stock-row" tabindex="0">
+      <span class="stock-row-image"><span class="stock-image-placeholder" aria-hidden="true"></span></span>
+      <div class="user-row-info">
+        <strong class="stock-row-name"></strong>
+        <small class="stock-row-id"></small>
+        <small class="stock-row-location"></small>
+      </div>
+      <strong class="stock-row-qty qty"></strong>
+    </article>
+  </template>
 </section>

@@ -11,21 +11,17 @@ function nextId() {
 }
 
 function addSupplierRow(s={name:"",price:""}) {
-  const row=document.createElement("div");
+  const row=$("supplierRowTemplate").content.firstElementChild.cloneNode(true);
+  const inputs=row.querySelectorAll("input");
+  inputs[0].value=s.name||"";
+  inputs[1].value=s.price||"";
 
-  row.className="supplier-row";
-
-  row.innerHTML=`
-    <input placeholder="Název dodavatele" value="${esc(s.name)}">
-    <input placeholder="Např. 125 Kč" value="${esc(s.price)}">
-    <button type="button" class="btn btn-remove supplier-remove" title="Odebrat dodavatele" aria-label="Odebrat dodavatele">×</button>
-  `;
-
-  row.querySelector("button").onclick=()=>{
+  const remove=row.querySelector(".supplier-remove");
+  remove.onclick=()=>{
     row.remove();
     updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
   };
-  row.querySelector("button").disabled=!isWriter();
+  remove.disabled=!isWriter();
 
   $("suppliers").append(row);
   updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));

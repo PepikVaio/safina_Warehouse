@@ -14,11 +14,25 @@
   <link rel="stylesheet" href="css/buttons.css">
   <link rel="stylesheet" href="css/forms.css">
   <link rel="stylesheet" href="css/dialogs.css">
-  <link rel="stylesheet" href="css/mobile.css">
   <link rel="stylesheet" href="css/lists.css">
+  <link rel="stylesheet" href="css/desktop.css">
+  <link rel="stylesheet" href="css/mobile.css">
 </head>
 
-<body>
+<body data-app-scripts="
+  js/core.js
+  js/account.js
+  js/users.js
+  js/storage.js
+  js/views.js
+  js/parts.js
+  js/movements.js
+  js/details.js
+  js/qr.js
+  js/push.js
+  js/events.js
+  js/app.js
+">
 
   <!-- Main stock screen -->
   <header class="topbar">
@@ -29,6 +43,13 @@
         <small>Safina, a.s.</small>
       </div>
     </div>
+
+    <nav class="main-nav desktop-main-nav desktop-only" aria-label="Hlavní nabídka">
+      <button class="nav-btn active" data-view="stock">Sklad</button>
+      <button class="nav-btn" data-view="wishlist">Wishlist</button>
+      <button class="nav-btn" data-view="orders">Objednávky</button>
+      <button class="nav-btn" data-view="history">Historie</button>
+    </nav>
 
     <div class="top-actions">
       <span class="save-state" id="saveState" aria-hidden="true">Nepřipojeno</span>
@@ -69,45 +90,48 @@
       </article>
     </section>
 
-    <nav class="main-nav">
-      <button class="nav-btn active" data-view="stock">Sklad</button>
-      <button class="nav-btn" data-view="wishlist">Wishlist</button>
-      <button class="nav-btn" data-view="orders">Objednávky</button>
-      <button class="nav-btn" data-view="history">Historie</button>
-    </nav>
-
-    <div id="appView"></div>
+    <div id="appView" data-html-files="
+      pages/lists/stock.html
+      pages/lists/wishlist.html
+      pages/lists/history.html
+    "></div>
 
   </main>
 
+  <nav class="mobile-bottom-nav mobile-only" aria-label="Mobilní hlavní nabídka">
+    <button class="nav-btn active" data-view="stock">Sklad</button>
+    <button class="nav-btn" data-view="wishlist">Wishlist</button>
+    <button class="nav-btn" data-view="orders">Objednávky</button>
+    <button class="nav-btn" data-view="history">Historie</button>
+    <button class="nav-btn mobile-camera-btn" id="mobileTakePhotoBtn" data-nav-action="scan" type="button" aria-label="Vyfotit">
+      Vyfotit
+    </button>
+  </nav>
+
   <!-- Other application pages and dialogs -->
-  <div id="appScreens"></div>
+  <div id="appScreens" data-html-files="
+    pages/dialogs/add-user.html
+    pages/dialogs/send-invite.html
+    pages/dialogs/list-users.html
+    pages/dialogs/login.html
+    pages/dialogs/new-card.html
+    pages/dialogs/part-detail.html
+    pages/dialogs/print-label.html
+    pages/dialogs/qr-scanner.html
+    pages/dialogs/receipt.html
+    pages/dialogs/issue.html
+    pages/dialogs/user.html
+    pages/dialogs/notifications.html
+  "></div>
 
   <div class="toast" id="toast"></div>
 
   <script>
     const cacheVersion = Date.now();
 
-    const viewFiles = [
-      "pages/lists/stock.html",
-      "pages/lists/wishlist.html",
-      "pages/lists/history.html"
-    ];
+    const fileList = element =>
+      element.dataset.htmlFiles.trim().split(/\s+/).filter(Boolean);
 
-    const dialogFiles = [
-      "pages/dialogs/add-user.html",
-      "pages/dialogs/send-invite.html",
-      "pages/dialogs/list-users.html",
-      "pages/dialogs/login.html",
-      "pages/dialogs/new-card.html",
-      "pages/dialogs/part-detail.html",
-      "pages/dialogs/print-label.html",
-      "pages/dialogs/qr-scanner.html",
-      "pages/dialogs/receipt.html",
-      "pages/dialogs/issue.html",
-      "pages/dialogs/user.html",
-      "pages/dialogs/notifications.html"
-    ];
 
     async function loadFiles(files) {
       return Promise.all(files.map(async file => {
@@ -122,8 +146,8 @@
     async function loadScreens() {
       try {
         const [views, dialogs] = await Promise.all([
-          loadFiles(viewFiles),
-          loadFiles(dialogFiles)
+          loadFiles(fileList(document.getElementById("appView"))),
+          loadFiles(fileList(document.getElementById("appScreens")))
         ]);
 
         document.getElementById("appView").innerHTML = views.join("\n");
@@ -141,21 +165,12 @@
     }
 
     function loadApp() {
-      const scripts = [
-        "js/core.js",
-        "js/account.js",
-        "js/users.js",
-        "js/storage.js",
-        "js/views.js",
-        "js/parts.js",
-        "js/movements.js",
-        "js/details.js",
-        "js/qr.js",
-        "js/push.js",
-        "js/app.js"
-      ];
+      const scripts = document.body.dataset.appScripts
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
 
-      scripts.forEach((file, index) => {
+      scripts.forEach(file => {
         const script = document.createElement("script");
         script.async = false;
         script.src = `${file}?v=${cacheVersion}`;
