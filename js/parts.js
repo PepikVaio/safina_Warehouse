@@ -113,10 +113,15 @@ function mountPartLocationSection() {
 
   section.id="partLocationSection";
   const list=section.querySelector("[data-location-list]");
-  const addButton=section.querySelector("[data-add-location]");
+  const title=$("partLocationTitleTemplate")?.content?.firstElementChild?.cloneNode(true);
+  const addButton=$("partLocationAddButtonTemplate")?.content?.firstElementChild?.cloneNode(true);
   list.id="partLocations";
-  addButton.id="addPartLocation";
-  addButton.addEventListener("click",()=>addPartLocationRow());
+  if(title) section.querySelector("[data-location-title-host]").append(title);
+  if(addButton) {
+    addButton.id="addPartLocation";
+    addButton.addEventListener("click",()=>addPartLocationRow());
+    section.querySelector("[data-location-footer-host]").append(addButton);
+  }
   host.append(section);
   return section;
 }

@@ -1,5 +1,5 @@
 <dialog class="dialog" id="settingsDialog">
-  <div>
+  <div class="dialog-shell">
     <div class="dialog-header">
       <div class="dialog-header-content">
         <p class="eyebrow">PŘIHLÁŠENÝ ÚČET</p>
@@ -13,6 +13,7 @@
       <button class="icon-btn" id="closeSettings" type="button">×</button>
     </div>
 
+    <div class="dialog-body">
     <div class="user-profile-info hidden" id="userProfileInfo">
       <div class="profile-info-grid">
         <div class="profile-info-heading">Informace</div>
@@ -31,10 +32,11 @@
         <strong id="appVersion">—</strong>
       </div>
     </div>
+    </div>
 
     <div class="dialog-footer dialog-footer--split dialog-footer--single-row">
       <div class="dialog-footer__group">
-        <button class="btn btn-light" id="listUsersBtn" type="button" disabled>
+        <button class="btn btn-light btn-with-icon user-management-btn" id="listUsersBtn" type="button" disabled>
           Správa uživatelů
         </button>
       </div>

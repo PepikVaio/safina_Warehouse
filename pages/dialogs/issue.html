@@ -3,11 +3,13 @@
     <div>
       <p class="eyebrow">VÝDEJ MATERIÁLU</p>
       <h2>Výdej</h2>
+      <p class="muted" id="issuePartId"></p>
     </div>
     <button class="icon-btn" id="closeIssueDialog" type="button" aria-label="Zavřít">×</button>
   </div>
 
-  <form class="form-grid" id="issueForm">
+  <form id="issueForm">
+    <div class="dialog-body form-grid">
     <label class="field full">
       <span>Náhradní díl</span>
       <select id="issuePart" required></select>
@@ -20,10 +22,11 @@
 
     <label class="field">
       <span id="issueQtyLabel">Množství</span>
-      <input id="issueQty" type="number" inputmode="numeric" min="1" step="1" value="1" required />
+      <input id="issueQty" type="number" inputmode="numeric" min="1" step="1" value="" required />
     </label>
 
     <p class="inline-error full" id="issueError"></p>
+    </div>
 
     <div class="dialog-footer full">
       <button class="btn btn-light" id="issueCancel" type="button">Zrušit</button>

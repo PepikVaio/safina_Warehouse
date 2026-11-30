@@ -204,6 +204,15 @@ let stockImageObserver=null;
 let stockListObserver=null;
 let stockListRenderVersion=0;
 
+function stockImageData(path) {
+  let request=stockImageCache.get(path);
+  if(!request) {
+    request=githubImageData(path).catch(()=>null);
+    stockImageCache.set(path,request);
+  }
+  return request;
+}
+
 function loadVisibleStockImages(targetImages=null) {
   if(!stockImageObserver) {
     stockImageObserver=new IntersectionObserver(entries=>{
@@ -213,13 +222,7 @@ function loadVisibleStockImages(targetImages=null) {
         const image=entry.target;
         stockImageObserver.unobserve(image);
 
-        let imageRequest=stockImageCache.get(image.dataset.stockImage);
-        if(!imageRequest) {
-          imageRequest=githubImageData(image.dataset.stockImage).catch(()=>null);
-          stockImageCache.set(image.dataset.stockImage,imageRequest);
-        }
-
-        imageRequest.then(src=>{
+        stockImageData(image.dataset.stockImage).then(src=>{
           const imageWrap=image.closest(".stock-row-image, .stock-table-image");
           if(src) {
             image.src=src;

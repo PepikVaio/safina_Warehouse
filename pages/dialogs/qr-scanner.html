@@ -7,15 +7,17 @@
     <button class="icon-btn" type="button" id="closeQrScanner" aria-label="Zavřít">×</button>
   </div>
 
-  <div class="qr-scanner-stage">
-    <video id="qrScannerVideo" autoplay muted playsinline class="qr-scanner-video"></video>
+  <div class="dialog-body">
+    <div class="qr-scanner-stage">
+      <video id="qrScannerVideo" autoplay muted playsinline class="qr-scanner-video"></video>
 
-    <div class="qr-scanner-frame"></div>
+      <div class="qr-scanner-frame"></div>
+    </div>
+
+    <p id="qrScannerStatus" class="qr-scanner-status">
+      Připravuji kameru…
+    </p>
   </div>
-
-  <p id="qrScannerStatus" class="qr-scanner-status">
-    Připravuji kameru…
-  </p>
 
   <div class="dialog-footer">
     <button type="button" id="qrScannerCancel" class="btn btn-light qr-scanner-cancel">Zavřít skener</button>

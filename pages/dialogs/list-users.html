@@ -1,5 +1,5 @@
 <dialog class="dialog" id="listUsersDialog">
-  <div>
+  <div class="dialog-shell">
     <div class="dialog-header">
       <div>
         <p class="eyebrow">SPRÁVA PŘÍSTUPŮ</p>
@@ -9,6 +9,7 @@
       <button class="icon-btn" id="closeUsers" type="button">×</button>
     </div>
 
+    <div class="dialog-body">
     <div id="usersList" class="users-list">
       <p class="muted">Načítání uživatelů…</p>
     </div>
@@ -35,6 +36,7 @@
       </div>
     </template>
     <template id="emptyUsersTemplate"><p class="muted">Zatím nejsou přidáni žádní uživatelé.</p></template>
+    </div>
 
     <div class="dialog-footer dialog-footer--split dialog-footer--single-row">
       <button class="btn btn-light btn-with-icon user-add-btn" id="addUserBtn" type="button">

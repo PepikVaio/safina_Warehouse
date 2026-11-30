@@ -5,8 +5,13 @@
     padding: 23px;
     width: min(760px, calc(100% - 24px));
     max-height: 92vh;
-    overflow: auto;
+    overflow: hidden;
     box-shadow: 0 22px 80px #0f172a40;
+}
+
+.dialog[open] {
+    display: flex;
+    flex-direction: column;
 }
 
 .dialog:focus {
@@ -18,12 +23,14 @@
 }
 
 .dialog-header {
+    flex: 0 0 auto;
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     height: 70px;
     border-bottom: 1px solid #e1e6ee;
     padding-bottom: 15px;
+    background: #fff;
 }
 
 .dialog-header-content {
@@ -38,13 +45,54 @@
 /* Dialog forms share the same top spacing and full-width field behavior. */
 /* Default action layout: all buttons aligned to the right. */
 .dialog-footer {
+    flex: 0 0 auto;
     --dialog-action-gap: var(--app-button-gap);
     display: flex;
     justify-content: flex-end;
     gap: var(--dialog-action-gap);
     border-top: 1px solid #e1e6ee;
     padding-top: 16px;
-    margin-top: 20px;
+    margin-top: 16px;
+    background: #fff;
+}
+
+/* Dialogs keep their header and actions fixed while only the center scrolls. */
+.dialog-shell,
+.dialog > form,
+.dialog > .dialog-form-shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.dialog-shell {
+    min-width: 0;
+}
+
+.dialog-shell > form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#issueForm,
+#receiptForm {
+    gap: 16px;
+}
+
+#issueForm > .dialog-footer,
+#receiptForm > .dialog-footer {
+    margin-top: 0;
 }
 
 .dialog-footer .btn {
@@ -309,8 +357,14 @@
     display: grid;
     grid-template-columns: minmax(220px, 340px) 1fr;
     gap: 20px;
-    align-items: start;
+    align-items: center;
     margin: 18px 0 8px;
+}
+
+#detailInfo {
+    display: flow-root;
+    position: relative;
+    top: 5px;
 }
 
 .detail-image {
@@ -322,6 +376,44 @@
     border: 1px solid #e6eaf0;
     border-radius: 10px;
     cursor: default;
+}
+
+.detail-image--zoomable {
+    cursor: zoom-in;
+}
+
+.detail-image--zoomable:focus {
+    outline: 2px solid #f47b20;
+    outline-offset: 0;
+}
+
+.dialog.detail-image-dialog {
+    flex-direction: column;
+    width: min(1100px, calc(100vw - 24px));
+    height: min(92vh, 900px);
+    max-height: calc(100vh - 24px);
+    overflow: hidden;
+}
+
+.dialog.detail-image-dialog[open] {
+    display: flex;
+}
+
+.detail-image-dialog__image {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    object-fit: contain;
+    background: #f8fafc;
+}
+
+.detail-image-dialog .dialog-header {
+    flex: 0 0 70px;
+}
+
+.detail-image-dialog .dialog-footer {
+    flex: 0 0 auto;
 }
 
 #detailNoteSection {

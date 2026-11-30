@@ -28,6 +28,17 @@ function bind() {
   };
 
   const handlePartRowClick=(e)=>{
+    const stockImage=e.target.closest("#partsTable .stock-table-image img[data-stock-image], #partsList .stock-row-image img[data-stock-image]");
+    if(stockImage) {
+      const imageRow=stockImage.closest("[data-id]");
+      if(imageRow) {
+        e.preventDefault();
+        e.stopPropagation();
+        void openStockImage(imageRow.dataset.id);
+      }
+      return;
+    }
+
     const row=e.target.closest("[data-id]");
     if(!row||!row.matches("#partsTable [data-id], #partsList [data-id], #wishlistTable tr[data-id], #wishlistList [data-id]")) return;
 
@@ -221,6 +232,14 @@ function bind() {
   on("closeDetail","click",closeDetailDialog);
   on("detailClose2","click",closeDetailDialog);
   on("detailDialog","close",reopenNotificationsAfterDetail);
+  on("detailImage","click",openDetailImage);
+  on("detailImage","keydown",e=>{
+    if(e.key!=="Enter"&&e.key!==" ") return;
+    e.preventDefault();
+    openDetailImage();
+  });
+  on("closeDetailImage","click",()=>$("detailImageDialog")?.close());
+  on("closeDetailImageFooter","click",()=>$("detailImageDialog")?.close());
 
   on("detailEdit","click",()=>{
     if(!requireWriter()) return;

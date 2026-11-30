@@ -1,18 +1,5 @@
-<template id="partLocationSectionTemplate">
-  <div class="part-location-section full" data-part-location-section>
-    <div class="section-label">Umístění</div>
-    <div class="part-location-list" data-location-list data-row-template="partLocationRowTemplate"></div>
-    <button class="btn btn-light btn-with-icon btn-add-row full" type="button" data-add-location>Přidat umístění</button>
-  </div>
-</template>
-
-<template id="partLocationRowTemplate">
-  <div class="part-location-row">
-    <div class="part-location-fields">
-      <div data-location-place-host></div>
-      <div data-location-quantity-host></div>
-    </div>
-  </div>
+<template id="partLocationTitleTemplate">
+  <div class="section-label">Umístění</div>
 </template>
 
 <template id="partLocationPlaceTemplate">
@@ -34,5 +21,26 @@
   <div class="part-location-quantity" data-location-quantity>
     <input data-location-qty type="number" inputmode="numeric" min="0" step="1" placeholder="Množství" aria-label="Množství" />
     <input data-location-unit placeholder="Jednotka" aria-label="Jednotka" />
+  </div>
+</template>
+
+<template id="partLocationAddButtonTemplate">
+  <button class="btn btn-light btn-with-icon btn-add-row full" type="button" data-add-location>Přidat umístění</button>
+</template>
+
+<template id="partLocationSectionTemplate">
+  <div class="part-location-section full" data-part-location-section>
+    <div data-location-title-host></div>
+    <div class="part-location-list" data-location-list data-row-template="partLocationRowTemplate"></div>
+    <div data-location-footer-host></div>
+  </div>
+</template>
+
+<template id="partLocationRowTemplate">
+  <div class="part-location-row">
+    <div class="part-location-fields">
+      <div data-location-place-host></div>
+      <div data-location-quantity-host></div>
+    </div>
   </div>
 </template>

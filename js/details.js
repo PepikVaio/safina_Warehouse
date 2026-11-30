@@ -4,6 +4,8 @@
 let detailReturnToScanner=false;
 let detailInfoResizeObserver=null;
 let detailInfoResizeListenerAdded=false;
+let detailImagePreviewSource="";
+let detailImageLoadPromise=null;
 
 function syncDetailImageHeight() {
   const image=$("detailImage");
@@ -94,9 +96,14 @@ function showDetail(id,returnToScanner=false) {
   $("detailLocationsSection").classList.toggle("hidden",reader);
 
   const imageElement=$("detailImage");
-  imageElement.alt=p.name||"";
-  imageElement.classList.toggle("hidden",!p.image);
-  imageElement.removeAttribute("src");
+  detailImagePreviewSource="";
+  detailImageLoadPromise=null;
+  imageElement.alt=p.image?(p.name||""):"Obrázek není k dispozici";
+  imageElement.classList.remove("hidden");
+  imageElement.classList.toggle("detail-image--zoomable",Boolean(p.image));
+  imageElement.tabIndex=p.image?0:-1;
+  imageElement.setAttribute("role",p.image?"button":"img");
+  imageElement.src="assets/images/no-image.svg";
 
   const suppliersElement=$("detailSuppliers");
   const noSuppliers=$("detailNoSuppliers");
@@ -153,10 +160,56 @@ function showDetail(id,returnToScanner=false) {
   observeDetailInfoHeight();
 
   if(p.image) {
-    githubImageData(p.image).then(src=>{
-      if(currentDetailId===id&&imageElement.isConnected) imageElement.src=src;
-    }).catch(()=>{});
+    detailImageLoadPromise=githubImageData(p.image).then(src=>{
+      if(currentDetailId===id&&imageElement.isConnected) {
+        detailImagePreviewSource=src;
+        imageElement.src=src;
+      }
+      return currentDetailId===id?src:"";
+    }).catch(()=>{
+      if(currentDetailId===id&&imageElement.isConnected) {
+        imageElement.src="assets/images/no-image.svg";
+        imageElement.alt="Obrázek není k dispozici";
+        imageElement.classList.remove("detail-image--zoomable");
+        imageElement.tabIndex=-1;
+        imageElement.setAttribute("role","img");
+      }
+      return "";
+    });
   }
+}
+
+function showPartImagePreview(part,source) {
+  const previewDialog=$("detailImageDialog");
+  const previewImage=$("detailImageFull");
+  if(!previewImage||!previewDialog) return;
+  previewImage.src=source;
+  previewImage.alt=part.name||"Obrázek dílu";
+  previewDialog.querySelector(".dialog-header h2").textContent=part.name||"Obrázek dílu";
+  previewDialog.querySelector(".dialog-header .muted").textContent=part.id||"";
+  openDialog(previewDialog);
+}
+
+async function openStockImage(partId) {
+  const part=parts.find(item=>item.id===partId);
+  if(!part?.image) return;
+  const source=await stockImageData(part.image);
+  if(!source||!parts.some(item=>item.id===partId)) {
+    toast("Obrázek se nepodařilo načíst.");
+    return;
+  }
+  showPartImagePreview(part,source);
+}
+
+async function openDetailImage() {
+  const id=currentDetailId;
+  const part=parts.find(item=>item.id===id);
+  if(!part?.image) return;
+
+  let source=detailImagePreviewSource;
+  if(!source&&detailImageLoadPromise) source=await detailImageLoadPromise;
+  if(currentDetailId!==id||!$("detailDialog")?.open||!source) return;
+  showPartImagePreview(part,source);
 }
 
 

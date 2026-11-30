@@ -5,6 +5,7 @@ function movementElement(name, mode=movementMode) {
     dialog: "Dialog",
     form: "Form",
     part: "Part",
+    partId: "PartId",
     location: "Location",
     newLocationFields: "NewLocationFields",
     rack: "NewRack",
@@ -40,15 +41,81 @@ function mountReceiptLocationTemplate() {
   row.classList.add("receipt-location-row");
   host.append(row);
 
-  const addButtonTemplate=$("partLocationSectionTemplate")?.content
-    .querySelector("[data-add-location]");
-  const buttonHost=$("receiptAddLocationHost");
-  if(addButtonTemplate&&buttonHost&&!buttonHost.firstElementChild) {
-    const addButton=addButtonTemplate.cloneNode(true);
-    addButton.id="receiptAddLocation";
-    addButton.addEventListener("click",addReceiptLocationRow);
-    buttonHost.append(addButton);
+}
+
+function updateReceiptLocationTitle(show) {
+  const host=$("receiptNewLocationTitleHost");
+  if(!host) return;
+  if(!show) {
+    host.replaceChildren();
+    return;
   }
+  if(host.firstElementChild) return;
+
+  const title=$("partLocationTitleTemplate")?.content?.firstElementChild?.cloneNode(true);
+  if(!title) return;
+  title.id="receiptNewLocationLabel";
+  title.textContent="Nové umístění";
+  host.append(title);
+}
+
+function updateReceiptAddLocationButton(show) {
+  const host=$("receiptAddLocationHost");
+  if(!host) return;
+  if(!show) {
+    host.replaceChildren();
+    return;
+  }
+  if(host.firstElementChild) return;
+
+  const button=$("partLocationAddButtonTemplate")?.content?.firstElementChild?.cloneNode(true);
+  if(!button) return;
+  button.id="receiptAddLocation";
+  button.addEventListener("click",addReceiptLocationRow);
+  host.append(button);
+}
+
+function updateReceiptLocationRemoveButtons() {
+  const rows=[...$("receiptLocationFields").children];
+  rows.forEach(row=>{
+    const button=row.querySelector(".part-location-remove");
+    if(!button) return;
+    const hideButton=rows.length<=1;
+    row.querySelector("[data-location-place]")
+      ?.classList.toggle("part-location-place--full",hideButton);
+    button.classList.toggle("hidden",hideButton);
+    button.disabled=hideButton;
+    button.tabIndex=hideButton?-1:0;
+  });
+}
+
+function promoteReceiptPrimaryRow(row) {
+  if(!row) return;
+  row.dataset.receiptPrimary="true";
+  delete row.dataset.receiptAdditional;
+  const qty=row.querySelector("[data-location-qty]");
+  const unit=row.querySelector("[data-location-unit]");
+  const rack=row.querySelector("[data-location-rack]");
+  const box=row.querySelector("[data-location-box]");
+  const placeSection=row.querySelector("[data-location-place-section]");
+  if(qty) qty.id="receiptQty";
+  if(unit) unit.id="receiptUnit";
+  if(rack) rack.id="receiptNewRack";
+  if(box) box.id="receiptNewBox";
+  if(placeSection) placeSection.id="receiptNewLocationFields";
+}
+
+function wireReceiptLocationRemoveButton(row) {
+  const button=row?.querySelector(".part-location-remove");
+  if(!button) return;
+  button.onclick=()=>{
+    const host=$("receiptLocationFields");
+    const wasPrimary=row.dataset.receiptPrimary==="true";
+    row.remove();
+    if(wasPrimary) promoteReceiptPrimaryRow(host.firstElementChild);
+    updateReceiptLocationRemoveButtons();
+    updateMovementEntryFields("in");
+  };
 }
 
 function addReceiptLocationRow() {
@@ -57,14 +124,12 @@ function addReceiptLocationRow() {
   if(!host||!row) return;
 
   const placeSection=row.querySelector("[data-location-place-section]");
-  const placeLabel=row.querySelector("[data-location-place-label]");
   const place=row.querySelector("[data-location-place]");
   const qtyInput=row.querySelector("[data-location-qty]");
   const unitInput=row.querySelector("[data-location-unit]");
   const removeButton=row.querySelector(".part-location-remove");
 
   placeSection.classList.remove("hidden");
-  placeLabel.classList.remove("hidden");
   place.classList.remove("part-location-place--full");
   qtyInput.min="1";
   qtyInput.required=true;
@@ -73,10 +138,11 @@ function addReceiptLocationRow() {
   removeButton.classList.remove("hidden");
   removeButton.disabled=false;
   removeButton.tabIndex=0;
-  removeButton.addEventListener("click",()=>row.remove());
+  wireReceiptLocationRemoveButton(row);
   row.classList.add("receipt-location-row");
   row.dataset.receiptAdditional="true";
   host.append(row);
+  updateReceiptLocationRemoveButtons();
 }
 
 // PŘÍJEM A VÝDEJ – UMÍSTĚNÍ
@@ -99,13 +165,17 @@ function updateMovementEntryFields(mode=movementMode) {
         place.id="receiptNewLocationFields";
         place.querySelector("[data-location-rack]").id="receiptNewRack";
         place.querySelector("[data-location-box]").id="receiptNewBox";
-        place.querySelector("[data-location-place-label]").classList.remove("hidden");
         place.querySelector("[data-location-place]").classList.add("part-location-place--full");
         placeHost.replaceWith(place);
         placeSection=place;
+        wireReceiptLocationRemoveButton(primaryRow);
       }
     }
     if(placeSection) placeSection.classList.toggle("hidden",!isNewLocation);
+    updateReceiptLocationTitle(isNewLocation);
+    updateReceiptLocationRemoveButtons();
+    const hasAdditionalRows=!!$("receiptLocationFields")?.querySelector("[data-receipt-additional]");
+    updateReceiptAddLocationButton(isNewLocation||hasAdditionalRows);
   }
 
   if(unitInput) {
@@ -121,6 +191,8 @@ function updateMovementLocations(mode=movementMode) {
   const locationSelect=movementElement("location",mode);
 
   const p=parts.find(x=>x.id===partSelect.value);
+  const partIdElement=movementElement("partId",mode);
+  if(partIdElement) partIdElement.textContent=p?.id||"";
 
   if(!p) {
     locationSelect.innerHTML='<option value="">Nejdříve vyber díl</option>';
@@ -160,6 +232,12 @@ function updateMovementLocations(mode=movementMode) {
     locationSelect.value=String(availableLocations[0].index);
   }
 
+  if(mode==="in") {
+    const defaultUnit=partUnit(p);
+    $("receiptLocationFields")?.querySelectorAll('[data-receipt-additional] [data-location-unit]')
+      .forEach(input=>{input.value=defaultUnit;});
+  }
+
   updateMovementEntryFields(mode);
 }
 
@@ -169,6 +247,7 @@ function updateMovementLocations(mode=movementMode) {
 // =========================================================
 
 async function saveMovement(e,mode=movementMode) {
+  if(mode==="in") return saveReceiptMovements(e);
   e.preventDefault();
 
   if(!requireMovementAccess()) return;
@@ -356,6 +435,135 @@ async function saveMovement(e,mode=movementMode) {
   if(removedWishlistRequest) queueWishlistSave();
 }
 
+async function saveReceiptMovements(e) {
+  e.preventDefault();
+  if(!requireMovementAccess()) return;
+  if(manualCommitCount>0) {
+    toast("Počkej, až se dokončí ukládání změny karty.");
+    return;
+  }
+
+  const part=parts.find(item=>item.id===movementElement("part","in").value);
+  const locationSelect=movementElement("location","in");
+  const error=movementElement("error","in");
+  const button=movementElement("submit","in");
+  const rows=[...$("receiptLocationFields").children];
+  error.textContent="";
+
+  if(!part) {
+    error.textContent="Vyber náhradní díl.";
+    return;
+  }
+
+  const entries=[];
+  for(const row of rows) {
+    const primary=row.dataset.receiptPrimary==="true";
+    const selectedExisting=primary&&locationSelect.value!=="new";
+    const qty=Number(row.querySelector("[data-location-qty]").value);
+    const unit=row.querySelector("[data-location-unit]").value.trim();
+    if(!Number.isInteger(qty)||qty<1) {
+      error.textContent="Zadej celé kladné množství pro každé umístění.";
+      return;
+    }
+    if(!unit) {
+      error.textContent="Vyplň jednotku množství pro každé umístění.";
+      return;
+    }
+
+    let location;
+    if(selectedExisting) {
+      location=part.locations?.[Number(locationSelect.value)];
+      if(!location) {
+        error.textContent="Vyber platné umístění.";
+        return;
+      }
+    } else {
+      const rack=row.querySelector("[data-location-rack]")?.value.trim()||"";
+      const box=row.querySelector("[data-location-box]")?.value.trim()||"";
+      if(!rack&&!box) {
+        error.textContent="Vyplň regál nebo vlastní umístění pro každý nový řádek.";
+        return;
+      }
+      location=(part.locations||[]).find(item=>
+        String(item.rack||"").toLocaleLowerCase("cs-CZ")===rack.toLocaleLowerCase("cs-CZ")&&
+        String(item.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
+      )||{rack,box,qty:0,unit,stockedAt:""};
+    }
+
+    entries.push({location,qty,unit});
+  }
+
+  if(!entries.length) {
+    error.textContent="Přidej alespoň jedno umístění.";
+    return;
+  }
+
+  if(isSupervisor()) {
+    const requestedAt=new Date().toISOString();
+    const requests=entries.map(entry=>({
+      id:crypto.randomUUID?.()||`M-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      status:"pending",
+      type:"in",
+      partId:part.id,
+      partName:part.name,
+      location:{rack:entry.location.rack||"",box:entry.location.box||""},
+      qty:entry.qty,
+      unit:entry.unit,
+      requestedBy:`${currentUser.firstName} ${currentUser.lastName}`,
+      requestedAt
+    }));
+
+    try {
+      await withButtonLoading(button,"Ukládám…",async()=>{
+        await enqueueCommit(()=>saveMovementRequestsNow(items=>[...items,...requests],"supervisor"));
+        movementElement("dialog","in").close();
+        toast(requests.length===1
+          ?"Požadavek byl odeslán ke schválení."
+          :`Odesláno ke schválení: ${requests.length} příjmů.`);
+      });
+    } catch(saveError) {
+      error.textContent=`Požadavek se nepodařilo uložit: ${saveError.message}`;
+    }
+    return;
+  }
+
+  const nextLocations=(part.locations||[]).map(location=>({...location}));
+  const at=new Date().toISOString();
+  const newHistory=entries.map(entry=>{
+    const rack=String(entry.location.rack||"");
+    const box=String(entry.location.box||"");
+    let location=nextLocations.find(item=>
+      String(item.rack||"").toLocaleLowerCase("cs-CZ")===rack.toLocaleLowerCase("cs-CZ")&&
+      String(item.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
+    );
+    if(!location) {
+      location={rack,box,qty:0,unit:entry.unit,stockedAt:""};
+      nextLocations.push(location);
+    }
+    location.qty=Number(location.qty||0)+entry.qty;
+    location.unit=entry.unit;
+    location.stockedAt=today();
+    return {
+      at,
+      user:currentUser?`${currentUser.firstName} ${currentUser.lastName}`:"Neznámý uživatel",
+      type:"in",
+      partId:part.id,
+      partName:part.name,
+      location:formatLocation(location),
+      qty:entry.qty,
+      unit:entry.unit
+    };
+  });
+
+  parts=parts.map(item=>item.id===part.id?{...item,locations:nextLocations}:item);
+  historyItems=[...historyItems,...newHistory];
+  render();
+  updateUserSettings();
+  movementElement("dialog","in").close();
+  toast(`Příjem zaznamenán (${entries.length} ${entries.length===1?"umístění":"umístění"}), ukládám na GitHub…`);
+  queueMovementSave();
+}
+
 
 // =========================================================
 // POHYB Z DETAILU DÍLU
@@ -372,7 +580,10 @@ function openMovementFromDetail(mode) {
   movementMode=mode;
 
   const form=movementElement("form",mode);
-  if(mode==="in") mountReceiptLocationTemplate();
+  if(mode==="in") {
+    mountReceiptLocationTemplate();
+    [...$("receiptLocationFields").children].slice(1).forEach(row=>row.remove());
+  }
   form.reset();
 
   movementElement("part",mode).innerHTML=

@@ -248,11 +248,16 @@ button:disabled,
 
 .btn-add-row {
     --icon: url("../assets/icons/plus.svg");
+    width: 100%;
     justify-content: center;
 }
 
 .user-add-btn {
     --icon: url("../assets/icons/user-round-plus.svg");
+}
+
+.user-management-btn {
+    --icon: url("../assets/icons/user-round-cog.svg");
 }
 
 .btn-with-icon::before {
