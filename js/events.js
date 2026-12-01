@@ -156,6 +156,7 @@ function bind() {
   on("copyInvite","click",shareInviteLink);
   on("copyInviteOnly","click",copyInviteLink);
   on("saveInvite","click",saveInvite);
+  on("closeSendInvite","click",()=>$("sendInviteDialog")?.close());
 
   // Karty náhradních dílů
   on("newPartBtn","click",()=>{

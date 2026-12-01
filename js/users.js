@@ -631,7 +631,7 @@ async function saveUser(e) {
         })
       );
 
-      const inviteUrl=new URL("invite.html",location.href);
+      const inviteUrl=new URL("pages/invite.html",location.href);
       inviteUrl.hash=`invite=${invite}`;
       const url=inviteUrl.href;
 
