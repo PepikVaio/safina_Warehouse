@@ -23,13 +23,16 @@ function base64UrlDecode(value) {
 }
 
 function readInviteFromUrl() {
+  const hasInviteHash=location.hash.startsWith("#invite");
   const raw=location.hash.startsWith("#invite=")
     ? location.hash.slice(8)
     : "";
 
-  if(!raw) return;
+  if(!hasInviteHash) return;
 
   try {
+    if(!raw) throw new Error("Pozvánka nebyla nalezena. Otevři celý pozvánkový odkaz.");
+
     const data=JSON.parse(base64UrlDecode(raw));
 
     if(
@@ -41,9 +44,11 @@ function readInviteFromUrl() {
       ["read","write","supervisor","admin"].includes(data.role)
     ) {
       pendingInvite=data;
+    } else {
+      throw new Error("Pozvánka je neplatná nebo poškozená.");
     }
   } catch(e) {
-    console.warn("Neplatná pozvánka.");
+    pendingInviteError=e.message||"Pozvánka je neplatná nebo poškozená.";
   }
 
   history.replaceState(null,"",location.pathname+location.search);
@@ -96,7 +101,7 @@ async function verifyPendingInvite() {
 
 
 async function showPendingInviteDialog() {
-  if(!pendingInvite) return;
+  if(!pendingInvite&&!pendingInviteError) return;
 
   const dialog=$("inviteDialog");
 
@@ -106,16 +111,19 @@ async function showPendingInviteDialog() {
     return;
   }
 
-  const description=$("inviteDescription");
+  const inviteName=$("inviteName");
+  const inviteRole=$("inviteRole");
+  const inviteCreatorName=$("inviteCreatorName");
   const saveStatus=$("inviteSaveStatus");
 
-  if(description) {
-    description.textContent=
-      `Pozvánka pro ${pendingInvite.firstName} ${pendingInvite.lastName} · ${roleLabel(pendingInvite.role)}.`;
-  }
+  if(inviteName) inviteName.textContent=pendingInvite?`${pendingInvite.firstName} ${pendingInvite.lastName}`:"—";
+  if(inviteRole) inviteRole.textContent=pendingInvite?roleLabel(pendingInvite.role):"—";
+  if(inviteCreatorName) inviteCreatorName.textContent=pendingInvite?.invitedBy||"správce skladu";
+  const saveButton=$("saveInvite");
+  if(saveButton) saveButton.disabled=!pendingInvite;
 
   if(saveStatus) {
-    saveStatus.textContent="";
+    saveStatus.textContent=pendingInviteError||"";
   }
 
   if(!dialog.open) {
@@ -135,7 +143,7 @@ async function saveInvite() {
   const oldProfile=profile();
 
   button.disabled=true;
-  button.textContent="Ukládám…";
+  button.textContent="Připojuji…";
 
   const saveStatus=$("inviteSaveStatus");
   if(saveStatus) {
@@ -191,7 +199,7 @@ async function saveInvite() {
 
   } finally {
     button.disabled=false;
-    button.textContent="Uložit přístup";
+    button.textContent="Připojit";
   }
 }
 
@@ -217,7 +225,6 @@ async function logout() {
 
 async function openUsers(mode="list") {
   if(!isAdmin()) {
-    toast("Správa uživatelů je dostupná pouze správci.");
     return;
   }
 
@@ -492,7 +499,6 @@ async function saveUsersDraft() {
     return;
   }
   if(!isAdmin()) {
-    toast("Pouze správce může měnit uživatele.");
     return;
   }
 
@@ -555,7 +561,7 @@ async function saveUsersDraft() {
 
 async function saveUsers() {
   if(!isAdmin()) {
-    throw new Error("Pouze správce může měnit uživatele.");
+    throw new Error();
   }
 
   const sha=await writeFile(
@@ -573,7 +579,6 @@ async function saveUser(e) {
   if(stopIfNothingToSave($("saveUserButton"),e)) return;
 
   if(!isAdmin()) {
-    toast("Pouze správce může přidávat uživatele.");
     return;
   }
 
@@ -627,11 +632,14 @@ async function saveUser(e) {
           firstName,
           lastName,
           role,
-          inviteExpiresAt
+          inviteExpiresAt,
+          invitedBy:currentUser
+            ? `${currentUser.firstName} ${currentUser.lastName}`.trim()
+            : "správce skladu"
         })
       );
 
-      const inviteUrl=new URL("pages/invite.html",location.href);
+      const inviteUrl=new URL("index.html",location.href);
       inviteUrl.hash=`invite=${invite}`;
       const url=inviteUrl.href;
 

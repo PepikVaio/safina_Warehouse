@@ -1,5 +1,4 @@
 <dialog class="dialog" id="listUsersDialog">
-  <div class="dialog-shell">
     <div class="dialog-header">
       <div>
         <p class="eyebrow">SPRÁVA PŘÍSTUPŮ</p>
@@ -23,15 +22,15 @@
             <span class="user-role-label"></span>
           </small>
         </div>
-        <select class="user-role" aria-label="Role uživatele">
+        <select class="user-role" data-permission="admin" aria-label="Role uživatele">
           <option value="admin">Admin</option>
           <option value="write">Write</option>
           <option value="supervisor">Supervisor</option>
           <option value="read">Read</option>
         </select>
         <div class="user-actions">
-          <button type="button" class="btn btn-light user-toggle" data-label-active="Deaktivovat" data-label-inactive="Aktivovat">Deaktivovat</button>
-          <button type="button" class="btn btn-remove user-remove" title="Odebrat uživatele" aria-label="Odebrat uživatele">×</button>
+          <button type="button" class="btn btn-light user-toggle" data-permission="admin" data-label-active="Deaktivovat" data-label-inactive="Aktivovat">Deaktivovat</button>
+          <button type="button" class="btn btn-remove user-remove" data-permission="admin" title="Odebrat uživatele" aria-label="Odebrat uživatele">×</button>
         </div>
       </div>
     </template>
@@ -39,7 +38,7 @@
     </div>
 
     <div class="dialog-footer dialog-footer--split dialog-footer--single-row">
-      <button class="btn btn-light btn-with-icon user-add-btn" id="addUserBtn" type="button">
+      <button class="btn btn-light btn-with-icon user-add-btn" id="addUserBtn" data-permission="admin" type="button">
         Přidat uživatele
       </button>
 
@@ -48,10 +47,9 @@
           Zrušit
         </button>
 
-        <button class="btn btn-primary" id="saveUsersList" type="button">
+        <button class="btn btn-primary" id="saveUsersList" data-permission="admin" type="button">
           Uložit
         </button>
       </div>
     </div>
-  </div>
 </dialog>

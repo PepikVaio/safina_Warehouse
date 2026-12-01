@@ -629,7 +629,6 @@ async function refreshMovementRequests() {
 
 async function openNotifications() {
   if(!canReviewMovementRequests()) {
-    toast("Notifikace jsou dostupné pouze správci a uživateli Write.");
     return;
   }
   const dialog=$("notificationsDialog");
@@ -698,7 +697,7 @@ function queueEditedRequestApprovalSave(request) {
 }
 
 function approveEditedMovementRequest(requestId,nextParts) {
-  if(!canReviewMovementRequests()) throw new Error("Nemáš oprávnění schvalovat pohyby.");
+  if(!canReviewMovementRequests()) return;
   const request=movementRequests.find(item=>item.id===requestId&&item.status==="pending");
   if(!request) throw new Error("Tento požadavek už není čekající. Obnov notifikace.");
 
@@ -768,7 +767,6 @@ async function saveNotifications() {
     return;
   }
   if(!canReviewMovementRequests()) {
-    toast("Notifikace jsou dostupné pouze správci a uživateli Write.");
     return;
   }
   if(movementRequestApprovalPending.size) {
@@ -883,7 +881,6 @@ function startNotificationPolling() {
 
 async function reviewMovementRequest(requestId,action) {
   if(!canReviewMovementRequests()) {
-    toast("Notifikace jsou dostupné pouze správci a uživateli Write.");
     return;
   }
   const request=movementRequests.find(item=>item.id===requestId&&item.status==="pending");

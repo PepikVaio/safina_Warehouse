@@ -59,11 +59,6 @@ async function openQrScanner(readyMessage="Namiř kameru na QR kód štítku.") 
     readyMessage="Namiř kameru na QR kód štítku.";
   }
 
-  if(!hasActiveAccess()) {
-    openSettings();
-    return;
-  }
-
   if(!navigator.mediaDevices?.getUserMedia) {
     toast("Kamera není dostupná. Aplikaci otevři přes HTTPS.");
     return;

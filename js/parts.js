@@ -46,7 +46,7 @@ function updateSupplierRemoveButtons() {
     row.querySelector(".supplier-row-heading")
       .classList.toggle("supplier-row-heading--full",hideButton);
     button.classList.toggle("hidden",hideButton);
-    button.disabled=!isWriter()||hideButton;
+    button.disabled=hideButton;
     button.tabIndex=hideButton?-1:0;
   });
 }
@@ -148,13 +148,13 @@ function updatePartLocationRemoveButtons() {
     row.querySelector(".part-location-place")
       .classList.toggle("part-location-place--full",hideButton);
     button.classList.toggle("hidden",hideButton);
-    button.disabled=!isWriter()||hideButton;
+    button.disabled=hideButton;
     button.tabIndex=hideButton?-1:0;
   });
 }
 
 function openPart(id) {
-  if(!requireWriter()) return;
+  if(!requirePermission("editParts")) return;
 
   const locationSection=mountPartLocationSection();
   if(!locationSection) return;
@@ -292,7 +292,7 @@ async function savePart(e) {
 
   if(stopIfNothingToSave($("partForm")?.querySelector('button[type="submit"]'),e)) return;
 
-  if(!requireWriter()) return;
+  if(!requirePermission("editParts")) return;
 
   const id=$("partId").value||$("partInternalId").textContent;
   const old=parts.find(p=>p.id===id);

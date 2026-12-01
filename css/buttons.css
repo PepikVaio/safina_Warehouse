@@ -79,9 +79,8 @@ button {
     cursor: pointer
 }
 
-/* Ovládací prvky bez oprávnění k zápisu zůstávají viditelné, ale jsou neaktivní. */
-button:disabled,
-.permission-disabled:disabled {
+/* Neaktivní tlačítka mají společný vzhled. */
+button:disabled {
     opacity: .42 !important;
     cursor: not-allowed !important;
     filter: grayscale(1)

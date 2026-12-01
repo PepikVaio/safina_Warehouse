@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="cs" data-role="admin">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#172033" />
+  <title>Náhled dialogu · Safina Warehouse</title>
+  <script>
+    window.safinaIsMobileDevice = () => {
+      const userAgent = navigator.userAgent || "";
+      return Boolean(
+        navigator.userAgentData?.mobile ||
+        /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent) ||
+        (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)
+      );
+    };
+    document.documentElement.classList.toggle("mobile-device", window.safinaIsMobileDevice());
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/buttons.css" />
+  <link rel="stylesheet" href="css/forms.css" />
+  <link rel="stylesheet" href="css/dialogs.css" />
+  <link rel="stylesheet" href="css/lists.css" />
+  <link rel="stylesheet" href="css/desktop.css" />
+  <link rel="stylesheet" href="css/mobile.css" />
+  <style>
+    .preview-info {
+      max-width: 720px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+    .preview-info p { color: #667085; }
+    .preview-controls { display: flex; align-items: end; gap: 12px; }
+    .preview-controls .field { flex: 1; min-width: 0; }
+    @media (max-width: 520px) {
+      .preview-controls { align-items: stretch; flex-direction: column; }
+      .preview-controls .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body data-role="admin">
+  <main class="preview-info">
+    <p class="eyebrow">NÁHLED HTML DIALOGU</p>
+    <div class="preview-controls">
+      <label class="field">
+        <span>Vyber dialog</span>
+        <select id="dialogSelect"></select>
+      </label>
+      <button class="btn btn-light" id="reloadDialog" type="button">Obnovit náhled</button>
+    </div>
+    <p id="previewStatus">Načítám seznam dialogů…</p>
+  </main>
+  <div id="dialogHost"></div>
+
+  <script>
+    const samplePart = {
+      id: "ND-00247",
+      name: "Hadice tlaková 1/2",
+      costCenter: "120",
+      machine: "Lisovací linka T6",
+      internalCard: "K-1842",
+      qty: 15,
+      minimum: 3,
+      note: "Ukázková poznámka k náhradnímu dílu.",
+      suppliers: [
+        { name: "Safina Tools", partNumber: "HT-12-500", price: "245", currency: "Kč" },
+        { name: "Průmyslový servis", partNumber: "PS-812", price: "270", currency: "Kč" }
+      ],
+      locations: [
+        { name: "Regál 1B15", qty: 10, unit: "ks", date: "25. 10. 2026" },
+        { name: "Regál 2B05", qty: 5, unit: "ks", date: "1. 12. 2025" }
+      ]
+    };
+
+    const dialogSelect = document.getElementById("dialogSelect");
+    const dialogHost = document.getElementById("dialogHost");
+    const previewStatus = document.getElementById("previewStatus");
+    let locationTemplateContentPromise;
+
+    const setText = (root, id, value) => {
+      const element = root.querySelector(`#${id}`);
+      if (element) element.textContent = value;
+    };
+
+    function fillRows(root, templateId, bodyId, emptyId, entries, values) {
+      const template = root.querySelector(`#${templateId}`);
+      const body = root.querySelector(`#${bodyId}`);
+      const empty = root.querySelector(`#${emptyId}`);
+      if (!template || !body || !empty) return;
+
+      empty.classList.toggle("hidden", entries.length > 0);
+      entries.forEach(entry => {
+        const row = template.content.firstElementChild.cloneNode(true);
+        Object.entries(values(entry)).forEach(([column, value]) => {
+          const cell = row.querySelector(`[data-column="${column}"]`);
+          if (cell) cell.textContent = value;
+        });
+        body.append(row);
+      });
+    }
+
+    async function loadDialogFiles() {
+      const response = await fetch("index.html", { cache: "no-store" });
+      if (!response.ok) throw new Error(`Index se nepodařilo načíst (${response.status}).`);
+      const source = new DOMParser().parseFromString(await response.text(), "text/html");
+      const list = source.querySelector("#appScreens")?.dataset.htmlFiles || "";
+      const files = list.trim().split(/\s+/).filter(file => file.endsWith(".html"));
+
+      if (!files.length) throw new Error("V indexu nebyl nalezen seznam dialogů.");
+
+      dialogSelect.replaceChildren(...files.map(file => {
+        const option = new Option(file.split("/").at(-1), file);
+        return option;
+      }));
+
+      const preferred = files.find(file => file.endsWith("/detail-part.html"));
+      if (preferred) dialogSelect.value = preferred;
+      await loadSelectedDialog();
+    }
+
+    function fillPartDetail(dialog) {
+      setText(dialog, "detailTitle", samplePart.name);
+      setText(dialog, "detailPartId", samplePart.id);
+      setText(dialog, "detailCostCenter", samplePart.costCenter);
+      setText(dialog, "detailMachine", samplePart.machine);
+      setText(dialog, "detailInternalCard", samplePart.internalCard);
+      setText(dialog, "detailTotal", `${samplePart.qty} ks`);
+      setText(dialog, "detailMinimum", `${samplePart.minimum} ks`);
+      setText(dialog, "detailNoteText", samplePart.note);
+
+      const image = dialog.querySelector("#detailImage");
+      if (image) {
+        image.src = "assets/images/no-image.svg";
+        image.alt = "Ukázkový obrázek dílu";
+        image.classList.remove("hidden");
+      }
+
+      fillRows(dialog, "detailSupplierTemplate", "detailSuppliers", "detailNoSuppliers", samplePart.suppliers, supplier => ({
+          supplier: supplier.name,
+          partNumber: supplier.partNumber,
+          price: `${supplier.price} ${supplier.currency}`
+      }));
+      fillRows(dialog, "detailLocationTemplate", "detailLocations", "detailNoLocations", samplePart.locations, location => ({
+          location: location.name,
+          qty: `${location.qty} ${location.unit}`,
+          date: location.date
+      }));
+    }
+
+    async function getLocationTemplateContent() {
+      if (!locationTemplateContentPromise) {
+        locationTemplateContentPromise = fetch("pages/templates/part-location-section.html", { cache: "no-store" })
+          .then(response => {
+            if (!response.ok) throw new Error("Šablonu umístění se nepodařilo načíst.");
+            return response.text();
+          })
+          .then(html => {
+            const template = document.createElement("template");
+            template.innerHTML = html;
+            return template.content;
+          });
+      }
+      return locationTemplateContentPromise;
+    }
+
+    async function fillBasicExamples(dialog, file) {
+      if (file.endsWith("/detail-image.html")) {
+        const heading = dialog.querySelector(".dialog-header h2");
+        const partId = dialog.querySelector(".dialog-header .muted");
+        if (heading) heading.textContent = samplePart.name;
+        if (partId) partId.textContent = samplePart.id;
+        const image = dialog.querySelector("#detailImageFull");
+        if (image) image.src = "assets/images/no-image.svg";
+      }
+
+      if (file.endsWith("/issue.html") || file.endsWith("/receipt.html")) {
+        const partSelect = dialog.querySelector("#issuePart, #receiptPart");
+        if (partSelect) partSelect.add(new Option(samplePart.name, samplePart.id, true, true));
+        const locationSelect = dialog.querySelector("#issueLocation, #receiptLocation");
+        if (locationSelect) locationSelect.add(new Option("Regál 1B15", "location-1", true, true));
+        const quantity = dialog.querySelector("#issueQty");
+        if (quantity) quantity.value = "2";
+        if (file.endsWith("/receipt.html")) {
+          const templates = await getLocationTemplateContent();
+          const quantityTemplate = templates.querySelector("#partLocationQuantityTemplate");
+          const host = dialog.querySelector("#receiptLocationFields");
+          if (quantityTemplate && host) {
+            const quantityFields = quantityTemplate.content.firstElementChild.cloneNode(true);
+            quantityFields.querySelector("[data-location-qty]").value = "2";
+            quantityFields.querySelector("[data-location-unit]").value = "ks";
+            host.append(quantityFields);
+          }
+        }
+      }
+
+      if (file.endsWith("/send-invite.html")) {
+        const link = dialog.querySelector("#inviteLink");
+        if (link) link.value = "https://example.test/index.html#invite=ukazka";
+      }
+
+      if (file.endsWith("/invite.html")) {
+        const inviteName = dialog.querySelector("#inviteName");
+        const inviteRole = dialog.querySelector("#inviteRole");
+        if (inviteName) inviteName.textContent = "Josef Novák";
+        if (inviteRole) inviteRole.textContent = "Read – pouze prohlížení";
+        setText(dialog, "inviteCreatorName", "Josef Wajsar");
+        setText(dialog, "inviteSaveStatus", "Pozvánka nebyla nalezena. Otevři celý pozvánkový odkaz.");
+      }
+
+      if (file.endsWith("/print-label.html")) {
+        setText(dialog, "printName", samplePart.name);
+        setText(dialog, "printInternalId", samplePart.id);
+        setText(dialog, "printSuppliers", samplePart.suppliers.map(item => item.name).join("\n"));
+        setText(dialog, "printMachine", samplePart.machine);
+      }
+
+      if (file.endsWith("/user.html")) {
+        setText(dialog, "settingsFirstName", "Josef");
+        setText(dialog, "settingsLastName", "Novák");
+        setText(dialog, "settingsAccountType", "Admin");
+        setText(dialog, "settingsRole", "Admin");
+        setText(dialog, "settingsLastLogin", "1. 12. 2026");
+        setText(dialog, "settingsOperationCount", "24");
+        setText(dialog, "appVersion", "Náhled");
+        dialog.querySelector("#userProfileInfo")?.classList.remove("hidden");
+      }
+
+      if (file.endsWith("/login.html")) {
+        const token = dialog.querySelector("#accessToken");
+        if (token) token.value = "Ukázkový token";
+      }
+
+      if (file.endsWith("/new-card.html")) {
+        const supplierTemplate = dialog.querySelector("#supplierRowTemplate");
+        const supplierList = dialog.querySelector("#suppliers");
+        if (supplierTemplate && supplierList) {
+          const row = supplierTemplate.content.firstElementChild.cloneNode(true);
+          row.querySelector("[data-supplier-name]").value = samplePart.suppliers[0].name;
+          row.querySelector("[data-supplier-part-number]").value = samplePart.suppliers[0].partNumber;
+          row.querySelector("[data-supplier-price]").value = samplePart.suppliers[0].price;
+          row.querySelector("[data-supplier-currency]").value = samplePart.suppliers[0].currency;
+          supplierList.append(row);
+        }
+        const name = dialog.querySelector("#partName");
+        if (name) name.value = samplePart.name;
+
+        const templates = await getLocationTemplateContent();
+        const sectionTemplate = templates.querySelector("#partLocationSectionTemplate");
+        const rowTemplate = templates.querySelector("#partLocationRowTemplate");
+        const titleTemplate = templates.querySelector("#partLocationTitleTemplate");
+        const placeTemplate = templates.querySelector("#partLocationPlaceTemplate");
+        const quantityTemplate = templates.querySelector("#partLocationQuantityTemplate");
+        const addButtonTemplate = templates.querySelector("#partLocationAddButtonTemplate");
+        const sectionHost = dialog.querySelector("#partLocationSectionHost");
+        if (sectionTemplate && rowTemplate && titleTemplate && placeTemplate && quantityTemplate && addButtonTemplate && sectionHost) {
+          const section = sectionTemplate.content.firstElementChild.cloneNode(true);
+          const row = rowTemplate.content.firstElementChild.cloneNode(true);
+          const place = placeTemplate.content.firstElementChild.cloneNode(true);
+          const quantity = quantityTemplate.content.firstElementChild.cloneNode(true);
+          const location = samplePart.locations[0];
+          place.querySelector("[data-location-rack]").value = "Regál 1";
+          place.querySelector("[data-location-box]").value = "B15";
+          quantity.querySelector("[data-location-qty]").value = String(location.qty);
+          quantity.querySelector("[data-location-unit]").value = location.unit;
+          row.querySelector("[data-location-place-host]").append(place);
+          row.querySelector("[data-location-quantity-host]").append(quantity);
+          section.querySelector("[data-location-list]").append(row);
+          section.querySelector("[data-location-title-host]").append(titleTemplate.content.cloneNode(true));
+          section.querySelector("[data-location-footer-host]").append(addButtonTemplate.content.cloneNode(true));
+          sectionHost.append(section);
+        }
+      }
+
+      if (file.endsWith("/list-users.html")) {
+        const template = dialog.querySelector("#userRowTemplate");
+        const list = dialog.querySelector("#usersList");
+        if (template && list) {
+          list.replaceChildren(template.content.cloneNode(true));
+          const row = list.querySelector(".user-row");
+          if (row) {
+            row.querySelector(".user-row-info strong").textContent = "Josef Novák";
+            row.querySelector(".user-status-label").textContent = "Aktivní";
+            row.querySelector(".user-role-label").textContent = "Admin";
+            row.querySelector(".user-role").value = "admin";
+          }
+        }
+      }
+
+      if (file.endsWith("/notifications.html")) {
+        const list = dialog.querySelector("#notificationsList");
+        if (list) {
+          list.innerHTML = `<article class="user-row movement-request-row" tabindex="0">
+            <span class="user-row-info">
+              <strong>${samplePart.name}</strong>
+              <small><span class="movement-request-light movement-request-light--out" aria-hidden="true"></span>Vyskladnění | Josef Novák · 1. 12. 2026 10:30</small>
+              <small>Regál 1B15 · −2 ks (celkem zůstane 8 ks)</small>
+            </span>
+          </article>`;
+        }
+      }
+    }
+
+    async function loadSelectedDialog() {
+      const file = dialogSelect.value;
+      if (!file) return;
+      const previousDialog = dialogHost.querySelector("dialog");
+      if (previousDialog?.open) previousDialog.close();
+      dialogHost.replaceChildren();
+
+      try {
+        const response = await fetch(file, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Soubor ${file} se nepodařilo načíst (${response.status}).`);
+        const fragment = document.createElement("template");
+        fragment.innerHTML = await response.text();
+        dialogHost.append(fragment.content);
+
+        const dialog = dialogHost.querySelector("dialog");
+        if (!dialog) throw new Error(`Soubor ${file} neobsahuje dialog.`);
+
+        if (file.endsWith("/detail-part.html")) fillPartDetail(dialog);
+        await fillBasicExamples(dialog, file);
+
+        dialog.querySelectorAll("form").forEach(form => form.addEventListener("submit", event => event.preventDefault()));
+        dialog.querySelectorAll('button[type="submit"]').forEach(button => button.type = "button");
+        dialog.querySelectorAll(".icon-btn, .dialog-footer button").forEach(button => {
+          const label = button.textContent.trim().toLocaleLowerCase("cs-CZ");
+          if (button.classList.contains("icon-btn") || /zavřít|zrušit/.test(label)) {
+            button.addEventListener("click", () => dialog.close());
+          }
+        });
+        dialog.addEventListener("click", event => {
+          if (event.target === dialog) dialog.close();
+        });
+
+        dialog.showModal();
+        previewStatus.textContent = `${file.split("/").at(-1)} · originální HTML a CSS, pouze ukázková data.`;
+        document.querySelector(".preview-info h1")?.remove();
+        const heading = document.createElement("h1");
+        heading.textContent = file.split("/").at(-1);
+        document.querySelector(".preview-info .eyebrow").after(heading);
+      } catch (error) {
+        previewStatus.textContent = `${error.message} Otevři náhled přes lokální webový server, ne dvojklikem na soubor.`;
+      }
+    }
+
+    dialogSelect.addEventListener("change", loadSelectedDialog);
+    document.getElementById("reloadDialog").addEventListener("click", loadSelectedDialog);
+    loadDialogFiles().catch(error => {
+      previewStatus.textContent = `${error.message} Otevři náhled přes lokální webový server, ne dvojklikem na soubor.`;
+    });
+  </script>
+</body>
+</html>

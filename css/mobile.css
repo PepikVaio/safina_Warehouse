@@ -109,8 +109,6 @@ html.mobile-device #wishlistView .wishlist-table-wrap,
 html.mobile-device #historyView .history-table-wrap { display: none; }
 html.mobile-device #stockView .stock-list { display: grid !important; }
 html.mobile-device #stockView .stock-table-wrap { display: none; }
-.role-reader #stockView .stock-row-location,
-.role-reader #stockView .stock-row-qty { display: none !important; }
 
 .mobile-list {
     display: none;

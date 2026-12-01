@@ -12,8 +12,8 @@ async function init() {
     const p=profile();
     fillSettings(p);
 
-    if(pendingInvite) {
-      setState("Čeká se na potvrzení pozvánky");
+    if(pendingInvite||pendingInviteError) {
+      setState(pendingInvite?"Čeká se na potvrzení pozvánky":"Pozvánku se nepodařilo načíst");
 
     } else if(isConfigured(p)) {
       try {
@@ -43,7 +43,7 @@ async function init() {
 
     render();
 
-    if(pendingInvite) {
+    if(pendingInvite||pendingInviteError) {
       await showPendingInviteDialog();
     }
 

@@ -156,12 +156,12 @@ function bind() {
   on("copyInvite","click",shareInviteLink);
   on("copyInviteOnly","click",copyInviteLink);
   on("saveInvite","click",saveInvite);
+  on("closeInvite","click",()=>$("inviteDialog")?.close());
+  on("closeInviteFooter","click",()=>$("inviteDialog")?.close());
   on("closeSendInvite","click",()=>$("sendInviteDialog")?.close());
 
   // Karty náhradních dílů
-  on("newPartBtn","click",()=>{
-    if(requireWriter()) openPart();
-  });
+  on("newPartBtn","click",()=>openPart());
 
   on("closeDialog","click",()=>$("partDialog")?.close());
   on("cancelPart","click",()=>$("partDialog")?.close());
@@ -234,7 +234,7 @@ function bind() {
   on("closeDetailImageFooter","click",()=>$("detailImageDialog")?.close());
 
   on("detailEdit","click",()=>{
-    if(!requireWriter()) return;
+    if(!requirePermission("editParts")) return;
     const id=currentDetailId;
     notificationRequestToApproveOnPartSave=selectedNotificationMovementRequestId;
     selectedNotificationMovementRequestId=null;

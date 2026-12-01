@@ -1,15 +1,15 @@
 <dialog class="dialog" id="partDialog">
-  <form id="partForm">
-    <div class="dialog-header">
-      <div>
-        <p class="eyebrow">KARTA NÁHRADNÍHO DÍLU</p>
-        <h2 id="dialogTitle">Nová karta</h2>
-        <p class="muted" id="partInternalId"></p>
-      </div>
-
-      <button class="icon-btn" id="closeDialog" type="button">×</button>
+  <div class="dialog-header">
+    <div>
+      <p class="eyebrow">KARTA NÁHRADNÍHO DÍLU</p>
+      <h2 id="dialogTitle">Nová karta</h2>
+      <p class="muted" id="partInternalId"></p>
     </div>
 
+    <button class="icon-btn" id="closeDialog" type="button">×</button>
+  </div>
+
+  <form id="partForm">
     <div class="dialog-body">
     <input id="partId" type="hidden" />
 
@@ -41,6 +41,7 @@
             <input data-supplier-name placeholder="Název" aria-label="Název" />
             <button
               class="btn btn-remove supplier-remove hidden"
+              data-permission="write"
               type="button"
               title="Odebrat dodavatele"
               aria-label="Odebrat dodavatele"
@@ -55,7 +56,7 @@
           </div>
         </div>
       </template>
-      <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" type="button">Přidat dodavatele</button>
+      <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" data-permission="write" type="button">Přidat dodavatele</button>
 
       <hr class="form-section-divider full" />
       <div class="section-label full">Interní informace</div>
@@ -95,7 +96,7 @@
 
     <div class="dialog-footer">
       <button class="btn btn-light" id="cancelPart" type="button">Zrušit</button>
-      <button class="btn btn-primary" type="submit">Uložit</button>
+      <button class="btn btn-primary" data-permission="write" type="submit">Uložit</button>
     </div>
   </form>
 </dialog>

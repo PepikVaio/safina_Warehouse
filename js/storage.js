@@ -22,9 +22,7 @@ async function gitBlobSha(content) {
 }
 
 async function writeFile(path,content,expectedSha) {
-  if(!requireWriter()) {
-    throw new Error("Nemáš oprávnění k zápisu.");
-  }
+  if(!requireWriter()) throw new Error("Zápis do skladu není dostupný pro tento účet.");
 
   const current=await apiGet(path,REPO_NAME,false);
 
@@ -74,9 +72,7 @@ function commitAll(newParts,newHistory,applyState=true) {
 }
 
 async function commitAllNow(newParts,newHistory,applyState=true) {
-  if(!requireWriter()) {
-    throw new Error("Nemáš oprávnění k zápisu.");
-  }
+  if(!requireWriter()) throw new Error("Zápis do skladu není dostupný pro tento účet.");
 
   setState("Ukládám na GitHub…");
 
@@ -193,9 +189,7 @@ async function flushWishlistSaves() {
 }
 
 async function saveWishlistNow() {
-  if(!hasActiveAccess()) {
-    throw new Error("Uživatel už nemá aktivní přístup.");
-  }
+  if(!hasActiveAccess()) throw new Error("Uživatel už nemá aktivní přístup.");
 
   for(let attempt=0;attempt<3;attempt++) {
     const current=await readJson("wishlist.json",{items:[]});
@@ -250,8 +244,9 @@ async function saveWishlistNow() {
 
 async function saveMovementRequestsNow(change,actorRole) {
   if(!hasActiveAccess()) throw new Error("Uživatel už nemá aktivní přístup.");
-  if(actorRole==="supervisor"&&!isSupervisor()) throw new Error("Pouze Supervisor může zadat požadavek.");
-  if(actorRole==="reviewer"&&!canReviewMovementRequests()) throw new Error("Nemáš oprávnění vyřídit požadavek.");
+  if(actorRole==="supervisor"&&currentMovementWorkflow()!=="approval") throw new Error("Neplatný původ požadavku.");
+  if(actorRole==="reviewer"&&!canReviewMovementRequests()) throw new Error("Uživatel nemůže tento požadavek vyřídit.");
+  if(!hasActiveAccess()) throw new Error("Uživatel už nemá aktivní přístup.");
 
   for(let attempt=0;attempt<4;attempt++) {
     const current=await readJson("movement-requests.json",{items:[]});
@@ -287,8 +282,8 @@ async function saveMovementRequestsNow(change,actorRole) {
 }
 
 async function savePushSubscriptionRecord(subscription,remove=false) {
-  if(!canReviewMovementRequests()||!currentUserTokenHash) {
-    throw new Error("Notifikace může nastavit pouze aktivní Admin nebo Write.");
+  if(!hasPermission("managePushNotifications")||!currentUserTokenHash) {
+    throw new Error("Uživatel nemůže měnit nastavení oznámení.");
   }
 
   for(let attempt=0;attempt<4;attempt++) {
@@ -350,9 +345,7 @@ function removeMovementRequest(requestId) {
 }
 
 async function uploadImage(file,id) {
-  if(!requireWriter()) {
-    throw new Error("Nemáš oprávnění k zápisu.");
-  }
+  if(!requirePermission("editParts")) throw new Error("Změna karty není dostupná pro tento účet.");
 
   const optimized=await optimizeImage(file);
   return enqueueCommit(async()=>{
@@ -391,78 +384,10 @@ async function uploadImage(file,id) {
 // =========================================================
 
 function applyPermissions() {
-  const writer=!!currentUser&&isWriter();
-  const admin=isAdmin();
-  const canMove=!!currentUser&&canRequestMovement();
-  const canReview=!!currentUser&&canReviewMovementRequests();
-  const reader=isReader();
-  document.body.classList.toggle("role-reader",reader);
-
-  const userManagementBtn=$("userManagementBtn");
-  if(userManagementBtn) {
-    userManagementBtn.classList.toggle("hidden",!admin);
-  }
-
-  const notificationsBtn=$("notificationsBtn");
-  if(notificationsBtn) notificationsBtn.classList.toggle("hidden",!canReview);
-  document.querySelectorAll('.nav-btn[data-view="history"],.nav-btn[data-view="orders"]').forEach(button=>{
-    button.classList.toggle("hidden",reader);
-  });
-  [$("statQty")?.closest(".stat-card"),$("statLow")?.closest(".stat-card")].forEach(card=>{
-    if(card) card.classList.toggle("hidden",reader);
-  });
-  $("stockFilter")?.classList.toggle("hidden",reader);
-
-  const listUsersBtn=$("listUsersBtn");
-  if(listUsersBtn) {
-    listUsersBtn.classList.toggle("hidden",!admin);
-    listUsersBtn.disabled=!admin;
-  }
-
-  const addUserBtn=$("addUserBtn");
-  if(addUserBtn) {
-    addUserBtn.classList.toggle("hidden",!admin);
-  }
+  if(hasActiveAccess()) document.body.dataset.role=currentRole;
+  else delete document.body.dataset.role;
 
   updateUserSettings();
-
-  ["newPartBtn","detailEdit","partSaveButton","addSupplier"].forEach(id=>{
-    const el=$(id);
-    if(el) {
-      el.classList.toggle("hidden",!writer);
-      el.disabled=!writer;
-    }
-  });
-
-  ["detailStockIn","detailStockOut"].forEach(id=>{
-    const el=$(id);
-    if(el) {
-      el.classList.toggle("hidden",!canMove);
-      el.disabled=!canMove;
-    }
-  });
-
-  ["in","out"].forEach(mode=>{
-    const submit=movementElement("submit",mode);
-
-    if(submit) {
-      submit.classList.toggle("hidden",!canMove);
-      submit.disabled=!canMove;
-      submit.classList.toggle("permission-disabled",!canMove);
-    }
-  });
-
-  document.querySelectorAll(
-    "#partForm input,#partForm textarea,#partForm select"
-  ).forEach(el=>{
-    if(el.id!=="partId"&&el.id!=="partInternalId") {
-      el.disabled=!writer;
-    }
-  });
-
-  document.querySelectorAll("#suppliers .supplier-remove").forEach(b=>{
-    b.disabled=!writer;
-  });
 
   updateNotificationBadge();
 }

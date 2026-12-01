@@ -136,15 +136,13 @@ async function updatePushNotificationButton() {
   const button=$("pushNotificationToggle");
   if(!button) return;
 
-  const available=!!currentUser&&canReviewMovementRequests();
+  const available=hasPermission("managePushNotifications");
   if(!available) {
-    button.classList.add("hidden");
     pushNotificationsEnabled=false;
     updateNotificationBadge();
     return;
   }
 
-  button.classList.remove("hidden");
   const localEndpoint=localStorage.getItem(pushEndpointStorageKey());
   const localEnabled=!!localEndpoint&&window.Notification?.permission==="granted";
   applyPushNotificationButtonState(localEnabled);
@@ -165,7 +163,7 @@ async function updatePushNotificationButton() {
 }
 
 async function maybeShowPushSetupDialog() {
-  if(!currentUser||!canReviewMovementRequests()) return;
+  if(!hasPermission("managePushNotifications")) return;
   const shownKey=`safina-push-intro-${currentUserTokenHash}`;
   if(localStorage.getItem(shownKey)) return;
 
@@ -192,8 +190,7 @@ async function maybeShowPushSetupDialog() {
 async function togglePushNotifications() {
   const button=$("pushNotificationToggle");
   if(!button||button.disabled) return;
-  if(!currentUser||!canReviewMovementRequests()) {
-    toast("Notifikace jsou dostupné pouze správci a uživateli Write.");
+  if(!hasPermission("managePushNotifications")) {
     return;
   }
   const enabled=pushNotificationsDraft??pushNotificationsEnabled;

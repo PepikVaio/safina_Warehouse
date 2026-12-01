@@ -6,6 +6,138 @@ let detailInfoResizeObserver=null;
 let detailInfoResizeListenerAdded=false;
 let detailImagePreviewSource="";
 let detailImageLoadPromise=null;
+let detailImageZoomEventsBound=false;
+const detailImageZoom={
+  scale:1,
+  x:0,
+  y:0,
+  pointers:new Map(),
+  gesture:null,
+  lastTapAt:0,
+  lastTapMoved:false
+};
+
+function renderDetailImageZoom() {
+  const image=$("detailImageFull");
+  if(!image) return;
+  const maxX=image.clientWidth*(detailImageZoom.scale-1)/2;
+  const maxY=image.clientHeight*(detailImageZoom.scale-1)/2;
+  detailImageZoom.x=Math.max(-maxX,Math.min(maxX,detailImageZoom.x));
+  detailImageZoom.y=Math.max(-maxY,Math.min(maxY,detailImageZoom.y));
+  image.style.transform=`translate3d(${detailImageZoom.x}px,${detailImageZoom.y}px,0) scale(${detailImageZoom.scale})`;
+  image.classList.toggle("is-zoomed",detailImageZoom.scale>1);
+}
+
+function setDetailImageZoom(scale,x=detailImageZoom.x,y=detailImageZoom.y) {
+  detailImageZoom.scale=Math.max(1,Math.min(4,scale));
+  detailImageZoom.x=detailImageZoom.scale===1?0:x;
+  detailImageZoom.y=detailImageZoom.scale===1?0:y;
+  renderDetailImageZoom();
+}
+
+function resetDetailImageZoom() {
+  detailImageZoom.scale=1;
+  detailImageZoom.x=0;
+  detailImageZoom.y=0;
+  detailImageZoom.pointers.clear();
+  detailImageZoom.gesture=null;
+  renderDetailImageZoom();
+}
+
+function bindDetailImageZoom() {
+  const image=$("detailImageFull");
+  const dialog=$("detailImageDialog");
+  if(!image||!dialog||detailImageZoomEventsBound) return;
+  detailImageZoomEventsBound=true;
+
+  const pointCenter=points=>({
+    x:(points[0].x+points[1].x)/2,
+    y:(points[0].y+points[1].y)/2
+  });
+  const pointDistance=points=>Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y);
+
+  image.addEventListener("pointerdown",event=>{
+    if(event.pointerType==="mouse"&&event.button!==0) return;
+    image.setPointerCapture(event.pointerId);
+    detailImageZoom.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    detailImageZoom.lastTapMoved=false;
+    if(detailImageZoom.pointers.size===2) {
+      const points=[...detailImageZoom.pointers.values()];
+      detailImageZoom.gesture={
+        type:"pinch",
+        distance:pointDistance(points),
+        center:pointCenter(points),
+        scale:detailImageZoom.scale,
+        x:detailImageZoom.x,
+        y:detailImageZoom.y
+      };
+    } else if(detailImageZoom.pointers.size===1&&detailImageZoom.scale>1) {
+      detailImageZoom.gesture={
+        type:"pan",
+        point:{x:event.clientX,y:event.clientY},
+        x:detailImageZoom.x,
+        y:detailImageZoom.y
+      };
+    }
+  });
+
+  image.addEventListener("pointermove",event=>{
+    if(!detailImageZoom.pointers.has(event.pointerId)) return;
+    detailImageZoom.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    const gesture=detailImageZoom.gesture;
+    if(!gesture) return;
+    detailImageZoom.lastTapMoved=true;
+    if(gesture.type==="pinch"&&detailImageZoom.pointers.size===2) {
+      const points=[...detailImageZoom.pointers.values()];
+      const center=pointCenter(points);
+      const scale=gesture.scale*pointDistance(points)/Math.max(1,gesture.distance);
+      setDetailImageZoom(scale,gesture.x+center.x-gesture.center.x,gesture.y+center.y-gesture.center.y);
+    } else if(gesture.type==="pan"&&detailImageZoom.pointers.size===1) {
+      setDetailImageZoom(
+        detailImageZoom.scale,
+        gesture.x+event.clientX-gesture.point.x,
+        gesture.y+event.clientY-gesture.point.y
+      );
+    }
+  });
+
+  const finishPointer=event=>{
+    const wasSingleTap=detailImageZoom.pointers.size===1&&!detailImageZoom.lastTapMoved;
+    detailImageZoom.pointers.delete(event.pointerId);
+    if(detailImageZoom.pointers.size===1&&detailImageZoom.scale>1) {
+      const [[,point]]=detailImageZoom.pointers;
+      detailImageZoom.gesture={type:"pan",point:{...point},x:detailImageZoom.x,y:detailImageZoom.y};
+    } else {
+      detailImageZoom.gesture=null;
+    }
+    if(wasSingleTap&&event.pointerType==="touch") {
+      const now=Date.now();
+      if(now-detailImageZoom.lastTapAt<320) {
+        const zoomingIn=detailImageZoom.scale===1;
+        const nextScale=zoomingIn?2.5:1;
+        const rect=image.getBoundingClientRect();
+        const x=zoomingIn?(rect.left+rect.width/2-event.clientX)*(nextScale-1):0;
+        const y=zoomingIn?(rect.top+rect.height/2-event.clientY)*(nextScale-1):0;
+        setDetailImageZoom(nextScale,x,y);
+        detailImageZoom.lastTapAt=0;
+      } else {
+        detailImageZoom.lastTapAt=now;
+      }
+    }
+  };
+  image.addEventListener("pointerup",finishPointer);
+  image.addEventListener("pointercancel",finishPointer);
+  image.addEventListener("lostpointercapture",finishPointer);
+  image.addEventListener("dblclick",event=>{
+    event.preventDefault();
+    setDetailImageZoom(detailImageZoom.scale===1?2.5:1,0,0);
+  });
+  image.addEventListener("wheel",event=>{
+    event.preventDefault();
+    setDetailImageZoom(detailImageZoom.scale*(event.deltaY<0?1.15:1/1.15));
+  },{passive:false});
+  dialog.addEventListener("close",resetDetailImageZoom);
+}
 
 function syncDetailImageHeight() {
   const image=$("detailImage");
@@ -77,7 +209,6 @@ function showDetail(id,returnToScanner=false) {
 
   const qty=total(p);
   const min=Number(p.minimumQty)||0;
-  const reader=isReader();
   const setDetailText=(id,value)=>{
     const element=$(id);
     if(element) element.textContent=value||"—";
@@ -91,9 +222,6 @@ function showDetail(id,returnToScanner=false) {
   setDetailText("detailMachine",p.machine);
   const detailNote=$("detailNoteText");
   if(detailNote) detailNote.textContent=String(p.note||"").trim()||"Zatím bez poznámky.";
-
-  $("detailTotalRow").classList.toggle("hidden",reader);
-  $("detailLocationsSection").classList.toggle("hidden",reader);
 
   const imageElement=$("detailImage");
   detailImagePreviewSource="";
@@ -133,7 +261,7 @@ function showDetail(id,returnToScanner=false) {
   const locationRows=p.locations||[];
   const noLocations=$("detailNoLocations");
   noLocations.classList.toggle("hidden",locationRows.length>0);
-  if(!reader&&locationRows.length) {
+  if(locationRows.length) {
     const locationColumns=keyedTableColumns(locationsElement.closest("table"));
     locationRows.forEach(location=>{
       const row=$("detailLocationTemplate").content.firstElementChild.cloneNode(true);
@@ -148,13 +276,6 @@ function showDetail(id,returnToScanner=false) {
       locationsElement.append(row);
     });
   }
-
-  $("detailEdit").classList.toggle("hidden",!isWriter());
-  $("detailEdit").disabled=!isWriter();
-  $("detailStockIn").classList.toggle("hidden",!canRequestMovement());
-  $("detailStockOut").classList.toggle("hidden",!canRequestMovement());
-  $("detailStockIn").disabled=!canRequestMovement();
-  $("detailStockOut").disabled=!canRequestMovement();
 
   openDialog($("detailDialog"));
   observeDetailInfoHeight();
@@ -183,6 +304,8 @@ function showPartImagePreview(part,source) {
   const previewDialog=$("detailImageDialog");
   const previewImage=$("detailImageFull");
   if(!previewImage||!previewDialog) return;
+  bindDetailImageZoom();
+  resetDetailImageZoom();
   previewImage.src=source;
   previewImage.alt=part.name||"Obrázek dílu";
   previewDialog.querySelector(".dialog-header h2").textContent=part.name||"Obrázek dílu";
@@ -214,10 +337,7 @@ async function openDetailImage() {
 
 
 function addToWishlist() {
-  if(!hasActiveAccess()) {
-    openSettings();
-    return;
-  }
+  if(!hasActiveAccess()) return;
 
   const p=parts.find(item=>item.id===currentDetailId);
   if(!p) {

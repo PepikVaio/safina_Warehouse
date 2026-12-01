@@ -29,7 +29,7 @@ let pushNotificationsDraft = null;
 let pushNotificationDraftTouched = false;
 let pendingPushSubscription = null;
 let pendingPushSubscriptionCreated = false;
-let usersData = { users: [] }, usersFileSha = null, pendingInvite = null;
+let usersData = { users: [] }, usersFileSha = null, pendingInvite = null, pendingInviteError = "";
 let usersDraft = null;
 let currentImageData = null;
 let lastPartTap = { id: null, at: 0 };
@@ -96,28 +96,55 @@ const hasActiveAccess = () =>
   currentAccessStatus !== "deactive" &&
   currentAccessStatus !== "removed";
 
-const isSupervisor = () => hasActiveAccess() && currentRole === "supervisor";
-
-const canRequestMovement = () => hasActiveAccess() && (isWriter() || isSupervisor());
-
-const canReviewMovementRequests = () => isWriter();
-
-const isReader = () => hasActiveAccess() && currentRole === "read";
-
-const isWriter = () =>
-  hasActiveAccess() &&
-  (currentRole === "write" || currentRole === "admin");
-
-const isAdmin = () =>
-  hasActiveAccess() &&
-  currentRole === "admin";
-
 const roleLabel = role => ({
   read:"Read – pouze prohlížení",
   write:"Write – úpravy skladu",
   supervisor:"Supervisor – pohyby ke schválení",
   admin:"Admin – správce"
 })[role] || role;
+
+const ROLE_HIERARCHY=Object.freeze(["admin","write","supervisor","read"]);
+
+function hasRoleAtLeast(requiredRole) {
+  if(!hasActiveAccess()) return false;
+  const userRank=ROLE_HIERARCHY.indexOf(currentRole);
+  const requiredRank=ROLE_HIERARCHY.indexOf(requiredRole);
+  return userRank!==-1&&requiredRank!==-1&&userRank<=requiredRank;
+}
+
+function hasPermission(permission) {
+  if(!hasActiveAccess()) return false;
+  switch(permission) {
+    case "manageUsers": return currentRole==="admin";
+    case "editParts":
+    case "writeStock":
+    case "reviewMovements":
+    case "managePushNotifications": return hasRoleAtLeast("write");
+    case "canMoveStock":
+    case "viewStockQuantities":
+    case "viewStockLocations":
+    case "viewWishlistDetails":
+    case "viewHistory":
+    case "viewOrders": return hasRoleAtLeast("supervisor");
+    case "viewStock":
+    case "viewWishlist":
+    case "addWishlist":
+    case "scanQr": return true;
+    default: return false;
+  }
+}
+
+const canReviewMovementRequests=()=>hasPermission("reviewMovements");
+const isAdmin=()=>hasPermission("manageUsers");
+
+
+function currentMovementWorkflow() {
+  if(!hasActiveAccess()) return "none";
+  if(currentRole==="supervisor") return "approval";
+  return currentRole==="admin"||currentRole==="write"?"direct":"none";
+}
+
+const isSupervisor=()=>currentMovementWorkflow()==="approval";
 
 
 // STAV UKLÁDACÍCH TLAČÍTEK
@@ -358,7 +385,7 @@ function hideToast() {
   document.body.append(t);
 }
 
-function requireWriter() {
+function requirePermission(permission) {
   if(!currentUser) {
     openSettings();
     toast("Nejdříve se přihlas do skladu.");
@@ -371,30 +398,15 @@ function requireWriter() {
     return false;
   }
 
-  if(!isWriter()) {
-    toast("Tento přístupový klíč umožňuje pouze prohlížení.");
-    return false;
-  }
+  return hasPermission(permission);
+}
 
-  return true;
+function requireWriter() {
+  return requirePermission("writeStock");
 }
 
 function requireMovementAccess() {
-  if(!currentUser) {
-    openSettings();
-    toast("Nejdříve se přihlas do skladu.");
-    return false;
-  }
-  if(!hasActiveAccess()) {
-    openSettings();
-    toast("Tvůj účet je deaktivován.");
-    return false;
-  }
-  if(!canRequestMovement()) {
-    toast("Tento účet nemá oprávnění k příjmu ani výdeji.");
-    return false;
-  }
-  return true;
+  return requirePermission("canMoveStock");
 }
 
 

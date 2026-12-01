@@ -418,11 +418,3 @@ tbody > tr.list-load-sentinel > td {
 }
 
 
-.role-reader #stockView [data-column="qty"],
-.role-reader #stockView [data-column="location"],
-.role-reader #stockView [data-column="dates"],
-.role-reader #wishlistView .wishlist-locations,
-.role-reader #wishlistView [data-column="location"],
-.role-reader #wishlistView [data-column="totalQty"] {
-    display: none
-}

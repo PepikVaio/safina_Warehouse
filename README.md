@@ -35,6 +35,10 @@ Nahraď soubory ve veřejném repozitáři `PepikVaio/safina_Warehouse`. Soukrom
 ### Spuštění lokálně
 Neotvírej `index.html` dvojklikem. Aplikace načítá seznamy a dialogy přes `fetch()`, který při otevření z adresy `file://` zablokuje prohlížeč. Spusť v kořenové složce projektu `python3 -m http.server 8000` a otevři `http://localhost:8000`. Přihlášení uložené na GitHub Pages se do `localhost` nepřenáší; přihlas se tam stejným aplikačním tokenem. Skladová data se i při lokálním spuštění čtou ze soukromého GitHub repozitáře.
 
+### Náhled dialogů
+
+Pro náhled dialogů spusť ve složce projektu stejný lokální server a otevři `http://localhost:8000/preview.html`. V seznamu vyber dialog. Náhled čte jeho seznam z `index.html`, načítá aktuální HTML a CSS přímo z projektu a zobrazuje fiktivní data; nepřipojuje se ke GitHubu.
+
 ## Push oznámení na mobil
 Oznámení používají GitHub Actions v tomto veřejném repozitáři. Action každých pět minut kontroluje nové čekající pohyby v soukromém datovém repozitáři a posílá Web Push přímo na zařízení Adminů a uživatelů Write. Nepoužívá se Firebase ani samostatný server. GitHub Pages sám neumí přijímat registrace zařízení ani spouštět úlohy na pozadí; registrace se proto ukládá jako `push-subscriptions.json` do soukromého datového repozitáře. Soubor se vytvoří při prvním zapnutí oznámení.
 
@@ -67,16 +71,23 @@ Při prvním přihlášení aktivního Admina nebo uživatele Write se dialog No
 ## Uživatelé
 Správce může v aplikaci spravovat uživatele. U každého se ukládá pouze SHA-256 otisk jeho GitHub tokenu do `users.json`. Samotný token je součástí osobní pozvánky, aby se nový uživatel nemusel přihlašovat ke GitHubu. Pozvánkový odkaz je proto citlivý údaj a musí se posílat soukromě.
 
-Role:
-- `read` – prohlížení bez množství a umístění, bez historie, objednávek a skladových zápisů
-- `supervisor` – zadá příjem nebo výdej ke schválení; nemůže měnit karty ani spravovat uživatele
-- `write` – skladové operace a schvalování pohybů; bez správy uživatelů
-- `admin` – všechny funkce včetně správy uživatelů
+Při ověření účtu se role uloží do atributu `data-role` na `<body>`. Prvky rozhraní se označují v HTML atributem `data-permission` a jejich viditelnost řídí CSS. Kontroly akcí, které zapisují data nebo spravují uživatele, zůstávají v JavaScriptu.
 
-Pohyby Supervisorů se ukládají do `movement-requests.json` v soukromém repozitáři `safina_Warehouse_Data`; soubor se vytvoří při prvním požadavku. Admin nebo Write požadavek schválí či zamítne. Tokeny musí mít přístup k repozitáři `safina_Warehouse_Data`. Pro role `supervisor`, `write` a `admin` je kvůli zápisu potřeba oprávnění Contents: Read and write; pro `read` stačí Contents: Read-only.
+| Role | Oprávnění |
+| --- | --- |
+| `read` | Prohlížení karet a skenování QR; bez zobrazení skladových množství a umístění. Může přidávat požadavky do Wishlistu. Bez historie, objednávek, skladových pohybů, úprav karet, notifikací a správy uživatelů. |
+| `supervisor` | Vidí skladová množství a umístění, používá Wishlist a může zadat příjem nebo výdej ke schválení. Nemůže upravovat karty, schvalovat pohyby, otevírat notifikace ani spravovat uživatele. |
+| `write` | Může upravovat karty, provádět příjem a výdej, schvalovat pohyby, používat notifikace a zobrazit historii a objednávky. Nemůže spravovat uživatele. |
+| `admin` | Všechna oprávnění včetně správy uživatelů. |
+
+Read má podle pravidel aplikace povolené přidávání do Wishlistu. Zápis do `wishlist.json` ale probíhá přes GitHub token přihlášeného uživatele, takže token s oprávněním pouze pro čtení zápis odmítne. Pro zápis Wishlistu je potřeba tento nesoulad vyřešit samostatně.
+
+Pohyby Supervisorů se ukládají do `movement-requests.json` v soukromém repozitáři `safina_Warehouse_Data`; soubor se vytvoří při prvním požadavku. Admin nebo Write požadavek schválí či zamítne. Změna skladových dat a historie se na GitHub zapíše až po schválení. Tokeny musí mít přístup k repozitáři `safina_Warehouse_Data`. Pro role `supervisor`, `write` a `admin` je kvůli zápisu potřeba oprávnění Contents: Read and write; pro `read` stačí Contents: Read-only, s výše uvedenou výjimkou zápisu Wishlistu.
+
+Záložka Objednávky je v aktuální verzi přístupná rolím Admin, Write a Supervisor, ale zatím nemá načítaný obsah.
 
 ## Poznámka k zabezpečení
-GitHub Fine-grained token s Contents: Read and write může přes GitHub API měnit všechny soubory v daném repozitáři, včetně `users.json`. Role v aplikaci omezuje ovládací prvky uživatelského rozhraní, nikoli samotná oprávnění tokenu GitHubu.
+Role aplikace skrývají části rozhraní a hlídají akce v JavaScriptu. Skladový `data.json` se ale načítá celý do prohlížeče, takže uživatel s tokenem Contents: Read-only může technicky zobrazit i hodnoty, které mu rozhraní skryje. Token Contents: Read and write navíc může přes GitHub API měnit všechny soubory v datovém repozitáři, včetně `users.json`. Skutečné oddělení dat a zápisů podle rolí vyžaduje serverovou vrstvu s filtrováním a kontrolou oprávnění.
 
 ## Tip: zapamatování oprávnění ke kameře na iPhonu
 Pokud se aplikace při každém skenování znovu ptá na kameru, otevři ji přímo v Safari. V nabídce stránky u adresního řádku zvol **Nastavení webové stránky → Kamera → Povolit**. Safari si oprávnění může zapamatovat pro konkrétní web. Aplikaci otevírej vždy na stejné adrese a ve stejném prohlížeči; jiné vestavěné okno nebo jiná adresa může mít vlastní oprávnění.

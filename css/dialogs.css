@@ -70,20 +70,8 @@
 }
 
 /* Dialogs keep their header and actions fixed while only the center scrolls. */
-.dialog-shell,
 .dialog > form,
 .dialog > .dialog-form-shell {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
-}
-
-.dialog-shell {
-    min-width: 0;
-}
-
-.dialog-shell > form {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -152,6 +140,79 @@
     color: #667085;
     font-size: 12px;
     line-height: 1.5;
+}
+
+#inviteDialog {
+    width: min(520px, calc(100% - 24px));
+}
+
+.invite-image-slot {
+    display: block;
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    border-radius: 10px;
+    background: #f4f6fa;
+    object-fit: cover;
+}
+
+.invite-section-label {
+    display: block;
+    color: #667085;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.invite-recipient {
+    margin: 16px 0;
+    padding: 16px;
+    border: 1px solid #e1e6ee;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.invite-recipient-name {
+    display: block;
+    margin-top: 6px;
+    color: #172033;
+    font-size: 18px;
+}
+
+.invite-recipient-role {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 11px;
+    border-top: 1px solid #e1e6ee;
+}
+
+.invite-recipient-role > span {
+    color: #667085;
+    font-size: 12px;
+}
+
+.invite-recipient-role > strong {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: #fef1e7;
+    color: #8d461b;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+}
+
+@media (max-width: 420px) {
+    .invite-recipient-role {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+
 }
 
 .field .dialog-note {
@@ -429,6 +490,15 @@
     width: 100%;
     object-fit: contain;
     background: #f8fafc;
+    touch-action: none;
+    transform-origin: center;
+    user-select: none;
+    -webkit-user-drag: none;
+    will-change: transform;
+}
+
+.detail-image-dialog__image.is-zoomed {
+    cursor: grab;
 }
 
 .detail-image-dialog .dialog-header {
@@ -593,17 +663,6 @@
     font-weight: 400;
 }
 
-#inviteDialog {
-    max-width: 480px;
-}
-
-#inviteDialog p {
-    line-height: 1.55;
-    font-size: 13px;
-    margin: 16px 0;
-}
-
-
 /* Camera scanner dialog created by qr.js */
 .qr-scanner-dialog {
     width: min(440px, calc(100% - 24px));
@@ -643,7 +702,7 @@
     text-align: center;
 }
 
-.qr-scanner-cancel {
+.dialog-footer .btn--full-width {
     width: 100%;
 }
 

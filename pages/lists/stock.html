@@ -14,7 +14,7 @@
       Vyfotit
     </button>
 
-    <select id="stockFilter">
+    <select id="stockFilter" data-permission="supervisor">
       <option value="all">Všechny položky</option>
       <option value="in">Na skladě</option>
       <option value="empty">Vyprodáno</option>
@@ -29,12 +29,12 @@
           <th data-column="image" aria-label="Obrázek"></th>
           <th data-column="name">Název</th>
           <th data-column="partNumber">Objednací číslo</th>
-          <th data-column="qty">Celkem</th>
+          <th data-column="qty" data-permission="supervisor">Celkem</th>
           <th data-column="minimum">Minimum</th>
-          <th data-column="location">Umístění</th>
+          <th data-column="location" data-permission="supervisor">Umístění</th>
           <th data-column="supplier">Dodavatel</th>
           <th data-column="price">Cena</th>
-          <th data-column="dates">Datum naskladnění</th>
+          <th data-column="dates" data-permission="supervisor">Datum naskladnění</th>
         </tr>
       </thead>
       <tbody id="partsTable"></tbody>
@@ -48,12 +48,12 @@
       <td data-column="image"><span class="stock-table-image"><img class="stock-image-placeholder" src="assets/images/no-image.svg" alt="" /></span></td>
       <td data-column="name"><strong class="stock-cell-name"></strong><br /><small class="stock-cell-id"></small></td>
       <td data-column="partNumber" class="stock-cell-part-number"></td>
-      <td data-column="qty" class="stock-cell-qty"></td>
+      <td data-column="qty" data-permission="supervisor" class="stock-cell-qty"></td>
       <td data-column="minimum" class="stock-cell-minimum"></td>
-      <td data-column="location" class="stock-cell-location"></td>
+      <td data-column="location" data-permission="supervisor" class="stock-cell-location"></td>
       <td data-column="supplier" class="stock-cell-supplier"></td>
       <td data-column="price" class="stock-cell-price"></td>
-      <td data-column="dates" class="stock-cell-dates"></td>
+      <td data-column="dates" data-permission="supervisor" class="stock-cell-dates"></td>
     </tr>
   </template>
 
@@ -63,9 +63,9 @@
       <div class="user-row-info">
         <strong class="stock-row-name"></strong>
         <small class="stock-row-id"></small>
-        <small class="stock-row-location"></small>
+        <small class="stock-row-location" data-permission="supervisor"></small>
       </div>
-      <strong class="stock-row-qty qty"></strong>
+      <strong class="stock-row-qty qty" data-permission="supervisor"></strong>
     </article>
   </template>
 </section>

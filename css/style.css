@@ -192,6 +192,17 @@ tbody tr {
     display: none !important
 }
 
+/* Role based visibility for elements marked in HTML with data-permission. */
+body:not([data-role]) [data-permission],
+body[data-role="read"] [data-permission="admin"],
+body[data-role="read"] [data-permission="write"],
+body[data-role="read"] [data-permission="supervisor"],
+body[data-role="supervisor"] [data-permission="admin"],
+body[data-role="supervisor"] [data-permission="write"],
+body[data-role="write"] [data-permission="admin"] {
+    display: none !important
+}
+
 .toast {
     position: fixed;
     bottom: 22px;

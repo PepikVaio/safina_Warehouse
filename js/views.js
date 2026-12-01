@@ -6,9 +6,20 @@ function keyedTableColumns(table) {
     .map(header=>header.dataset.column);
 }
 
-function keyedTableCells(columns,cells) {
+function keyedTablePermissions(table) {
+  return Object.fromEntries(
+    [...table.querySelectorAll("thead th[data-column][data-permission]")]
+      .map(header=>[header.dataset.column,header.dataset.permission])
+  );
+}
+
+function permissionAttribute(permission) {
+  return permission?` data-permission="${esc(permission)}"`:"";
+}
+
+function keyedTableCells(columns,cells,permissions={}) {
   return columns
-    .map(column=>`<td data-column="${esc(column)}">${cells[column]??""}</td>`)
+    .map(column=>`<td data-column="${esc(column)}"${permissionAttribute(permissions[column])}>${cells[column]??""}</td>`)
     .join("");
 }
 
@@ -137,14 +148,7 @@ function switchView(view) {
     return;
   }
 
-  if(view==="history"&&isReader()) {
-    toast("Historie není pro roli Reader dostupná.");
-    return;
-  }
-  if(view==="orders"&&isReader()) {
-    toast("Objednávky nejsou pro roli Reader dostupné.");
-    return;
-  }
+  if(view==="orders"&&!$("ordersView")) return;
 
   document.querySelectorAll(".nav-btn").forEach(b=>{
     b.classList.toggle("active",b.dataset.view===view);
@@ -300,7 +304,7 @@ function render() {
             const row=$("stockMobileRowTemplate").content.firstElementChild.cloneNode(true);
             row.dataset.id=part.id;
             row.classList.toggle("selected",selectedPartId===part.id);
-            row.classList.toggle("below-minimum",!isReader()&&minimum>0&&qty<minimum);
+            row.classList.toggle("below-minimum",minimum>0&&qty<minimum);
             row.setAttribute("aria-label",part.name||part.id||"Položka skladu");
             const image=stockRowImage(row.querySelector(".stock-row-image"),part);
             if(image) batchImages.push(image);
@@ -308,11 +312,10 @@ function render() {
             row.querySelector(".stock-row-id").textContent=part.id||"—";
             const location=row.querySelector(".stock-row-location");
             location.textContent=locationText;
-            location.classList.toggle("hidden",isReader()||!locationText);
+            location.classList.toggle("hidden",!locationText);
             const quantity=row.querySelector(".stock-row-qty");
             quantity.textContent=`${qty} ${partUnit(part)}`;
             quantity.classList.toggle("zero",qty===0);
-            quantity.classList.toggle("hidden",isReader());
             fragment.append(row);
           }
 
@@ -352,23 +355,23 @@ function render() {
         const desktopRow=$("stockDesktopRowTemplate").content.firstElementChild.cloneNode(true);
           desktopRow.dataset.id=part.id;
           desktopRow.classList.toggle("selected",selectedPartId===part.id);
-          desktopRow.classList.toggle("below-minimum",!isReader()&&minimum>0&&qty<minimum);
+          desktopRow.classList.toggle("below-minimum",minimum>0&&qty<minimum);
           stockRowImage(desktopRow.querySelector(".stock-table-image"),part);
           desktopRow.querySelector(".stock-cell-name").textContent=part.name||"";
           desktopRow.querySelector(".stock-cell-id").textContent=part.id||"—";
           desktopRow.querySelector(".stock-cell-part-number").textContent=part.partNumber||"—";
-          desktopRow.querySelector(".stock-cell-qty").textContent=isReader()?"":`${qty} ${partUnit(part)}`;
+          desktopRow.querySelector(".stock-cell-qty").textContent=`${qty} ${partUnit(part)}`;
           desktopRow.querySelector(".stock-cell-qty").classList.toggle("zero",qty===0);
           desktopRow.querySelector(".stock-cell-minimum").textContent=minimum?`${minimum} ${partUnit(part)}`:"—";
           setTableLines(
             desktopRow.querySelector(".stock-cell-location"),
-            isReader()?[]:(locationEntries.length?locationEntries.map(location=>`${location.text} (${location.qty} ${location.unit})`):["—"])
+            locationEntries.length?locationEntries.map(location=>`${location.text} (${location.qty} ${location.unit})`):["—"]
           );
           desktopRow.querySelector(".stock-cell-supplier").textContent=supplier.name||"—";
           desktopRow.querySelector(".stock-cell-price").textContent=supplier.price||"—";
           setTableLines(
             desktopRow.querySelector(".stock-cell-dates"),
-            isReader()?[]:((part.locations||[]).length?(part.locations||[]).map(location=>dateText(location.stockedAt)):["—"])
+            (part.locations||[]).length?(part.locations||[]).map(location=>dateText(location.stockedAt)):["—"]
           );
 
           const cells=new Map([...desktopRow.children].map(cell=>[cell.dataset.column,cell]));
@@ -527,6 +530,7 @@ function renderWishlist() {
 
   const groups=[...grouped.values()];
   const partsById=new Map(parts.map(part=>[part.id,part]));
+  const columnPermissions=keyedTablePermissions(table.closest("table"));
   if(isMobileDevice()) {
     clearBatchedList(table);
     renderListInBatches(list,groups,group=>{
@@ -538,20 +542,20 @@ function renderWishlist() {
         `<div class="wishlist-request"><span>${esc(dateText(wishlistDateKey(request.at))||"—")}</span><span>${esc(request.user||"—")}</span></div>`
       ).join("");
       const quantity=part?total(part):group.totalQty;
-      const locationRows=isReader()?"":itemLocations.length
+      const locationRows=itemLocations.length
         ? itemLocations.map(location=>{
             const label=formatLocation(location)||"—";
-            return `<div class="wishlist-location"><span>${esc(label)}</span><strong>${Number(location.qty)||0} ${esc(location.unit||partUnit(part))}</strong></div>`;
+            return `<div class="wishlist-location"${permissionAttribute(columnPermissions.location)}><span>${esc(label)}</span><strong>${Number(location.qty)||0} ${esc(location.unit||partUnit(part))}</strong></div>`;
           }).join("")
-        : `<div class="wishlist-location"><span>${esc(formatLocationText(group.location)||"—")}</span><strong>${group.totalQty==null?"—":`${Number(group.totalQty)||0} ${esc(group.unit||partUnit(part))}`}</strong></div>`;
+        : `<div class="wishlist-location"${permissionAttribute(columnPermissions.location)}><span>${esc(formatLocationText(group.location)||"—")}</span><strong>${group.totalQty==null?"—":`${Number(group.totalQty)||0} ${esc(group.unit||partUnit(part))}`}</strong></div>`;
 
       return `<article class="user-row wishlist-row selectable-row ${selectedPartId===group.partId?"selected":""}" data-id="${esc(group.partId)}" tabindex="0" aria-label="Otevřít detail ${esc(part?.name||group.partName||"")}">
         <div class="user-row-info">
           <strong>${esc(part?.name||group.partName||"—")}</strong>
           <div class="wishlist-requests">${requests}</div>
         </div>
-        ${isReader()?"":`<strong class="wishlist-total">${quantity==null?"—":`${Number(quantity)||0} ${esc(partUnit(part))}`}</strong>`}
-        ${isReader()?"":`<div class="wishlist-locations">${locationRows}</div>`}
+        <strong class="wishlist-total"${permissionAttribute(columnPermissions.totalQty)}>${quantity==null?"—":`${Number(quantity)||0} ${esc(partUnit(part))}`}</strong>
+        <div class="wishlist-locations"${permissionAttribute(columnPermissions.location)}>${locationRows}</div>
       </article>`;
     },'<p class="table-message">Wishlist je prázdný.</p>');
   } else {
@@ -573,11 +577,11 @@ function renderWishlist() {
         date:group.requests.map(request=>dateTimeText(request.at)).join("<br>"),
         user:group.requests.map(request=>esc(request.user||"—")).join("<br>"),
         name:esc(part?.name||group.partName||"—"),
-        totalQty:isReader()?"":`<span class="qty">${totalQty==null?"—":`${Number(totalQty)||0} ${esc(partUnit(part))}`}</span>`,
-        location:isReader()?"":(locations||"—")
+        totalQty:`<span class="qty">${totalQty==null?"—":`${Number(totalQty)||0} ${esc(partUnit(part))}`}</span>`,
+        location:locations||"—"
       };
 
-      return `<tr data-id="${esc(group.partId)}" tabindex="0" class="selectable-row ${selectedPartId===group.partId?"selected":""}">${keyedTableCells(columns,cells)}</tr>`;
+      return `<tr data-id="${esc(group.partId)}" tabindex="0" class="selectable-row ${selectedPartId===group.partId?"selected":""}">${keyedTableCells(columns,cells,columnPermissions)}</tr>`;
     },'<tr><td colspan="5">Wishlist je prázdný.</td></tr>');
   }
 
@@ -638,9 +642,7 @@ function updateNotificationBadge() {
   const count=$("notificationsCount");
   const icon=$("notificationsIcon");
   if(!button||!count||!icon) return;
-  const pending=canReviewMovementRequests()
-    ? movementRequests.filter(request=>request.status==="pending").length
-    : 0;
+  const pending=movementRequests.filter(request=>request.status==="pending").length;
   count.textContent=pending>99?"99+":String(pending);
   count.classList.toggle("hidden",pending===0);
   icon.src=pending>0||pushNotificationsEnabled?"assets/icons/bell-ring.svg":"assets/icons/bell.svg";
