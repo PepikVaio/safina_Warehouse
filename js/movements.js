@@ -21,6 +21,14 @@ function movementElement(name, mode=movementMode) {
   return ending ? $(`${prefix}${ending}`) : null;
 }
 
+let movementReturnToScanner=false;
+
+function resumeScannerAfterMovement(message) {
+  const shouldReturn=movementReturnToScanner;
+  movementReturnToScanner=false;
+  if(shouldReturn) void openQrScanner(message);
+}
+
 function mountReceiptLocationTemplate() {
   const host=$("receiptLocationFields");
   if(!host||host.firstElementChild) return;
@@ -379,6 +387,7 @@ async function saveMovement(e,mode=movementMode) {
       if(boxInput) boxInput.value="";
       movementElement("dialog",mode).close();
       toast("Požadavek byl odeslán ke schválení.");
+      resumeScannerAfterMovement("Požadavek odeslán ke schválení. Namiř kameru na další QR kód.");
       });
     } catch(error) {
       movementElement("error",mode).textContent=`Požadavek se nepodařilo uložit: ${error.message}`;
@@ -433,6 +442,9 @@ async function saveMovement(e,mode=movementMode) {
   toast(mode==="in"?"Příjem zaznamenán, ukládám na GitHub…":"Výdej zaznamenán, ukládám na GitHub…");
   queueMovementSave();
   if(removedWishlistRequest) queueWishlistSave();
+  resumeScannerAfterMovement(mode==="in"
+    ?"Příjem uložen. Namiř kameru na další QR kód."
+    :"Výdej uložen. Namiř kameru na další QR kód.");
 }
 
 async function saveReceiptMovements(e) {
@@ -520,6 +532,7 @@ async function saveReceiptMovements(e) {
         toast(requests.length===1
           ?"Požadavek byl odeslán ke schválení."
           :`Odesláno ke schválení: ${requests.length} příjmů.`);
+        resumeScannerAfterMovement("Požadavek odeslán ke schválení. Namiř kameru na další QR kód.");
       });
     } catch(saveError) {
       error.textContent=`Požadavek se nepodařilo uložit: ${saveError.message}`;
@@ -562,6 +575,7 @@ async function saveReceiptMovements(e) {
   movementElement("dialog","in").close();
   toast(`Příjem zaznamenán (${entries.length} ${entries.length===1?"umístění":"umístění"}), ukládám na GitHub…`);
   queueMovementSave();
+  resumeScannerAfterMovement("Příjem uložen. Namiř kameru na další QR kód.");
 }
 
 
@@ -573,6 +587,8 @@ function openMovementFromDetail(mode) {
   if(!requireMovementAccess()) return;
 
   const id=currentDetailId;
+  movementReturnToScanner=detailReturnToScanner;
+  detailReturnToScanner=false;
 
   $("detailDialog").close();
 

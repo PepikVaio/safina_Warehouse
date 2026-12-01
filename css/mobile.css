@@ -157,23 +157,8 @@ html.mobile-device #stockView .stock-table-wrap { display: none; }
     object-fit: cover;
 }
 
-.stock-image-placeholder {
-    width: 22px;
-    height: 22px;
-    border: 2px solid #c7cdd6;
-    border-radius: 4px;
-    position: relative;
-}
-
-.stock-image-placeholder::after {
-    content: "";
-    position: absolute;
-    left: 3px;
-    right: 3px;
-    bottom: 3px;
-    height: 8px;
-    border-top: 2px solid #c7cdd6;
-    transform: skewY(-30deg);
+.stock-row-image .stock-image-placeholder {
+    object-fit: cover;
 }
 
 .stock-row-info {
@@ -184,6 +169,7 @@ html.mobile-device #stockView .stock-table-wrap { display: none; }
    Stock cards need it beside the thumbnail, with the quantity in column three. */
 .stock-row .user-row-info {
     grid-column: auto;
+    min-width: 0;
 }
 
 .stock-row .user-row-info strong {
@@ -199,7 +185,10 @@ html.mobile-device #stockView .stock-table-wrap { display: none; }
 }
 
 .stock-row-location {
-    overflow-wrap: anywhere;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .stock-row-qty {

@@ -194,6 +194,8 @@ function bind() {
   // Příjem a výdej
   on("closeReceiptDialog","click",()=>movementElement("dialog","in").close());
   on("closeIssueDialog","click",()=>movementElement("dialog","out").close());
+  on("receiptDialog","close",()=>{movementReturnToScanner=false;});
+  on("issueDialog","close",()=>{movementReturnToScanner=false;});
 
   ["in","out"].forEach(mode=>{
     const form=movementElement("form",mode);

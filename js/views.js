@@ -228,6 +228,8 @@ function loadVisibleStockImages(targetImages=null) {
             image.src=src;
             imageWrap?.classList.add("has-image");
           } else {
+            image.src="assets/images/no-image.svg";
+            image.removeAttribute("data-stock-image");
             imageWrap?.classList.add("image-missing");
           }
         });

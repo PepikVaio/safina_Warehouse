@@ -35,11 +35,24 @@
 
 .dialog-header-content {
     flex: 1;
+    min-width: 0;
 }
 
 .dialog-header h2 {
     margin: 0;
     font-size: 22px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dialog-header > div {
+    min-width: 0;
+}
+
+.dialog-header > .icon-btn {
+    flex: 0 0 auto;
 }
 
 /* Dialog forms share the same top spacing and full-width field behavior. */
@@ -174,14 +187,24 @@
     display: block;
 }
 
+.user-row-info {
+    min-width: 0;
+}
+
 .user-row-info strong {
     font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .user-row-info small {
     font-size: 11px;
     color: #718096;
     margin-top: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .user-row select {
@@ -383,8 +406,8 @@
 }
 
 .detail-image--zoomable:focus {
-    outline: 2px solid #f47b20;
-    outline-offset: 0;
+    outline: none;
+    border-color: #f47b20;
 }
 
 .dialog.detail-image-dialog {

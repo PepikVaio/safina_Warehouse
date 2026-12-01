@@ -134,6 +134,10 @@ tbody > tr.list-load-sentinel > td {
     object-fit: cover;
 }
 
+.stock-table-image .stock-image-placeholder {
+    object-fit: cover;
+}
+
 .selectable-row {
     cursor: pointer;
     transition: background-color .15s, border-color .15s;
@@ -372,6 +376,16 @@ tbody > tr.list-load-sentinel > td {
     align-items: center;
     grid-template-columns: minmax(0, 1fr);
     cursor: pointer;
+}
+
+.movement-request-row .user-row-info {
+    min-width: 0;
+}
+
+.movement-request-row .user-row-info small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .movement-request-row:focus,
