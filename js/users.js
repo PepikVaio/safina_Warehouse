@@ -605,7 +605,7 @@ async function saveUser(e) {
       }
 
       const inviteExpiresAt=new Date(
-        Date.now()+5*60*1000
+        Date.now()+APP_CONFIG.inviteValidityMinutes*60*1000
       ).toISOString();
 
       const user={
@@ -644,6 +644,7 @@ async function saveUser(e) {
       const url=inviteUrl.href;
 
       $("inviteLink").value=url;
+      $("inviteValidityMinutes").textContent=APP_CONFIG.inviteValidityMinutes;
       $("newUserToken").value="";
 
       const addDialog=$("addUserDialog");
@@ -660,7 +661,7 @@ async function saveUser(e) {
       requestAnimationFrame(()=>$("copyInvite")?.focus());
 
       $("userSaveStatus").textContent=
-        `Uživatel ${firstName} ${lastName} byl uložen do soukromého GitHub repozitáře. Pozvánka je platná 5 minut.`;
+        `Uživatel ${firstName} ${lastName} byl uložen do soukromého GitHub repozitáře. Pozvánka je platná ${APP_CONFIG.inviteValidityMinutes} min.`;
 
       renderUsers();
 
