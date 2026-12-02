@@ -43,7 +43,12 @@ function readInviteFromUrl() {
       data.lastName&&
       ["read","write","supervisor","admin"].includes(data.role)
     ) {
-      pendingInvite=data;
+      const savedProfile=profile();
+      if(savedProfile?.token===data.token) {
+        pendingInvite=null;
+      } else {
+        pendingInvite=data;
+      }
     } else {
       throw new Error("Pozvánka je neplatná nebo poškozená.");
     }
@@ -51,7 +56,11 @@ function readInviteFromUrl() {
     pendingInviteError=e.message||"Pozvánka je neplatná nebo poškozená.";
   }
 
-  history.replaceState(null,"",location.pathname+location.search);
+  // Keep the invite URL in the browser until installation. The installed app
+  // receives it through its invite-specific start URL and can then clear it.
+  if(window.safinaIsStandalone?.()||!pendingInvite) {
+    history.replaceState(null,"",location.pathname+location.search);
+  }
 }
 
 async function verifyPendingInvite() {
@@ -120,7 +129,12 @@ async function showPendingInviteDialog() {
   if(inviteRole) inviteRole.textContent=pendingInvite?roleLabel(pendingInvite.role):"—";
   if(inviteCreatorName) inviteCreatorName.textContent=pendingInvite?.invitedBy||"správce skladu";
   const saveButton=$("saveInvite");
-  if(saveButton) saveButton.disabled=!pendingInvite;
+  if(saveButton) {
+    saveButton.disabled=!pendingInvite;
+    saveButton.textContent=isMobileDevice()&&!window.safinaIsStandalone?.()
+      ?"Přidat na plochu a přihlásit"
+      :"Připojit";
+  }
 
   if(saveStatus) {
     saveStatus.textContent=pendingInviteError||"";
@@ -134,8 +148,42 @@ async function showPendingInviteDialog() {
 
 
 
+async function offerInviteInstall() {
+  const help=$("inviteInstallHelp");
+  if(!help) return;
+
+  help.classList.remove("hidden");
+  const installPrompt=window.safinaInstallPrompt;
+
+  if(installPrompt) {
+    try {
+      await installPrompt.prompt();
+      const choice=await installPrompt.userChoice;
+      window.safinaInstallPrompt=null;
+      help.textContent=choice?.outcome==="accepted"
+        ?"Instalace je připravena. Otevři Safinu ikonou na ploše; pozvánka se dokončí automaticky."
+        :"Instalaci můžeš spustit později z nabídky prohlížeče. Pozvánku zatím nezavírej.";
+    } catch(error) {
+      help.textContent="V nabídce prohlížeče zvol Nainstalovat aplikaci nebo Přidat na plochu. Potom otevři Safinu z ikony; pozvánka se dokončí automaticky.";
+    }
+    return;
+  }
+
+  const userAgent=navigator.userAgent||"";
+  if(/iPhone|iPad|iPod/i.test(userAgent)||(/Macintosh/i.test(userAgent)&&navigator.maxTouchPoints>1)) {
+    help.textContent="V Safari klepni na Sdílet → Přidat na plochu → Přidat. Pokud se zobrazí volba Otevřít jako webovou aplikaci, nech ji zapnutou. Po otevření ikony se pozvánka dokončí automaticky.";
+  } else {
+    help.textContent="V nabídce prohlížeče zvol Nainstalovat aplikaci nebo Přidat na plochu. Potom otevři Safinu z ikony; pozvánka se dokončí automaticky.";
+  }
+}
+
 async function saveInvite() {
   if(!pendingInvite) return;
+
+  if(isMobileDevice()&&!window.safinaIsStandalone?.()) {
+    await offerInviteInstall();
+    return;
+  }
 
   const button=$("saveInvite");
   if(!button) return;
@@ -174,6 +222,7 @@ async function saveInvite() {
 
     const name=`${pendingInvite.firstName} ${pendingInvite.lastName}`;
 
+    history.replaceState(null,"",location.pathname+location.search);
     pendingInvite=null;
 
     $("inviteDialog")?.close();

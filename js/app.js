@@ -43,7 +43,11 @@ async function init() {
 
     render();
 
-    if(pendingInvite||pendingInviteError) {
+    if(pendingInvite&&window.safinaIsStandalone?.()) {
+      // Otevření pozvánky v nainstalované aplikaci dokončí přihlášení,
+      // protože uživatel předtím výslovně zvolil přidání na plochu.
+      await saveInvite();
+    } else if(pendingInvite||pendingInviteError) {
       await showPendingInviteDialog();
     }
 
