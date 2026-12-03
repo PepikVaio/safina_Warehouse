@@ -11,11 +11,13 @@
 }
 
 .toolbar select,
+.toolbar-filter-trigger,
 .field input,
 .field select,
 .field textarea,
 .supplier-row input,
 .part-location-fields input,
+.part-location-quantity input,
 .part-location-fields select,
 .location-row input {
     border: 1px solid #dfe5ed;
@@ -36,10 +38,12 @@ input:placeholder-shown {
 /* Form controls share the same height as the app buttons. */
 .search-wrap input,
 .toolbar select,
+.toolbar-filter-trigger,
 .field input:not([type="hidden"]):not([type="file"]),
 .field select,
 .supplier-row input,
 .part-location-fields input,
+.part-location-quantity input,
 .part-location-fields select,
 .location-row input,
 .new-location-inputs input,
@@ -52,10 +56,12 @@ input:placeholder-shown {
 }
 
 .toolbar select,
+.toolbar-filter-trigger,
 .field input:not([type="hidden"]):not([type="file"]),
 .field select,
 .supplier-row input,
 .part-location-fields input,
+.part-location-quantity input,
 .part-location-fields select,
 .location-row input,
 .new-location-inputs input,
@@ -66,7 +72,8 @@ input:placeholder-shown {
     padding-bottom: 9px;
 }
 
-.toolbar select {
+.toolbar select,
+.toolbar-filter-trigger {
     min-width: 160px
 }
 
@@ -256,8 +263,17 @@ textarea:focus {
     width: 100%;
 }
 
-.part-location-quantity [data-location-quantity-label] {
+.part-location-quantity-labels {
+    display: grid;
     grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 8px;
+}
+
+.part-location-quantity-labels span {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475467;
 }
 
 .receipt-location-fields {
@@ -266,11 +282,8 @@ textarea:focus {
     width: 100%;
 }
 
-.receipt-location-row [data-location-place-host]:empty {
-    display: none;
-}
-
 .part-location-fields input,
+.part-location-quantity input,
 .part-location-fields select {
     width: 100%;
     box-sizing: border-box;

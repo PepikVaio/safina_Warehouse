@@ -62,7 +62,6 @@ function applyPushNotificationButtonState(enabled) {
   }
   renderPushNotificationButton(pushNotificationsDraft??enabled);
   updateNotificationBadge();
-  updateNotificationsSaveButtonState();
 }
 
 function beginPushNotificationDraft() {
@@ -71,7 +70,6 @@ function beginPushNotificationDraft() {
   pendingPushSubscription=null;
   pendingPushSubscriptionCreated=false;
   renderPushNotificationButton(pushNotificationsDraft);
-  updateNotificationsSaveButtonState();
 }
 
 function discardPushNotificationDraft() {
@@ -82,7 +80,6 @@ function discardPushNotificationDraft() {
   pushNotificationsDraft=null;
   pushNotificationDraftTouched=false;
   renderPushNotificationButton(pushNotificationsEnabled);
-  updateNotificationsSaveButtonState();
   if(shouldUnsubscribe&&subscription) {
     void subscription.unsubscribe().catch(()=>{});
   }
@@ -101,7 +98,6 @@ async function savePushNotificationDraft() {
     pushNotificationsDraft=null;
     pushNotificationDraftTouched=false;
     renderPushNotificationButton(pushNotificationsEnabled);
-    updateNotificationsSaveButtonState();
     return false;
   }
 
@@ -117,7 +113,7 @@ async function savePushNotificationDraft() {
   } else {
     const savedSubscription=subscription?.toJSON()||pushSubscriptionItems.find(item=>item.tokenHash===currentUserTokenHash);
     if(savedSubscription) await savePushSubscriptionRecord(savedSubscription,true);
-    if(subscription) await subscription.unsubscribe();
+    if(subscription) await subscription.unsubscribe().catch(()=>{});
     localStorage.removeItem(pushEndpointStorageKey());
   }
 
@@ -128,7 +124,6 @@ async function savePushNotificationDraft() {
   pushNotificationDraftTouched=false;
   renderPushNotificationButton(enabled);
   updateNotificationBadge();
-  updateNotificationsSaveButtonState();
   return true;
 }
 
@@ -193,58 +188,54 @@ async function togglePushNotifications() {
   if(!hasPermission("managePushNotifications")) {
     return;
   }
-  const enabled=pushNotificationsDraft??pushNotificationsEnabled;
+  const enabled=pushNotificationsEnabled;
   const nextEnabled=!enabled;
   const label=$("pushNotificationLabel");
-  const wasDisabled=button.disabled;
 
   try {
-    if(nextEnabled) {
-      if(!supportsPushNotifications()) {
-        toast("Tento prohlížeč nebo připojení push oznámení nepodporuje.");
-        return;
-      }
-      if(isIosDevice()&&!isInstalledWebApp()) {
-        toast("Na iPhonu nejdřív přidej aplikaci na plochu a otevři ji odtud.");
-        return;
+    const saved=await withButtonLoading(button,{
+      Zapnout:"Zapínám…",
+      Vypnout:"Vypínám…"
+    },async()=>{
+      if(nextEnabled) {
+        if(!supportsPushNotifications()) {
+          toast("Tento prohlížeč nebo připojení push oznámení nepodporuje.");
+          return false;
+        }
+        if(isIosDevice()&&!isInstalledWebApp()) {
+          toast("Na iPhonu nejdřív přidej aplikaci na plochu.");
+          return false;
+        }
+
+        let permission=Notification.permission;
+        if(permission==="default") permission=await Notification.requestPermission();
+        if(permission!=="granted") {
+          if(permission==="denied") toast("Povol oznámení v nastavení zařízení a zkus to znovu.");
+          return false;
+        }
+
+        const registration=await navigator.serviceWorker.register("./service-worker.js",{scope:"./"});
+        let subscription=await registration.pushManager.getSubscription();
+        if(!subscription) {
+          subscription=await registration.pushManager.subscribe({
+            userVisibleOnly:true,
+            applicationServerKey:base64UrlToBytes(SAFINA_VAPID_PUBLIC_KEY)
+          });
+          pendingPushSubscriptionCreated=true;
+        }
+        pendingPushSubscription=subscription;
       }
 
-      button.disabled=true;
-      label.textContent="Zapínám…";
-      let permission=Notification.permission;
-      if(permission==="default") permission=await Notification.requestPermission();
-      if(permission!=="granted") {
-        if(permission==="denied") toast("Povol oznámení v nastavení zařízení a zkus to znovu.");
-        return;
-      }
-
-      const registration=await navigator.serviceWorker.register("./service-worker.js",{scope:"./"});
-      let subscription=await registration.pushManager.getSubscription();
-      if(!subscription) {
-        subscription=await registration.pushManager.subscribe({
-          userVisibleOnly:true,
-          applicationServerKey:base64UrlToBytes(SAFINA_VAPID_PUBLIC_KEY)
-        });
-        pendingPushSubscriptionCreated=true;
-      }
-      pendingPushSubscription=subscription;
-    }
-
-    if(!nextEnabled&&pendingPushSubscriptionCreated&&pendingPushSubscription) {
-      await pendingPushSubscription.unsubscribe();
-      pendingPushSubscription=null;
-      pendingPushSubscriptionCreated=false;
-    }
-
-    pushNotificationsDraft=nextEnabled;
-    pushNotificationDraftTouched=true;
-    renderPushNotificationButton(nextEnabled);
-    updateNotificationsSaveButtonState();
-    toast("Změna se uloží tlačítkem Uložit.");
+      pushNotificationsDraft=nextEnabled;
+      pushNotificationDraftTouched=true;
+      await savePushNotificationDraft();
+      return true;
+    },label);
+    if(saved) toast(nextEnabled?"Oznámení zapnuta a uložena.":"Oznámení vypnuta a uložena.");
   } catch(error) {
-    toast(`Nastavení oznámení se nepodařilo připravit. ${error.message}`);
+    discardPushNotificationDraft();
+    toast(`Nastavení oznámení se nepodařilo uložit. ${error.message}`);
   } finally {
-    button.disabled=wasDisabled;
-    renderPushNotificationButton(pushNotificationsDraft??pushNotificationsEnabled);
+    renderPushNotificationButton(pushNotificationsEnabled);
   }
 }

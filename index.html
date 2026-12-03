@@ -8,50 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Safina - Warehouse</title>
-  <script>
-    window.safinaIsMobileDevice = () => {
-      const userAgent = navigator.userAgent || "";
-      return Boolean(
-        navigator.userAgentData?.mobile ||
-        /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent) ||
-        (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)
-      );
-    };
-    document.documentElement.classList.toggle("mobile-device", window.safinaIsMobileDevice());
-    window.safinaIsStandalone = () =>
-      Boolean(navigator.standalone) || window.matchMedia("(display-mode: standalone)").matches;
-    window.safinaInstallPrompt = null;
-    window.addEventListener("beforeinstallprompt", event => {
-      event.preventDefault();
-      window.safinaInstallPrompt = event;
-    });
-
-    const manifestLink = document.createElement("link");
-    manifestLink.rel = "manifest";
-    if (location.hash.startsWith("#invite=")) {
-      const appRoot = new URL("./", location.href).href;
-      const inviteManifest = {
-        id: appRoot,
-        name: "Safina - Warehouse",
-        short_name: "Regál - T6",
-        lang: "cs-CZ",
-        start_url: location.href,
-        scope: appRoot,
-        display: "standalone",
-        background_color: "#f5f7fa",
-        theme_color: "#172033",
-        icons: [
-          { src: new URL("./assets/images/notification-192.png", location.href).href, sizes: "192x192", type: "image/png", purpose: "any maskable" },
-          { src: new URL("./assets/images/notification-512.png", location.href).href, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(inviteManifest)], { type: "application/manifest+json" });
-      manifestLink.href = URL.createObjectURL(manifestBlob);
-    } else {
-      manifestLink.href = "./manifest.webmanifest";
-    }
-    document.head.appendChild(manifestLink); 
-  </script>
+  <script src="js/bootstrap.js"></script>
   <link rel="apple-touch-icon" href="./assets/images/apple-touch-icon.png" />
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/buttons.css">
@@ -79,34 +36,7 @@
   js/app.js
 ">
 
-  <!-- Local SVG filter used by the MIT Liquid Glass stylesheet. -->
-  <svg aria-hidden="true" focusable="false" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
-    <filter id="liquid-glass-filter" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-      <feTurbulence
-        type="fractalNoise"
-        baseFrequency="0.008"
-        numOctaves="2"
-        seed="7"
-        result="noise"
-      >
-        <animate
-          attributeName="baseFrequency"
-          dur="7s"
-          values="0.008;0.0132;0.008"
-          repeatCount="indefinite"
-        />
-      </feTurbulence>
-      <feDisplacementMap
-        in="SourceGraphic"
-        in2="noise"
-        scale="18"
-        xChannelSelector="R"
-        yChannelSelector="G"
-      />
-    </filter>
-  </svg>
-
-  <!-- Main stock screen -->
+  <!-- ZÁHLAVÍ A NAVIGACE -->
   <header class="topbar">
     <div class="brand">
       <button class="brand-mark" id="brandMark" type="button" aria-label="Obnovit stránku">
@@ -137,13 +67,9 @@
     </div>
   </header>
 
+  <!-- HLAVNÍ OBSAH: hlavička, souhrn, hledání s filtrem a seznam -->
   <main class="container">
-    <section class="page-heading">
-      <div class="page-heading-title">
-        <p class="eyebrow" id="pageEyebrow">SKLADOVÁ EVIDENCE</p>
-        <h1 id="pageTitle">Přehled skladu</h1>
-        <p class="muted" id="pageDescription">Sdílený sklad synchronizovaný přes soukromý GitHub.</p>
-      </div>
+    <section class="page-heading" id="pageHeadingHost">
       <button class="notification-button" id="notificationsBtn" data-permission="write" type="button" aria-label="Notifikace" title="Notifikace">
         <img class="notification-icon" id="notificationsIcon" src="assets/icons/bell.svg" alt="" />
         <span class="notification-count hidden" id="notificationsCount">0</span>
@@ -156,7 +82,7 @@
         <strong id="statParts">0</strong>
       </article>
 
-      <article class="stat-card" data-permission="supervisor">
+      <article class="stat-card">
         <span>Celkem kusů</span>
         <strong id="statQty">0</strong>
       </article>
@@ -167,14 +93,32 @@
       </article>
     </section>
 
-    <div id="appView" data-html-files="
-      pages/lists/stock.html
-      pages/lists/wishlist.html
-      pages/lists/history.html
-    "></div>
+    <div class="toolbar" id="mainToolbar">
+      <div class="search-wrap">
+        <span>⌕</span>
+        <input id="searchInput" type="search" placeholder="Hledat název, číslo, dodavatele…" />
+      </div>
+
+      <!-- Filtr aktivní záložky se načítá z odpovídajícího HTML v pages/filters/. -->
+      <div class="toolbar-filters" id="appFilters" data-html-files="
+        pages/filters/stock.html
+        pages/filters/wishlist.html
+        pages/filters/history.html
+      "></div>
+    </div>
+
+    <div id="appView"></div>
+
+    <!-- Každá záložka obsahuje vlastní záhlaví a seznam v pages/tabs/. -->
+    <div id="appTabs" data-html-files="
+      pages/tabs/stock.html
+      pages/tabs/wishlist.html
+      pages/tabs/history.html
+    " hidden></div>
 
   </main>
 
+  <!-- MOBILNÍ SPODNÍ LIŠTA -->
   <nav class="mobile-bottom-nav mobile-only liquid-glass liquid-glass--simple liquid-glass--static" aria-label="Mobilní hlavní nabídka">
     <span class="liquid-glass__refraction" aria-hidden="true"></span>
     <div class="liquid-glass__content">
@@ -189,7 +133,7 @@
     </div>
   </nav>
 
-  <!-- Other application pages and dialogs -->
+  <!-- DIALOGY A SPOLEČNÉ HTML ŠABLONY -->
   <div id="appScreens" data-html-files="
     pages/dialogs/add-user.html
     pages/dialogs/send-invite.html
@@ -213,70 +157,15 @@
 
   <div class="toast" id="toast"></div>
 
-  <script>
-    const cacheVersion = Date.now();
-
-    const fileList = element =>
-      element.dataset.htmlFiles.trim().split(/\s+/).filter(Boolean);
-
-
-    async function loadFiles(files) {
-      return Promise.all(files.map(async file => {
-        const response = await fetch(`${file}?v=${cacheVersion}`, {cache: "no-store"});
-        if (!response.ok) {
-          throw new Error(`Nepodařilo se načíst ${file}: ${response.status}`);
-        }
-        return response.text();
-      }));
-    }
-
-    async function loadScreens() {
-      try {
-        const [views, dialogs, templates] = await Promise.all([
-          loadFiles(fileList(document.getElementById("appView"))),
-          loadFiles(fileList(document.getElementById("appScreens"))),
-          loadFiles(fileList(document.getElementById("appTemplates")))
-        ]);
-
-        document.getElementById("appView").innerHTML = views.join("\n");
-        document.getElementById("appScreens").innerHTML = dialogs.join("\n");
-        document.getElementById("appTemplates").innerHTML = templates.join("\n");
-        const qrScript = document.createElement("script");
-        qrScript.src =
-          "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
-
-        document.body.appendChild(qrScript);
-        loadApp();
-      } catch (error) {
-        showLoadError(error.message);
-      }
-    }
-
-    function loadApp() {
-      const scripts = document.body.dataset.appScripts
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
-
-      scripts.forEach(file => {
-        const script = document.createElement("script");
-        script.async = false;
-        script.src = `${file}?v=${cacheVersion}`;
-        script.onerror = () => {
-          showLoadError(`Nepodařilo se načíst ${file}.`);
-        };
-        document.body.appendChild(script);
-      });
-    }
-
-    function showLoadError(message) {
-      const loader = document.getElementById("toast");
-      loader.textContent = message;
-      loader.classList.add("show");
-    }
-
-    loadScreens();
-  </script>
+  <!-- Skryté SVG zdroje pro styly mobilní lišty. -->
+  <svg aria-hidden="true" focusable="false" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+    <filter id="liquid-glass-filter" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008" numOctaves="2" seed="7" result="noise">
+        <animate attributeName="baseFrequency" dur="7s" values="0.008;0.0132;0.008" repeatCount="indefinite" />
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
 
 </body>
 

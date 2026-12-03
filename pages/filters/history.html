@@ -1,0 +1,43 @@
+<div class="history-filter-control hidden" id="historyFilterControl" data-filter-view="history">
+  <button
+    class="toolbar-filter-trigger history-filter-toggle"
+    id="historyFilterToggle"
+    type="button"
+    aria-expanded="false"
+    aria-controls="historyFilterPopover"
+  >
+    Filtr historie
+    <span class="history-filter-count hidden" id="historyFilterCount">0</span>
+    <span class="history-filter-chevron" aria-hidden="true"></span>
+  </button>
+
+  <div class="history-filter-popover hidden" id="historyFilterPopover" aria-label="Filtr historie">
+    <h3>Filtr historie</h3>
+    <label class="field">
+      <span>Období</span>
+      <select id="historyPeriodFilter">
+        <option value="all">Vše</option>
+        <option value="today">Dnes</option>
+        <option value="yesterday">Včera</option>
+        <option value="this-week">Tento týden</option>
+        <option value="last-week">Minulý týden</option>
+        <option value="this-month">Tento měsíc</option>
+        <option value="last-month">Minulý měsíc</option>
+        <option value="this-year">Tento rok</option>
+        <option value="last-year">Minulý rok</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Typ pohybu</span>
+      <select id="historyFilter">
+        <option value="all">Všechny pohyby</option>
+        <option value="in">Naskladnění</option>
+        <option value="out">Vyskladnění</option>
+      </select>
+    </label>
+    <div class="history-filter-actions">
+      <button class="btn btn-light" id="historyFilterClear" type="button">Vymazat</button>
+      <button class="btn btn-primary" id="historyFilterApply" type="button">Použít filtr</button>
+    </div>
+  </div>
+</div>

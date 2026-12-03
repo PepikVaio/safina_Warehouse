@@ -41,7 +41,6 @@
             <input data-supplier-name placeholder="Název" aria-label="Název" />
             <button
               class="btn btn-remove supplier-remove hidden"
-              data-permission="write"
               type="button"
               title="Odebrat dodavatele"
               aria-label="Odebrat dodavatele"
@@ -52,11 +51,11 @@
           <div class="supplier-row-fields">
             <input data-supplier-part-number placeholder="Objednací číslo" aria-label="Objednací číslo" />
             <input data-supplier-price type="number" inputmode="decimal" min="0" step="any" placeholder="Cena" aria-label="Cena" />
-            <input data-supplier-currency placeholder="Měna" aria-label="Měna" />
+            <input data-supplier-currency type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Měna" aria-label="Měna" />
           </div>
         </div>
       </template>
-      <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" data-permission="write" type="button">Přidat dodavatele</button>
+      <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" type="button">Přidat dodavatele</button>
 
       <hr class="form-section-divider full" />
       <div class="section-label full">Interní informace</div>
@@ -96,7 +95,7 @@
 
     <div class="dialog-footer">
       <button class="btn btn-light" id="cancelPart" type="button">Zrušit</button>
-      <button class="btn btn-primary" data-permission="write" type="submit">Uložit</button>
+      <button class="btn btn-primary" type="submit">Uložit</button>
     </div>
   </form>
 </dialog>

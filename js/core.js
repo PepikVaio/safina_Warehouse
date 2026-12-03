@@ -30,7 +30,6 @@ let pushNotificationDraftTouched = false;
 let pendingPushSubscription = null;
 let pendingPushSubscriptionCreated = false;
 let usersData = { users: [] }, usersFileSha = null, pendingInvite = null, pendingInviteError = "";
-let usersDraft = null;
 let currentImageData = null;
 let lastPartTap = { id: null, at: 0 };
 let currentLastLogin = null;
@@ -38,6 +37,8 @@ let currentAccessStatus = "";
 let accountResolved = false;
 let stockLoadMessage = "";
 let stockSearchTimer = null;
+let historyPeriodSelection = "all";
+let historyMovementSelection = "all";
 let notificationPollTimer = null;
 
 let qrScannerStream = null;
@@ -155,10 +156,13 @@ async function withButtonLoading(button, loadingText, action, textTarget=button)
 
   const target=textTarget||button;
   const originalText=target.textContent;
+  const resolvedLoadingText=loadingText&&typeof loadingText==="object"
+    ?loadingText[originalText.trim()]||loadingText.default||originalText
+    :loadingText;
   const wasDisabled=button.disabled;
 
   button.disabled=true;
-  target.textContent=loadingText;
+  target.textContent=resolvedLoadingText;
 
   try {
     return await action();
@@ -184,48 +188,6 @@ function openDialog(dialog, focusTarget=null) {
     if(target===dialog) dialog.tabIndex=-1;
     target.focus({preventScroll:true});
   });
-}
-
-function setSaveButtonState(button,hasChanges) {
-  if(!button) return;
-  button.dataset.noChanges=hasChanges?"false":"true";
-}
-
-function watchSaveButton(button,form,getSnapshot) {
-  if(!button||!form||typeof getSnapshot!=="function") return;
-  if(!button._saveWatcher) {
-    button._saveWatcher={form,getSnapshot,baseline:""};
-    const update=()=>{
-      const watcher=button._saveWatcher;
-      setSaveButtonState(button,JSON.stringify(watcher.getSnapshot())!==watcher.baseline);
-    };
-    button._saveUpdate=update;
-    form.addEventListener("input",update);
-    form.addEventListener("change",update);
-    if(button.type==="submit") {
-      button.addEventListener("click",event=>{
-        if(button.dataset.noChanges!=="true") return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        toast("Není co uložit.");
-      });
-    }
-  }
-  button._saveWatcher.form=form;
-  button._saveWatcher.getSnapshot=getSnapshot;
-  button._saveWatcher.baseline=JSON.stringify(getSnapshot());
-  setSaveButtonState(button,false);
-}
-
-function updateWatchedSaveButton(button) {
-  button?._saveUpdate?.();
-}
-
-function stopIfNothingToSave(button,event) {
-  if(button?.dataset.noChanges!=="true") return false;
-  event?.preventDefault();
-  toast("Není co uložit.");
-  return true;
 }
 
 // Obsluha událostí je v events.js.

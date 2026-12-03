@@ -95,6 +95,10 @@ async function verifyPendingInvite() {
     throw new Error("Tento účet je deaktivován.");
   }
 
+  if(match.inviteUsedAt) {
+    throw new Error("Tato pozvánka už byla použita. Požádej správce o novou.");
+  }
+
   if(match.inviteExpiresAt!==pendingInvite.inviteExpiresAt) {
     throw new Error("Pozvánka neodpovídá záznamu v users.json.");
   }
@@ -108,6 +112,63 @@ async function verifyPendingInvite() {
   }
 }
 
+
+async function consumePendingInvite() {
+  const tokenHash=await sha256Token(pendingInvite.token);
+
+  // Use GitHub's file SHA as a compare-and-swap guard. If two devices redeem
+  // the same link concurrently, only the first update can succeed.
+  for(let attempt=0;attempt<3;attempt++) {
+    const file=await apiGet("users.json");
+    if(!file?.content||!file.sha) {
+      throw new Error("Nelze ověřit jednorázové použití v users.json.");
+    }
+
+    const data=JSON.parse(decodeContent(file.content));
+    const user=(Array.isArray(data.users)?data.users:[]).find(
+      item=>typeof item.tokenHash==="string"&&item.tokenHash.toLowerCase()===tokenHash
+    );
+
+    if(!user||!isUserActive(user)) {
+      throw new Error("Pozvánka už není platná nebo byl uživatel odebrán.");
+    }
+    if(user.inviteUsedAt) {
+      throw new Error("Tato pozvánka už byla použita. Požádej správce o novou.");
+    }
+    if(
+      user.inviteExpiresAt!==pendingInvite.inviteExpiresAt||
+      user.firstName!==pendingInvite.firstName||
+      user.lastName!==pendingInvite.lastName||
+      user.role!==pendingInvite.role
+    ) {
+      throw new Error("Údaje pozvánky neodpovídají záznamu uživatele.");
+    }
+
+    user.inviteUsedAt=new Date().toISOString();
+    const response=await fetch(apiUrl("users.json"),{
+      method:"PUT",
+      headers:apiHeaders(),
+      body:JSON.stringify({
+        message:"Potvrzení jednorázové pozvánky",
+        content:encodeContent(JSON.stringify(data,null,2)),
+        sha:file.sha,
+        branch:profile().branch||"main"
+      })
+    });
+    const result=await response.json();
+
+    if(response.ok) {
+      usersData=data;
+      usersFileSha=result.content?.sha||file.sha;
+      return;
+    }
+
+    if(response.status===409) continue;
+    throw new Error(result.message||`Pozvánku se nepodařilo označit jako použitou (${response.status}).`);
+  }
+
+  throw new Error("Pozvánka nebo seznam uživatelů se právě změnil. Odkaz znovu otevři a zkus to ještě jednou.");
+}
 
 async function showPendingInviteDialog() {
   if(!pendingInvite&&!pendingInviteError) return;
@@ -133,7 +194,7 @@ async function showPendingInviteDialog() {
     saveButton.disabled=!pendingInvite;
     saveButton.textContent=isMobileDevice()&&!window.safinaIsStandalone?.()
       ?"Přidat na plochu a přihlásit"
-      :"Připojit";
+      :"Přihlásit";
   }
 
   if(saveStatus) {
@@ -220,6 +281,11 @@ async function saveInvite() {
       );
     }
 
+    if(saveStatus) {
+      saveStatus.textContent="Označuji pozvánku jako použitou…";
+    }
+    await consumePendingInvite();
+
     const name=`${pendingInvite.firstName} ${pendingInvite.lastName}`;
 
     history.replaceState(null,"",location.pathname+location.search);
@@ -235,8 +301,25 @@ async function saveInvite() {
   } catch(e) {
     if(oldProfile.token) {
       localStorage.setItem(PROFILE_KEY,JSON.stringify(oldProfile));
+      try {
+        await loadAll();
+      } catch {}
     } else {
       localStorage.removeItem(PROFILE_KEY);
+      currentRole="read";
+      currentUser=null;
+      currentUserTokenHash=null;
+      currentLastLogin=null;
+      currentAccessStatus="";
+      parts=[];
+      historyItems=[];
+      wishlistItems=[];
+      movementRequests=[];
+      pushSubscriptionItems=[];
+      fileState={data:null,history:null,wishlist:null,movementRequests:null,pushSubscriptions:null};
+      updateIdentity();
+      applyPermissions();
+      render();
     }
 
     if(saveStatus) {
@@ -248,7 +331,9 @@ async function saveInvite() {
 
   } finally {
     button.disabled=false;
-    button.textContent="Připojit";
+    button.textContent=isMobileDevice()&&!window.safinaIsStandalone?.()
+      ?"Přidat na plochu a přihlásit"
+      :"Přihlásit";
   }
 }
 
@@ -271,6 +356,9 @@ async function logout() {
 // =========================================================
 // SPRÁVA UŽIVATELŮ
 // =========================================================
+
+let usersListOrder=null;
+let usersListSeparatorHash=null;
 
 async function openUsers(mode="list") {
   if(!isAdmin()) {
@@ -298,10 +386,13 @@ async function openUsers(mode="list") {
         addDialog.close();
       }
 
-      usersDraft=JSON.parse(JSON.stringify(usersData));
+      if(!listDialog.open) {
+        const ordered=sortUsersForDisplay(usersData);
+        usersListOrder=ordered.map(item=>item.u.tokenHash);
+        usersListSeparatorHash=ordered.find(item=>!item.active)?.u.tokenHash||null;
+      }
 
       renderUsers();
-      watchSaveButton($("saveUsersList"),listDialog,()=>usersDraft);
 
       if(!listDialog.open) {
         openDialog(listDialog);
@@ -315,8 +406,6 @@ async function openUsers(mode="list") {
         listDialog.close();
       }
 
-      usersDraft=null;
-
       const userForm=$("userForm");
       const userSaveStatus=$("userSaveStatus");
 
@@ -329,10 +418,6 @@ async function openUsers(mode="list") {
       if(userSaveStatus) {
         userSaveStatus.textContent="";
       }
-
-      watchSaveButton($("saveUserButton"),userForm,()=>
-        [...userForm.querySelectorAll("input,select,textarea")].map(field=>field.value)
-      );
 
       if(!addDialog.open) {
         openDialog(addDialog,$("newUserFirst"));
@@ -371,7 +456,25 @@ async function refreshUsers() {
 
 function closeUsersDialog() {
   $("listUsersDialog")?.close();
-  usersDraft=null;
+}
+
+function sortUsersForDisplay(data) {
+  return data.users
+    .map((u,index)=>({u,index,active:isUserActive(u),role:u.role}))
+    .sort((a,b)=>{
+      const isWajsarA=a.u.firstName==="Josef"&&a.u.lastName==="Wajsar";
+      const isWajsarB=b.u.firstName==="Josef"&&b.u.lastName==="Wajsar";
+      if(isWajsarA!==isWajsarB) return isWajsarA?-1:1;
+      if(a.active!==b.active) return a.active?-1:1;
+
+      const roleOrder={admin:0,write:1,supervisor:2,read:3};
+      const ar=roleOrder[a.role]??99;
+      const br=roleOrder[b.role]??99;
+      if(ar!==br) return ar-br;
+
+      return a.u.lastName.localeCompare(b.u.lastName,"cs")
+        ||a.u.firstName.localeCompare(b.u.firstName,"cs");
+    });
 }
 
 function renderUsers() {
@@ -382,58 +485,27 @@ function renderUsers() {
     return;
   }
 
-  const data=usersDraft||usersData;
+  const data=usersData;
 
+  if(!usersListOrder) {
+    const ordered=sortUsersForDisplay(data);
+    usersListOrder=ordered.map(item=>item.u.tokenHash);
+    usersListSeparatorHash=ordered.find(item=>!item.active)?.u.tokenHash||null;
+  }
+
+  const orderIndex=new Map(usersListOrder.map((hash,index)=>[hash,index]));
   const sorted=data.users
-    .map((u,index)=>{
-      const original=usersDraft
-        ? usersData.users.find(x=>x.tokenHash===u.tokenHash)
-        : u;
-
-      return {
-        u,
-        index,
-        originalActive:isUserActive(original),
-        originalRole:original?.role
-      };
-    })
-    .sort((a,b)=>{
-      const isWajsarA=
-        a.u.firstName==="Josef"&&a.u.lastName==="Wajsar";
-
-      const isWajsarB=
-        b.u.firstName==="Josef"&&b.u.lastName==="Wajsar";
-
-      if(isWajsarA!==isWajsarB) return isWajsarA?-1:1;
-
-      if(a.originalActive!==b.originalActive) {
-        return a.originalActive?-1:1;
-      }
-
-      const roleOrder={
-        admin:0,
-        write:1,
-        supervisor:2,
-        read:3
-      };
-
-      const ar=roleOrder[a.originalRole]??99;
-      const br=roleOrder[b.originalRole]??99;
-
-      if(ar!==br) return ar-br;
-
-      return a.u.lastName.localeCompare(b.u.lastName,"cs")
-        ||a.u.firstName.localeCompare(b.u.firstName,"cs");
-    });
+    .map((u,index)=>({u,index}))
+    .sort((a,b)=>(orderIndex.get(a.u.tokenHash)??Number.MAX_SAFE_INTEGER)
+      -(orderIndex.get(b.u.tokenHash)??Number.MAX_SAFE_INTEGER));
 
   if(sorted.length===0) {
     renderListInBatches(list,[],()=>null,$("emptyUsersTemplate").content.cloneNode(true));
   } else {
     renderListInBatches(list,sorted,(item,position)=>{
-      const {u,index,originalActive}=item;
+      const {u,index}=item;
       const fragment=document.createDocumentFragment();
-      const previous=sorted[position-1];
-      if(position>0&&!originalActive&&previous?.originalActive) {
+      if(u.tokenHash===usersListSeparatorHash&&position>0) {
         const separator=document.createElement("div");
         separator.className="user-list-separator";
         fragment.append(separator);
@@ -460,9 +532,10 @@ function renderUsers() {
     if(!el||!list.contains(el)) return;
     const i=Number(el.closest(".user-row").dataset.index);
     const user=data.users[i];
+    const requestedRole=el.value;
     const ownHash=await sha256Token(profile().token);
 
-    if(user.tokenHash===ownHash&&el.value!=="admin") {
+    if(user.tokenHash===ownHash&&requestedRole!=="admin") {
       el.value=user.role;
       toast("Roli právě přihlášeného správce nelze změnit.");
       return;
@@ -470,7 +543,7 @@ function renderUsers() {
 
     if(
       user.role==="admin"&&
-      el.value!=="admin"&&
+      requestedRole!=="admin"&&
       isUserActive(user)&&
       data.users.filter(x=>x.role==="admin"&&isUserActive(x)).length===1
     ) {
@@ -479,7 +552,17 @@ function renderUsers() {
       return;
     }
 
-    user.role=el.value;
+    const tokenHash=user.tokenHash;
+    el.disabled=true;
+    try {
+      await persistUserChange(tokenHash,(nextData,nextUser)=>{
+        nextUser.role=requestedRole;
+      });
+      toast("Role uživatele byla uložena.");
+    } catch(error) {
+      toast(`Změnu role se nepodařilo uložit: ${error.message}`);
+      try { await refreshUsers(); } catch {}
+    }
     renderUsers();
   };
 
@@ -505,7 +588,19 @@ function renderUsers() {
         return;
       }
 
-      user.status=active?"deactive":"active";
+      const tokenHash=user.tokenHash;
+      const actionButton=toggle;
+      try {
+        await withButtonLoading(actionButton,active?"Deaktivuji…":"Aktivuji…",async()=>{
+          await persistUserChange(tokenHash,(nextData,nextUser)=>{
+            nextUser.status=active?"deactive":"active";
+          });
+        });
+        toast(active?"Uživatel byl deaktivován.":"Uživatel byl aktivován.");
+      } catch(error) {
+        toast(`Změnu stavu se nepodařilo uložit: ${error.message}`);
+        try { await refreshUsers(); } catch {}
+      }
       renderUsers();
       return;
     }
@@ -533,79 +628,54 @@ function renderUsers() {
         return;
       }
 
-      data.users.splice(i,1);
-
+      remove.disabled=true;
+      const rowToggle=remove.closest(".user-row")?.querySelector(".user-toggle");
+      try {
+        await withButtonLoading(rowToggle,"Odstraňuji…",async()=>{
+          await persistUserChange(u.tokenHash,(nextData,nextUser,nextUserIndex)=>{
+            nextData.users.splice(nextUserIndex,1);
+          });
+        });
+        toast("Uživatel byl odebrán.");
+      } catch(error) {
+        toast(`Uživatele se nepodařilo odebrat: ${error.message}`);
+        try { await refreshUsers(); } catch {}
+      }
       renderUsers();
     }
   };
-
-  updateWatchedSaveButton($("saveUsersList"));
 }
 
-async function saveUsersDraft() {
-  if($("saveUsersList")?.dataset.noChanges==="true") {
-    toast("Není co uložit.");
-    return;
-  }
-  if(!isAdmin()) {
-    return;
-  }
+async function persistUserChange(tokenHash,mutate) {
+  if(!isAdmin()) throw new Error("Tato akce je dostupná jen správci.");
 
-  if(!usersDraft) {
-    toast("Nejsou připraveny žádné změny.");
-    return;
-  }
+  return enqueueCommit(async()=>{
+    await refreshUsers();
+    const next=JSON.parse(JSON.stringify(usersData));
+    const index=next.users.findIndex(user=>user.tokenHash===tokenHash);
+    if(index<0) throw new Error("Uživatel už v seznamu není. Obnov seznam.");
 
-  const button=$("saveUsersList");
-
-  if(button) {
-    button.disabled=true;
-    button.textContent="Ukládám…";
-  }
-
-  const original=usersData;
-
-  try {
     const ownHash=await sha256Token(profile().token);
+    const target=next.users[index];
+    mutate(next,target,index);
 
-    const ownUser=usersDraft.users.find(
-      u=>u.tokenHash===ownHash
-    );
-
+    const ownUser=next.users.find(user=>user.tokenHash===ownHash);
     if(!ownUser||ownUser.role!=="admin"||!isUserActive(ownUser)) {
-      throw new Error("Vlastní účet správce nelze odebrat, deaktivovat ani mu změnit roli.");
+      throw new Error("Vlastní účet správce musí zůstat aktivní.");
+    }
+    if(!next.users.some(user=>user.role==="admin"&&isUserActive(user))) {
+      throw new Error("Nelze odebrat posledního aktivního správce.");
     }
 
-    const activeAdmins=usersDraft.users.filter(
-      u=>u.role==="admin"&&isUserActive(u)
-    );
-
-    if(activeAdmins.length===0) {
-      throw new Error("Nelze uložit seznam bez alespoň jednoho aktivního správce.");
+    const original=usersData;
+    usersData=next;
+    try {
+      await saveUsers();
+    } catch(error) {
+      usersData=original;
+      throw error;
     }
-
-    usersData=usersDraft;
-
-    await saveUsers();
-
-    usersDraft=null;
-
-    $("listUsersDialog")?.close();
-
-    toast("Změny byly uloženy.");
-
-  } catch(e) {
-    usersData=original;
-
-    renderUsers();
-    toast(`Změny se nepodařilo uložit: ${e.message}`);
-
-  } finally {
-    if(button) {
-      button.disabled=false;
-      button.textContent="Uložit";
-    }
-  }
+  });
 }
 
 async function saveUsers() {
@@ -624,8 +694,6 @@ async function saveUsers() {
 
 async function saveUser(e) {
   e.preventDefault();
-
-  if(stopIfNothingToSave($("saveUserButton"),e)) return;
 
   if(!isAdmin()) {
     return;
@@ -663,7 +731,8 @@ async function saveUser(e) {
         lastName,
         role,
         status:"active",
-        inviteExpiresAt
+        inviteExpiresAt,
+        inviteUsedAt:null
       };
 
       usersData.users.push(user);
@@ -807,7 +876,7 @@ async function shareInviteLink() {
     title:"Pozvánka do skladové aplikace",
     text:`Ahoj${name?` ${name}`:""}, zde je tvůj přístup do skladové aplikace.
 
-Otevři odkaz a klikni na Připojit:
+Otevři odkaz a zvol Přihlásit nebo Přidat na plochu a přihlásit:
 
 ${url}`
   };
@@ -816,14 +885,21 @@ ${url}`
     if(navigator.share) {
       await navigator.share(shareData);
       toast("Pozvánka byla předána ke sdílení.");
+      $("sendInviteDialog")?.close();
     } else {
       await navigator.clipboard.writeText(shareData.text);
       toast("Pozvánka byla zkopírována.");
+      $("sendInviteDialog")?.close();
     }
   } catch(e) {
-    if(e.name!=="AbortError") {
+    if(e.name==="AbortError") return;
+
+    try {
       await navigator.clipboard.writeText(shareData.text);
       toast("Pozvánka byla zkopírována.");
+      $("sendInviteDialog")?.close();
+    } catch(copyError) {
+      toast("Pozvánku se nepodařilo sdílet ani zkopírovat.");
     }
   }
 }

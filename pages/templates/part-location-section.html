@@ -1,46 +1,34 @@
-<template id="partLocationTitleTemplate">
-  <div class="section-label">Umístění</div>
-</template>
-
-<template id="partLocationPlaceTemplate">
-  <div class="part-location-place-section" data-location-place-section>
-    <span class="section-label hidden" data-location-place-label>Nové umístění</span>
-    <div class="part-location-place" data-location-place>
-      <select data-location-rack aria-label="Regál (volitelné)">
-        <option value="" selected></option>
-        <option value="Regál 1">Regál 1</option>
-        <option value="Regál 2">Regál 2</option>
-      </select>
-      <input data-location-box placeholder="Box nebo jiné umístění" aria-label="Box nebo jiné umístění" />
-      <button class="btn btn-remove part-location-remove hidden" data-permission="supervisor" type="button" title="Odebrat umístění" aria-label="Odebrat umístění" disabled tabindex="-1">×</button>
-    </div>
-  </div>
-</template>
-
-<template id="partLocationQuantityTemplate">
-  <div class="part-location-quantity" data-location-quantity>
-    <input data-location-qty type="number" inputmode="numeric" min="0" step="1" placeholder="Množství" aria-label="Množství" />
-    <input data-location-unit placeholder="Jednotka" aria-label="Jednotka" />
-  </div>
-</template>
-
-<template id="partLocationAddButtonTemplate">
-  <button class="btn btn-light btn-with-icon btn-add-row full" type="button" data-add-location>Přidat umístění</button>
-</template>
-
 <template id="partLocationSectionTemplate">
   <div class="part-location-section full" data-part-location-section>
-    <div data-location-title-host></div>
+    <div class="section-label" data-location-section-title>Umístění</div>
     <div class="part-location-list" data-location-list data-row-template="partLocationRowTemplate"></div>
-    <div data-location-footer-host></div>
+    <button class="btn btn-light btn-with-icon btn-add-row full" type="button" data-add-location>Přidat umístění</button>
   </div>
 </template>
 
 <template id="partLocationRowTemplate">
   <div class="part-location-row">
     <div class="part-location-fields">
-      <div data-location-place-host></div>
-      <div data-location-quantity-host></div>
+      <div class="part-location-place-section" data-location-place-section>
+        <span class="section-label hidden" data-location-place-label>Nové umístění</span>
+        <div class="part-location-place" data-location-place>
+          <select data-location-rack aria-label="Regál (volitelné)">
+            <option value="" selected></option>
+            <option value="Regál 1">Regál 1</option>
+            <option value="Regál 2">Regál 2</option>
+          </select>
+          <input data-location-box placeholder="Box nebo jiné umístění" aria-label="Box nebo jiné umístění" />
+          <button class="btn btn-remove part-location-remove hidden" type="button" title="Odebrat umístění" aria-label="Odebrat umístění" disabled tabindex="-1">×</button>
+        </div>
+      </div>
+      <div class="part-location-quantity" data-location-quantity>
+        <div class="part-location-quantity-labels hidden" data-location-quantity-labels aria-hidden="true">
+          <span>Množství</span>
+          <span>Jednotka</span>
+        </div>
+        <input data-location-qty type="number" inputmode="numeric" min="0" step="1" placeholder="Množství" aria-label="Množství" />
+        <input data-location-unit type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Jednotka" aria-label="Jednotka" />
+      </div>
     </div>
   </div>
 </template>

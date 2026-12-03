@@ -142,10 +142,6 @@ function bind() {
   // Seznam uživatelů
   on("closeUsers","click",closeUsersDialog);
   on("closeUsersList","click",closeUsersDialog);
-  on("saveUsersList","click",saveUsersDraft);
-  on("listUsersDialog","close",()=> {
-    usersDraft=null;
-  });
 
   // Přidání uživatele
   on("userForm","submit",saveUser);
@@ -174,9 +170,15 @@ function bind() {
   // Vyhledávání, filtry a QR skener
   on("searchInput","input",()=>{
     clearTimeout(stockSearchTimer);
-    stockSearchTimer=setTimeout(render,300);
+    stockSearchTimer=setTimeout(()=>{
+      const activeView=document.querySelector("#appView .view:not(.hidden)")?.id;
+      if(activeView==="stockView") render();
+      else if(activeView==="wishlistView") renderWishlist();
+      else if(activeView==="historyView") renderHistory();
+    },300);
   });
   on("stockFilter","change",render);
+  on("wishlistFilter","change",renderWishlist);
   on("takePhotoBtn","click",openQrScanner);
   on("mobileTakePhotoBtn","click",openQrScanner);
   on("partsTable","click",handlePartRowClick);
@@ -212,7 +214,14 @@ function bind() {
     }
 
     if(part) {
-      part.addEventListener("change",()=>updateMovementLocations(mode));
+      part.addEventListener("change",()=>{
+        if(mode==="in") {
+          $("receiptQty").value="";
+          $("receiptNewLocationSectionHost")?.replaceChildren();
+          $("receiptNewLocationSectionHost")?.classList.add("hidden");
+        }
+        updateMovementLocations(mode);
+      });
     }
 
     if(location) {
@@ -258,7 +267,14 @@ on("printBtn","click",printLabel);
 
 
   // Historie
-  on("historySearch","input",renderHistory);
-  on("historyFilter","change",renderHistory);
+  on("historyFilterToggle","click",toggleHistoryFilter);
+  on("historyFilterApply","click",applyHistoryFilter);
+  on("historyFilterClear","click",clearHistoryFilter);
+  document.addEventListener("click",event=>{
+    if(!event.target.closest?.("#historyFilterControl")) closeHistoryFilter();
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape") closeHistoryFilter();
+  });
 }
 

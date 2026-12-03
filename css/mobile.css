@@ -236,6 +236,9 @@ html.mobile-device .stat-card span { font-size: 10px; }
 html.mobile-device .stat-card strong { font-size: 21px; }
 html.mobile-device .toolbar { flex-direction: column; }
 html.mobile-device .search-wrap { max-width: none; min-height: var(--app-button-height); }
+html.mobile-device .history-filter-control { width: 100%; }
+html.mobile-device .history-filter-toggle { width: 100%; justify-content: space-between; }
+html.mobile-device .history-filter-popover { width: 100%; }
 html.mobile-device .nav-btn { padding: 12px 10px; font-size: 12px; }
 html.mobile-device .topbar { height: auto; min-height: 64px; padding: 10px 12px; }
 html.mobile-device .save-state { display: none; }
@@ -245,7 +248,8 @@ html.mobile-device .user-identity { width: 100%; text-align: right; font-size: 1
 html.mobile-device .admin-test { display: grid; }
 html.mobile-device .admin-test .btn { width: 100%; }
 html.mobile-device .top-actions #userManagementBtn { order: 3; }
-html.mobile-device .toolbar select { width: 100%; }
+html.mobile-device .toolbar select,
+html.mobile-device .toolbar-filter-trigger { width: 100%; }
 html.mobile-device .form-grid { grid-template-columns: 1fr; }
 html.mobile-device .field.full,
 html.mobile-device .section-label.full,

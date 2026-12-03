@@ -17,11 +17,11 @@
         <p><strong>Zařízení:</strong> <span id="detailMachine"></span></p>
         <p><strong>Interní karta:</strong> <span id="detailInternalCard"></span></p>
         <p id="detailTotalRow" data-permission="supervisor"><strong>Cel. množství:</strong> <span id="detailTotal"></span></p>
-        <p><strong>Min. množství:</strong> <span id="detailMinimum"></span></p>
+        <p data-permission="supervisor"><strong>Min. množství:</strong> <span id="detailMinimum"></span></p>
       </div>
     </div>
 
-    <section id="detailNoteSection">
+    <section id="detailNoteSection" data-permission="write">
       <div class="detail-note-content">
         <strong>Poznámka</strong>
         <div id="detailNoteText">Zatím bez poznámky.</div>
@@ -83,7 +83,7 @@
       <div class="detail-stock-movements">
         <button class="btn btn-light" id="detailStockIn" data-permission="supervisor">Naskladnit</button>
         <button class="btn btn-light" id="detailStockOut" data-permission="supervisor">Vyskladnit</button>
-        <button class="btn btn-light" id="detailPrint">Náhled QR</button>
+        <button class="btn btn-light" id="detailPrint" data-permission="supervisor">Náhled QR</button>
       </div>
     </div>
   </div>

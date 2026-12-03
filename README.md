@@ -6,7 +6,7 @@ Webová aplikace používá GitHub Pages pro rozhraní a soukromý repozitář `
 
 ### HTML
 - `index.html` obsahuje společnou hlavičku a pořadí HTML fragmentů a JavaScript souborů v atributech `data-html-files` a `data-app-scripts`.
-- `pages/lists/` obsahuje HTML jednotlivých seznamů; `pages/dialogs/` obsahuje statickou strukturu dialogů. Skladový seznam má v HTML oddělenou šablonu řádku pro desktopovou tabulku a mobilní kartu; JavaScript doplňuje do zvolené varianty společná data.
+- `pages/tabs/` obsahuje jednotlivé záložky; každý soubor má vlastní záhlaví i seznam. `pages/filters/` obsahuje samostatné filtry záložek a `pages/dialogs/` statickou strukturu dialogů. Skladová záložka má v HTML oddělenou šablonu řádku pro desktopovou tabulku a mobilní kartu; JavaScript doplňuje do zvolené varianty společná data.
 - Pořadí záhlaví tabulky upravíš přesunutím příslušných `<th data-column="…">` v HTML. Tělo tabulky se při vykreslení páruje podle `data-column`, takže sloupce můžeš přeskupit bez přepisování JavaScriptu.
 
 ### CSS

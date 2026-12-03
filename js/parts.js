@@ -22,7 +22,6 @@ function wireSupplierRow(row) {
   remove.onclick=()=>{
     row.remove();
     updateSupplierRemoveButtons();
-    updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
   };
 }
 
@@ -35,7 +34,6 @@ function addSupplierRow(s={name:"",partNumber:"",price:"",currency:""}) {
 
   supplierList.append(row);
   updateSupplierRemoveButtons();
-  updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
 }
 
 function updateSupplierRemoveButtons() {
@@ -74,7 +72,6 @@ function wirePartLocationRow(row) {
   if(remove) remove.onclick=()=>{
     row.remove();
     updatePartLocationRemoveButtons();
-    updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
   };
 }
 
@@ -82,20 +79,9 @@ function getPartLocationRowTemplate() {
   return $("partLocationRowTemplate");
 }
 
-function clonePartLocationRow({includePlace=true,includeQuantity=true}={}) {
+function clonePartLocationRow() {
   const row=getPartLocationRowTemplate()?.content?.firstElementChild?.cloneNode(true);
   if(!row) return null;
-
-  const placeHost=row.querySelector("[data-location-place-host]");
-  const quantityHost=row.querySelector("[data-location-quantity-host]");
-  if(includePlace) {
-    const place=$("partLocationPlaceTemplate")?.content?.firstElementChild?.cloneNode(true);
-    if(place) placeHost.replaceWith(place);
-  }
-  if(includeQuantity) {
-    const quantity=$("partLocationQuantityTemplate")?.content?.firstElementChild?.cloneNode(true);
-    if(quantity) quantityHost.replaceWith(quantity);
-  }
   return row;
 }
 
@@ -113,15 +99,10 @@ function mountPartLocationSection() {
 
   section.id="partLocationSection";
   const list=section.querySelector("[data-location-list]");
-  const title=$("partLocationTitleTemplate")?.content?.firstElementChild?.cloneNode(true);
-  const addButton=$("partLocationAddButtonTemplate")?.content?.firstElementChild?.cloneNode(true);
   list.id="partLocations";
-  if(title) section.querySelector("[data-location-title-host]").append(title);
-  if(addButton) {
-    addButton.id="addPartLocation";
-    addButton.addEventListener("click",()=>addPartLocationRow());
-    section.querySelector("[data-location-footer-host]").append(addButton);
-  }
+  const addButton=section.querySelector("[data-add-location]");
+  addButton.id="addPartLocation";
+  addButton.addEventListener("click",()=>addPartLocationRow());
   host.append(section);
   return section;
 }
@@ -137,7 +118,6 @@ function addPartLocationRow(location=null) {
   wirePartLocationRow(row);
   locationList.append(row);
   updatePartLocationRemoveButtons();
-  updateWatchedSaveButton($("partForm")?.querySelector('button[type="submit"]'));
 }
 
 function updatePartLocationRemoveButtons() {
@@ -212,14 +192,6 @@ function openPart(id) {
     }).catch(()=>{});
   }
 
-  const form=$("partForm");
-  const saveButton=form?.querySelector('button[type="submit"]');
-  watchSaveButton(saveButton,form,()=>({
-    fields:[...form.querySelectorAll("input:not([type=button]):not([type=submit]),select,textarea")]
-      .map(field=>field.type==="file"?field.files?.[0]?.name||"":field.value),
-    suppliers:[...$("suppliers").children].map(row=>[...row.querySelectorAll("input")].map(input=>input.value)),
-    image:currentImageData?.name||""
-  }));
   openDialog($("partDialog"),$("partName"));
 }
 
@@ -290,7 +262,6 @@ function previewImage(e) {
 async function savePart(e) {
   e.preventDefault();
 
-  if(stopIfNothingToSave($("partForm")?.querySelector('button[type="submit"]'),e)) return;
 
   if(!requirePermission("editParts")) return;
 

@@ -112,6 +112,10 @@ body {
     margin-bottom: 14px
 }
 
+.toolbar-filters {
+    display: contents;
+}
+
 .search-wrap {
     display: flex;
     align-items: center;

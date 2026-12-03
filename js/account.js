@@ -15,17 +15,12 @@ function openSettings() {
     : $("loginDialog");
 
   if(dialog && !dialog.open) {
-    if(dialog.id==="loginDialog") {
-      const form=$("settingsForm");
-      watchSaveButton($("saveSettingsButton"),form,()=>[$("accessToken")?.value||""]);
-    }
     openDialog(dialog);
   }
 }
 
 async function saveSettings(e) {
   e.preventDefault();
-  if(stopIfNothingToSave($("saveSettingsButton"),e)) return;
 
   const token=$("accessToken")?.value.trim();
 

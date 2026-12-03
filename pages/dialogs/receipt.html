@@ -20,19 +20,26 @@
       <select id="receiptLocation" required></select>
     </label>
 
-    <!-- Spodní pole jsou vždy; horní pole a tlačítko se přidají pro nové umístění. -->
-    <div class="part-location-section full">
-      <div id="receiptNewLocationTitleHost"></div>
-      <div class="receipt-location-fields" id="receiptLocationFields"></div>
-      <div id="receiptAddLocationHost"></div>
+    <div class="full" id="receiptExistingQuantityHost">
+      <div class="part-location-quantity">
+        <div class="part-location-quantity-labels" data-location-quantity-labels aria-hidden="false">
+          <span>Množství *</span>
+          <span>Jednotka *</span>
+        </div>
+        <input id="receiptQty" type="number" inputmode="numeric" min="1" step="1" value="" required />
+        <input id="receiptUnit" type="text" pattern="[A-Za-zÁ-ž\s]+" required />
+      </div>
     </div>
+    <!-- Sekce, horní a spodní pole i tlačítko se skládají ze šablon v pages/templates/part-location-section.html. -->
+    <div class="full hidden" id="receiptNewLocationSectionHost" data-section-template="partLocationSectionTemplate"></div>
 
     <p class="inline-error full" id="receiptError"></p>
     </div>
 
     <div class="dialog-footer full">
       <button class="btn btn-light" id="receiptCancel" type="button">Zrušit</button>
-      <button class="btn btn-primary" id="receiptSubmit" data-permission="supervisor" type="submit">Uložit</button>
+      <button class="btn btn-primary" id="receiptSubmit" type="submit">Uložit</button>
     </div>
   </form>
+
 </dialog>
