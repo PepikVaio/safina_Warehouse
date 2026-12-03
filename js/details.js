@@ -222,6 +222,24 @@ function showDetail(id,returnToScanner=false) {
   setDetailText("detailMachine",p.machine);
   const detailNote=$("detailNoteText");
   if(detailNote) detailNote.textContent=String(p.note||"").trim()||"Zatím bez poznámky.";
+  const tagsElement=$("detailTags");
+  if(tagsElement) {
+    const tags=partTags(p);
+    tagsElement.replaceChildren();
+    if(tags.length) {
+      tags.forEach(tag=>{
+        const chip=document.createElement("span");
+        chip.className="detail-tag";
+        chip.textContent=tag;
+        tagsElement.append(chip);
+      });
+    } else {
+      const empty=document.createElement("span");
+      empty.className="muted detail-tags-empty";
+      empty.textContent="Zatím bez štítků.";
+      tagsElement.append(empty);
+    }
+  }
 
   const imageElement=$("detailImage");
   detailImagePreviewSource="";

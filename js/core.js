@@ -47,6 +47,18 @@ let qrScannerLibrary = null;
 
 const total = p => (p.locations || []).reduce((n,l)=>n + (Number(l.qty)||0),0);
 const partUnit = p => String(p?.unit||p?.locations?.find(location=>location.unit)?.unit||"ks");
+const partTags = part => {
+  const values=Array.isArray(part?.tags)
+    ? part.tags
+    : typeof part?.tags==="string"?part.tags.split(","):[];
+  const seen=new Set();
+  return values.map(value=>String(value??"").trim()).filter(tag=>{
+    const key=tag.toLocaleLowerCase("cs-CZ");
+    if(!tag||seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
 const formatLocation = location => {
   const rack=String(location?.rack||"").trim();
   const box=String(location?.box||"").trim();

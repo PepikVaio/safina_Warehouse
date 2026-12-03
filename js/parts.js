@@ -156,6 +156,7 @@ function openPart(id) {
   $("partMachine").value=p?.machine||"";
   $("partMinimum").value=p?.minimumQty??"";
   $("partNote").value=p?.note||"";
+  $("partTags").value=partTags(p).join(", ");
 
   locationSection.classList.toggle("hidden",!!p);
   const locationRows=$("partLocations");
@@ -307,6 +308,7 @@ async function savePart(e) {
     machine:$("partMachine").value.trim(),
     minimumQty:Math.max(0,Number($("partMinimum").value)||0),
     note:$("partNote").value.trim(),
+    tags:partTags({tags:$("partTags").value.split(/[;,\n]/)}),
 
     suppliers:[...$("suppliers").children]
       .map(r=>({

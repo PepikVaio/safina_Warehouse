@@ -228,6 +228,7 @@ function render() {
       p.costCenter,
       p.machine,
       p.note,
+      ...partTags(p),
       ...(p.suppliers||[]).flatMap(s=>[s.name,s.price])
     ].join(" ").toLocaleLowerCase("cs-CZ");
 
@@ -415,6 +416,7 @@ function renderHistory() {
       }))
     : [];
 
+  const partsById=new Map(parts.map(part=>[part.id,part]));
   const rows=[...historyItems,...pendingRows]
     .map((h,index)=>({
       ...h,
@@ -423,7 +425,7 @@ function renderHistory() {
     .filter(h=>
       (historyMovementSelection==="all"||h.type===historyMovementSelection)&&
       historyDateMatches(h.at,historyPeriodSelection,now)&&
-      [h.user,h.partName,h.partId,h.location,h.type]
+      [h.user,h.partName,h.partId,h.location,h.type,...partTags(partsById.get(h.partId))]
         .join(" ")
         .toLocaleLowerCase("cs-CZ")
         .includes(q)
@@ -614,6 +616,7 @@ function renderWishlist() {
     const searchable=[
       part?.name,part?.partNumber,part?.id,part?.internalCard,
       part?.costCenter,part?.machine,part?.note,
+      ...partTags(part),
       ...(part?.suppliers||[]).flatMap(supplier=>[supplier.name,supplier.price]),
       group.partName,group.partId,
       ...group.requests.flatMap(request=>[request.user,wishlistDateKey(request.at)]),

@@ -514,6 +514,46 @@
     margin-top: 8px;
 }
 
+#detailTagsSection {
+    margin-top: 8px;
+}
+
+#detailTagsSection h3 {
+    margin-top: 12px;
+}
+
+.detail-tags-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 0 7px;
+    white-space: nowrap;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.detail-tag {
+    flex: 0 0 auto;
+    max-width: 260px;
+    overflow: hidden;
+    padding: 6px 11px;
+    border: 1px solid #e1e6ee;
+    border-radius: 999px;
+    background: #f3f5f8;
+    color: #344054;
+    font-size: 12px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.detail-tags-empty {
+    flex: 0 0 auto;
+}
+
 .detail-note-content {
     font-size: 13px;
     line-height: 1.5;
