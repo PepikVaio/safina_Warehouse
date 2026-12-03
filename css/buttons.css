@@ -229,6 +229,10 @@ button:disabled {
     --icon: url("../assets/icons/heart.svg");
 }
 
+.detail-order-add {
+    --icon: url("../assets/icons/shopping-cart-plus.svg");
+}
+
 .detail-wishlist::before {
     content: "";
     width: var(--app-button-icon-size);

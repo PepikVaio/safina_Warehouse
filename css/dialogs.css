@@ -515,11 +515,7 @@
 }
 
 #detailTagsSection {
-    margin-top: 8px;
-}
-
-#detailTagsSection h3 {
-    margin-top: 12px;
+    margin-top: 16px;
 }
 
 .detail-tags-strip {
@@ -564,7 +560,8 @@
     margin-bottom: 6px;
 }
 
-#detailNoteText {
+.detail-note-text {
+    display: block;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }

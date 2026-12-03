@@ -117,7 +117,7 @@ def main():
     now = datetime.now(timezone.utc)
     payload = json.dumps({
         "title": "",
-        "body": "Čeká nový skladový pohyb ke schválení.",
+        "body": "Čeká nový požadavek ke schválení.",
         "url": app_url,
     }, ensure_ascii=False)
     delivery_count = 0

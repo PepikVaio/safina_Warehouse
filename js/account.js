@@ -356,12 +356,13 @@ async function loadAll() {
     parts=[];
     historyItems=[];
     wishlistItems=[];
+    orderItems=[];
     movementRequests=[];
     pushSubscriptionItems=[];
     stockLoadMessage=currentAccessStatus==="deactive"
       ? "Přístup uživatele je deaktivovaný."
       : "Přístup do skladu není aktivní.";
-    fileState={data:null,history:null,wishlist:null,movementRequests:null,pushSubscriptions:null};
+    fileState={data:null,history:null,wishlist:null,orders:null,movementRequests:null,pushSubscriptions:null};
 
     setState(
       currentAccessStatus==="deactive"
@@ -416,12 +417,13 @@ async function loadAll() {
   render();
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
 
-  let d,h,w;
+  let d,h,w,o;
   try {
-    [d,h,w]=await Promise.all([
+    [d,h,w,o]=await Promise.all([
       readJson("data.json",{parts:[]}),
       readJson("history.json",{items:[]}),
-      readJson("wishlist.json",{items:[]})
+      readJson("wishlist.json",{items:[]}),
+      readJson("orders.json",{items:[]})
     ]);
   } catch(error) {
     hideToast();
@@ -440,6 +442,7 @@ async function loadAll() {
 
   historyItems=h.value.items||[];
   wishlistItems=w.value.items||[];
+  orderItems=Array.isArray(o.value.items)?o.value.items:[];
 
   if(isSupervisor()) {
     const ownName=`${currentUser.firstName} ${currentUser.lastName}`;
@@ -473,6 +476,7 @@ async function loadAll() {
     data:d.sha,
     history:h.sha,
     wishlist:w.sha,
+    orders:o.sha,
     movementRequests:m.sha,
     pushSubscriptions:ps.sha
   };

@@ -7,6 +7,7 @@ Webová aplikace používá GitHub Pages pro rozhraní a soukromý repozitář `
 ### HTML
 - `index.html` obsahuje společnou hlavičku a pořadí HTML fragmentů a JavaScript souborů v atributech `data-html-files` a `data-app-scripts`.
 - `pages/tabs/` obsahuje jednotlivé záložky; každý soubor má vlastní záhlaví i seznam. `pages/filters/` obsahuje samostatné filtry záložek a `pages/dialogs/` statickou strukturu dialogů. Skladová záložka má v HTML oddělenou šablonu řádku pro desktopovou tabulku a mobilní kartu; JavaScript doplňuje do zvolené varianty společná data.
+- Štítkový filtr přidáš bez úpravy JavaScriptu do `pages/filters/stock.html` jako další možnost: `<option value="tag:Název">Štítek: Název</option>`. Text za `tag:` musí odpovídat štítku uloženému u karty; porovnání ignoruje velikost písmen.
 - Pořadí záhlaví tabulky upravíš přesunutím příslušných `<th data-column="…">` v HTML. Tělo tabulky se při vykreslení páruje podle `data-column`, takže sloupce můžeš přeskupit bez přepisování JavaScriptu.
 
 ### CSS

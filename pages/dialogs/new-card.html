@@ -29,35 +29,6 @@
       </div>
 
       <hr class="form-section-divider full" />
-      <div class="section-label full">Dodavatelé</div>
-      <div
-        class="supplier-list full"
-        id="suppliers"
-        data-row-template="supplierRowTemplate"
-      ></div>
-      <template id="supplierRowTemplate">
-        <div class="supplier-row">
-          <div class="supplier-row-heading">
-            <input data-supplier-name placeholder="Název" aria-label="Název" />
-            <button
-              class="btn btn-remove supplier-remove hidden"
-              type="button"
-              title="Odebrat dodavatele"
-              aria-label="Odebrat dodavatele"
-              disabled
-              tabindex="-1"
-            >×</button>
-          </div>
-          <div class="supplier-row-fields">
-            <input data-supplier-part-number placeholder="Objednací číslo" aria-label="Objednací číslo" />
-            <input data-supplier-price type="number" inputmode="decimal" min="0" step="any" placeholder="Cena" aria-label="Cena" />
-            <input data-supplier-currency type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Měna" aria-label="Měna" />
-          </div>
-        </div>
-      </template>
-      <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" type="button">Přidat dodavatele</button>
-
-      <hr class="form-section-divider full" />
       <div class="section-label full">Interní informace</div>
 
       <div class="part-info-row part-info-row--1-2 full">
@@ -91,6 +62,37 @@
         <span>Štítky</span>
         <input id="partTags" type="text" placeholder="Např. hydraulika, filtr, T6" />
       </label>
+
+      <hr class="form-section-divider full" />
+      <div class="section-label full">Dodavatelé</div>
+      <div
+        class="supplier-list full"
+        id="suppliers"
+        data-row-template="supplierRowTemplate"
+      ></div>
+      <template id="supplierRowTemplate">
+        <div class="supplier-row">
+          <div class="supplier-row-heading">
+            <input data-supplier-name placeholder="Název" aria-label="Název" />
+            <button
+              class="btn btn-remove supplier-remove hidden"
+              type="button"
+              title="Odebrat dodavatele"
+              aria-label="Odebrat dodavatele"
+              disabled
+              tabindex="-1"
+            >×</button>
+          </div>
+          <div class="supplier-row-fields">
+            <input data-supplier-part-number placeholder="Objednací číslo" aria-label="Objednací číslo" />
+            <input data-supplier-price type="number" inputmode="decimal" min="0" step="any" placeholder="Cena" aria-label="Cena" />
+            <input data-supplier-currency type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Měna" aria-label="Měna" />
+          </div>
+        </div>
+      </template>
+      <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" type="button">Přidat dodavatele</button>
+
+
 
       <hr class="form-section-divider full" />
       <!-- Sekce, horní a spodní pole i tlačítko se skládají ze šablon v pages/templates/part-location-section.html. -->

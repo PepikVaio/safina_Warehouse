@@ -5,6 +5,8 @@ let movementSavePending=false;
 let movementSaveRunning=false;
 let wishlistSavePending=false;
 let wishlistSaveRunning=false;
+let orderSavePending=false;
+let orderSaveRunning=false;
 let commitQueue=Promise.resolve();
 let manualCommitCount=0;
 
@@ -240,6 +242,103 @@ async function saveWishlistNow() {
   }
 
   throw new Error("Seznam mezitím upravil jiný uživatel. Zkus požadavek znovu.");
+}
+
+function queueOrderSave() {
+  orderSavePending=true;
+  if(orderSaveRunning) return;
+  void flushOrderSaves();
+}
+
+async function flushOrderSaves() {
+  if(orderSaveRunning||!orderSavePending) return;
+  orderSaveRunning=true;
+
+  try {
+    while(orderSavePending) {
+      orderSavePending=false;
+      await enqueueCommit(saveOrdersNow);
+    }
+  } catch(error) {
+    orderSavePending=false;
+    toast(`Položku se nepodařilo uložit do objednávek. ${error.message}`);
+  } finally {
+    orderSaveRunning=false;
+  }
+
+  if(orderSavePending) void flushOrderSaves();
+}
+
+async function saveOrdersNow() {
+  if(!hasActiveAccess()) throw new Error("Uživatel už nemá aktivní přístup.");
+
+  for(let attempt=0;attempt<3;attempt++) {
+    const current=await readJson("orders.json",{items:[]});
+    const sharedItems=Array.isArray(current.value.items)?current.value.items:[];
+    const merged=[];
+    const knownItems=new Set();
+
+    [...sharedItems,...orderItems].forEach(item=>{
+      const key=item.id?`id:${item.id}`:JSON.stringify([item.partId,item.at,item.user]);
+      if(knownItems.has(key)) return;
+      knownItems.add(key);
+      merged.push(item);
+    });
+
+    const body={
+      message:"Přidání dílu do objednávek",
+      content:encodeContent(JSON.stringify({items:merged},null,2)),
+      branch:profile().branch||"main"
+    };
+
+    if(current.sha) body.sha=current.sha;
+
+    const response=await fetch(apiUrl("orders.json",REPO_NAME),{
+      method:"PUT",
+      headers:apiHeaders(),
+      body:JSON.stringify(body)
+    });
+    const result=await response.json();
+
+    if(response.status===409) continue;
+    if(!response.ok) {
+      const reason=response.status===403
+        ? "GitHub token tohoto účtu musí mít oprávnění zapisovat soubory v datovém repozitáři."
+        : result.message||`GitHub API: ${response.status}`;
+      throw new Error(reason);
+    }
+
+    fileState.orders=result.content?.sha||null;
+    orderItems=merged;
+    return;
+  }
+
+  throw new Error("Seznam mezitím upravil jiný uživatel. Zkus akci znovu.");
+}
+
+function orderItemFromRequest(request,approvedBy="") {
+  const item={
+    id:request.id,
+    at:request.requestedAt||request.at||new Date().toISOString(),
+    user:request.requestedBy||request.user||"Neznámý uživatel",
+    partId:request.partId,
+    partName:request.partName,
+    partNumber:request.partNumber||"",
+    supplier:request.supplier||"",
+    suppliers:Array.isArray(request.suppliers)?request.suppliers:[],
+    partNote:request.partNote||"",
+    internalCard:request.internalCard||"",
+    price:request.price||"",
+    currency:request.currency||"",
+    expectedAt:request.expectedAt||"",
+    received:Boolean(request.received),
+    note:request.note||""
+  };
+  if(approvedBy) {
+    item.approvedBy=approvedBy;
+    item.approvedAt=new Date().toISOString();
+  }
+  return item;
 }
 
 async function saveMovementRequestsNow(change,actorRole) {

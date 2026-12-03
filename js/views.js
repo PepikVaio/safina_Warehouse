@@ -154,7 +154,8 @@ function switchView(view) {
   const activeScreen={
     stock: "stockView",
     history: "historyView",
-    wishlist: "wishlistView"
+    wishlist: "wishlistView",
+    orders: "ordersView"
   }[view];
 
   $(activeScreen)?.classList.remove("hidden");
@@ -165,6 +166,10 @@ function switchView(view) {
 
   if(view==="wishlist") {
     renderWishlist();
+  }
+
+  if(view==="orders") {
+    renderOrders();
   }
 }
 
@@ -234,13 +239,17 @@ function render() {
 
     const qty=total(p);
     const min=Number(p.minimumQty)||0;
+    const selectedTag=f.startsWith("tag:")
+      ? f.slice(4).trim().toLocaleLowerCase("cs-CZ")
+      : "";
+    const matchesFilter=f.startsWith("tag:")
+      ? !!selectedTag&&partTags(p).some(tag=>tag.toLocaleLowerCase("cs-CZ")===selectedTag)
+      : f==="all"||
+        (f==="in"&&qty>0)||
+        (f==="empty"&&qty===0)||
+        (f==="low"&&min>0&&qty<min);
 
-    return t.includes(q)&&(
-      f==="all"||
-      (f==="in"&&qty>0)||
-      (f==="empty"&&qty===0)||
-      (f==="low"&&min>0&&qty<min)
-    );
+    return t.includes(q)&&matchesFilter;
   });
 
   const mobileList=$("partsList");
@@ -401,7 +410,11 @@ function renderHistory() {
   const knownRequestIds=new Set(historyItems.map(item=>item.requestId).filter(Boolean));
   const pendingRows=canReviewMovementRequests()
     ? movementRequests
-      .filter(request=>request.status==="pending"&&!knownRequestIds.has(request.id))
+      .filter(request=>
+        request.status==="pending"&&
+        (request.type==="in"||request.type==="out")&&
+        !knownRequestIds.has(request.id)
+      )
       .map(request=>({
         requestId:request.id,
         status:"pending",
@@ -587,6 +600,76 @@ function clearHistoryFilter() {
 // WISHLIST
 // =========================================================
 
+function renderOrders() {
+  const list=$("ordersList");
+  const table=$("ordersTable");
+  if(!list||!table) return;
+
+  const query=$("searchInput").value.trim().toLocaleLowerCase("cs-CZ");
+  const items=orderItems
+    .slice()
+    .sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")))
+    .filter(item=>[
+      item.partName,item.partId,item.user,item.supplier,item.partNumber,
+      item.internalCard,item.price,item.currency,item.partNote,item.note
+    ].join(" ").toLocaleLowerCase("cs-CZ").includes(query));
+
+  const mobileDevice=isMobileDevice();
+  if(mobileDevice) {
+    clearBatchedList(table);
+    renderListInBatches(list,items,item=>{
+      const row=$("orderMobileRowTemplate").content.firstElementChild.cloneNode(true);
+      row.dataset.orderId=item.id;
+      row.querySelector("[data-order-name]").textContent=item.partName||item.partId||"—";
+      row.querySelector("[data-order-created]").textContent=`Objednáno ${dateTimeText(item.at)} · ${item.user||"—"}`;
+      row.querySelector("[data-order-supplier]").textContent=`${item.supplier||"Bez dodavatele"} · ${item.partNumber||"Bez objednacího čísla"}`;
+      row.querySelector("[data-order-internal-card]").textContent=`Interní karta: ${item.internalCard||"—"}`;
+      row.querySelector("[data-order-price]").textContent=`Cena: ${[item.price,item.currency].filter(Boolean).join(" ")||"—"}`;
+      const partNote=row.querySelector("[data-order-part-note]");
+      partNote.textContent=item.partNote?`Poznámka z karty: ${item.partNote}`:"";
+      partNote.classList.toggle("hidden",!item.partNote);
+      row.querySelector("[data-order-received]").checked=Boolean(item.received);
+      row.querySelector("[data-order-expected]").value=item.expectedAt||"";
+      row.querySelector("[data-order-note]").value=item.note||"";
+      return row;
+    },'<p class="table-message">Objednávky jsou prázdné.</p>');
+  } else {
+    clearBatchedList(list);
+    renderListInBatches(table,items,item=>{
+      const row=$("orderDesktopRowTemplate").content.firstElementChild.cloneNode(true);
+      row.dataset.orderId=item.id;
+      row.querySelector("[data-order-created]").textContent=dateTimeText(item.at);
+      row.querySelector("[data-order-user]").textContent=item.user||"—";
+      row.querySelector("[data-order-name]").textContent=item.partName||item.partId||"—";
+      const partNote=row.querySelector("[data-order-part-note]");
+      partNote.textContent=item.partNote||"";
+      partNote.classList.toggle("hidden",!item.partNote);
+      row.querySelector("[data-order-supplier]").textContent=item.supplier||"—";
+      row.querySelector("[data-order-number]").textContent=item.partNumber||"—";
+      row.querySelector("[data-order-internal-card]").textContent=item.internalCard||"—";
+      row.querySelector("[data-order-price]").textContent=[item.price,item.currency].filter(Boolean).join(" ")||"—";
+      row.querySelector("[data-order-expected]").value=item.expectedAt||"";
+      row.querySelector("[data-order-received]").checked=Boolean(item.received);
+      row.querySelector("[data-order-note]").value=item.note||"";
+      return row;
+    },'<tr><td colspan="9">Objednávky jsou prázdné.</td></tr>');
+  }
+}
+
+function saveOrderField(event) {
+  const input=event.target.closest("[data-order-received], [data-order-expected], [data-order-note]");
+  const row=input?.closest("[data-order-id]");
+  if(!input||!row) return;
+  const item=orderItems.find(order=>String(order.id)===row.dataset.orderId);
+  if(!item) return;
+
+  if(input.hasAttribute("data-order-received")) item.received=input.checked;
+  else if(input.hasAttribute("data-order-expected")) item.expectedAt=input.value;
+  else item.note=input.value;
+  queueOrderSave();
+  renderOrders();
+}
+
 function renderWishlist() {
   const table=$("wishlistTable");
   if(!table) return;
@@ -732,7 +815,7 @@ function renderNotifications() {
   const partsById=new Map(parts.map(part=>[part.id,part]));
   const remainingByPart=new Map();
   const remainderByRequest=new Map();
-  pending.forEach(request=>{
+  pending.filter(request=>request.type==="in"||request.type==="out").forEach(request=>{
     const part=partsById.get(request.partId);
     let remaining=remainingByPart.has(request.partId)
       ? remainingByPart.get(request.partId)
@@ -743,6 +826,17 @@ function renderNotifications() {
   });
 
   renderListInBatches(list,pending,request=>{
+    if(request.type==="order") {
+      return `
+        <article class="user-row movement-request-row movement-request-row--order">
+          <span class="user-row-info">
+            <strong>Objednávka: ${esc(request.partName||"—")}</strong>
+            <small>Požadavek od ${esc(request.requestedBy||"—")} · ${dateTimeText(request.requestedAt)}</small>
+            <small>${esc(request.supplier||"Bez dodavatele")} · ${esc(request.partNumber||request.partId||"")}</small>
+          </span>
+        </article>`;
+    }
+
     const qty=Number(request.qty)||0;
     const delta=request.type==="in"?`+${qty}`:`−${qty}`;
     const remainder=remainderByRequest.get(request.id)||0;
@@ -755,7 +849,7 @@ function renderNotifications() {
           <small>${esc(formatLocation(request.location)||"—")} · ${delta} ${esc(request.unit||partUnit(parts.find(part=>part.id===request.partId)))} (celkem zůstane ${Math.max(0,remainder)} ${esc(request.unit||partUnit(parts.find(part=>part.id===request.partId)))})</small>
         </span>
       </article>`;
-  },'<p class="muted">Žádné pohyby nečekají na schválení.</p>');
+  },'<p class="muted">Žádné požadavky nečekají na schválení.</p>');
 
   const status=$("notificationsStatus");
   if(status) status.textContent="";

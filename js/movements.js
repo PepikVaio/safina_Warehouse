@@ -735,11 +735,13 @@ async function saveNotifications() {
       );
       if(!batch.length) return false;
       const approved=batch;
+      const approvedMovements=approved.filter(request=>request.type==="in"||request.type==="out");
+      const approvedOrders=approved.filter(request=>request.type==="order");
       const nextParts=parts.map(part=>({...part,locations:(part.locations||[]).map(location=>({...location}))}));
       const nextHistory=historyItems.map(item=>({...item}));
       const reviewer=`${currentUser.firstName} ${currentUser.lastName}`;
 
-      for(const request of approved) {
+      for(const request of approvedMovements) {
         if(nextHistory.some(item=>item.requestId===request.id)) continue;
         const part=nextParts.find(item=>item.id===request.partId);
         if(!part) throw new Error(`Karta ${request.partId} už ve skladu není.`);
@@ -786,6 +788,17 @@ async function saveNotifications() {
       const historyChanged=nextHistory.length!==historyItems.length;
       if(historyChanged) await commitAll(nextParts,nextHistory,true);
 
+      if(approvedOrders.length) {
+        const knownOrderIds=new Set(orderItems.map(item=>item.id));
+        orderItems=[
+          ...orderItems,
+          ...approvedOrders
+            .filter(request=>!knownOrderIds.has(request.id))
+            .map(request=>orderItemFromRequest(request,reviewer))
+        ];
+        await enqueueCommit(saveOrdersNow);
+      }
+
       const handledIds=new Set(batch.map(request=>request.id));
       if(handledIds.size) {
         await saveMovementRequestsNow(items=>items.filter(item=>!handledIds.has(item.id)),"reviewer");
@@ -796,7 +809,10 @@ async function saveNotifications() {
       notificationBatchIds.clear();
       renderNotifications();
       $("notificationsDialog")?.close();
-      toast(`Uloženo a schváleno: ${approved.length} pohybů.`);
+      const summary=[];
+      if(approvedMovements.length) summary.push(`${approvedMovements.length} pohybů`);
+      if(approvedOrders.length) summary.push(`${approvedOrders.length} objednávek`);
+      toast(`Uloženo a schváleno: ${summary.join(" a ")}.`);
       return true;
     });
     if(!approvedSomething) cancelNotifications();

@@ -8,7 +8,7 @@ self.addEventListener("push",event=>{
 
   const title=message.title||"";
   const options={
-    body:message.body||"Čeká nový skladový pohyb ke schválení.",
+    body:message.body||"Čeká nový požadavek ke schválení.",
     icon:"./assets/images/notification-192.png",
     badge:"./assets/images/notification-192.png",
     tag:message.tag||"safina-warehouse-review",

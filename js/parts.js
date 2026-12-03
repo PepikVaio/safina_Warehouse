@@ -136,8 +136,7 @@ function updatePartLocationRemoveButtons() {
 function openPart(id) {
   if(!requirePermission("editParts")) return;
 
-  const locationSection=mountPartLocationSection();
-  if(!locationSection) return;
+  if(!mountPartLocationSection()) return;
 
   const p=parts.find(x=>x.id===id);
 
@@ -158,7 +157,6 @@ function openPart(id) {
   $("partNote").value=p?.note||"";
   $("partTags").value=partTags(p).join(", ");
 
-  locationSection.classList.toggle("hidden",!!p);
   const locationRows=$("partLocations");
   [...locationRows.children].slice(1).forEach(row=>row.remove());
   const locationData=p?.locations?.length?p.locations:[{rack:"",box:"",qty:"",unit:""}];
@@ -270,32 +268,48 @@ async function savePart(e) {
   const old=parts.find(p=>p.id===id);
 
   const isNew=!old;
-  const newLocations=isNew?[...$("partLocations").children].map(row=>{
+  const formLocations=[...$("partLocations").children].map(row=>{
     const rack=row.querySelector("[data-location-rack]").value.trim();
     const box=row.querySelector("[data-location-box]").value.trim();
     const qtyValue=row.querySelector("[data-location-qty]").value.trim();
     const qty=qtyValue===""?0:Number(qtyValue);
     const unit=row.querySelector("[data-location-unit]").value.trim();
     return {rack,box,qty,unit};
-  }):[];
+  });
 
-  if(newLocations.some(location=>!Number.isInteger(location.qty)||location.qty<0)) {
+  if(formLocations.some(location=>!Number.isInteger(location.qty)||location.qty<0)) {
     toast("Zadej celé nezáporné množství pro každé umístění.");
     return;
   }
 
-  if(newLocations.some(location=>location.qty>0&&!location.rack&&!location.box)) {
+  if(formLocations.some(location=>location.qty>0&&!location.rack&&!location.box)) {
     toast("Vyplň regál nebo box pro každé umístění s množstvím.");
     return;
   }
 
-  if(newLocations.some(location=>location.qty>0&&!location.unit)) {
+  if(formLocations.some(location=>location.qty>0&&!location.unit)) {
     toast("Vyplň jednotku pro každé umístění s množstvím.");
     return;
   }
 
-  const savedLocations=newLocations.filter(location=>location.rack||location.box||location.qty>0)
-    .map(location=>({...location,stockedAt:location.qty>0?today():""}));
+  const oldLocations=Array.isArray(old?.locations)?old.locations:[];
+  const unusedOldLocationIndexes=new Set(oldLocations.map((_,index)=>index));
+  const locationKey=location=>`${String(location.rack||"").trim().toLocaleLowerCase("cs-CZ")}\u0000${String(location.box||"").trim().toLocaleLowerCase("cs-CZ")}`;
+  const savedLocations=formLocations
+    .map((location,index)=>{
+      const key=locationKey(location);
+      let oldIndex=oldLocations.findIndex((previous,previousIndex)=>
+        unusedOldLocationIndexes.has(previousIndex)&&locationKey(previous)===key
+      );
+      if(oldIndex<0&&unusedOldLocationIndexes.has(index)) oldIndex=index;
+      const previous=oldIndex>=0?oldLocations[oldIndex]:null;
+      if(oldIndex>=0) unusedOldLocationIndexes.delete(oldIndex);
+      return {
+        ...location,
+        stockedAt:previous?.stockedAt||(location.qty>0?today():"")
+      };
+    })
+    .filter(location=>location.rack||location.box||location.qty>0);
 
   const p={
     ...(old||{}),
@@ -319,7 +333,7 @@ async function savePart(e) {
       }))
       .filter(s=>s.name||s.partNumber||s.price||s.currency),
 
-    locations:old?.locations||savedLocations
+    locations:savedLocations
   };
 
   const imageFile=currentImageData;

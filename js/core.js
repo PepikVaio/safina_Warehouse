@@ -8,9 +8,9 @@ const isMobileDevice = () => window.safinaIsMobileDevice();
 
 document.documentElement.classList.toggle("mobile-device",isMobileDevice());
 
-let parts = [], historyItems = [], wishlistItems = [], selectedPartId = null, selectedHistoryKey = null, movementMode = "in", currentDetailId = null;
+let parts = [], historyItems = [], wishlistItems = [], orderItems = [], selectedPartId = null, selectedHistoryKey = null, movementMode = "in", currentDetailId = null;
 let wishlistDeletedPartIds = new Set();
-let fileState = { data: null, history: null, wishlist: null, movementRequests: null, pushSubscriptions: null };
+let fileState = { data: null, history: null, wishlist: null, orders: null, movementRequests: null, pushSubscriptions: null };
 let movementRequests = [];
 let movementRequestsRevision = 0;
 let pushSubscriptionItems = [];

@@ -224,7 +224,7 @@ function showDetail(id,returnToScanner=false) {
   if(detailNote) detailNote.textContent=String(p.note||"").trim()||"Zatím bez poznámky.";
   const tagsElement=$("detailTags");
   if(tagsElement) {
-    const tags=partTags(p);
+    const tags=partTags(p).sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
     tagsElement.replaceChildren();
     if(tags.length) {
       tags.forEach(tag=>{
@@ -235,7 +235,7 @@ function showDetail(id,returnToScanner=false) {
       });
     } else {
       const empty=document.createElement("span");
-      empty.className="muted detail-tags-empty";
+      empty.className="detail-note-text detail-tags-empty";
       empty.textContent="Zatím bez štítků.";
       tagsElement.append(empty);
     }
@@ -405,6 +405,72 @@ function addToWishlist() {
       ? "Tento díl už dnes ve Wishlistu máte."
       : "Požadavek přidán do Wishlistu.");
   }
+}
+
+function addToOrders() {
+  if(!hasActiveAccess()) return;
+
+  const part=parts.find(item=>item.id===currentDetailId);
+  if(!part) {
+    toast("Položka nebyla nalezena.");
+    return;
+  }
+
+  const now=new Date();
+  const monthAfter=new Date(now.getFullYear(),now.getMonth()+1,1);
+  monthAfter.setDate(Math.min(
+    now.getDate(),
+    new Date(monthAfter.getFullYear(),monthAfter.getMonth()+1,0).getDate()
+  ));
+  const expectedAt=`${monthAfter.getFullYear()}-${String(monthAfter.getMonth()+1).padStart(2,"0")}-${String(monthAfter.getDate()).padStart(2,"0")}`;
+  const user=`${currentUser.firstName} ${currentUser.lastName}`;
+  const id=crypto.randomUUID?.()||"O-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+  const suppliers=(part.suppliers||[]).map(supplier=>({...supplier}));
+  const firstSupplier=suppliers[0]||{};
+  const request={
+    id,
+    type:"order",
+    status:"pending",
+    requestedAt:now.toISOString(),
+    requestedBy:user,
+    partId:part.id,
+    partName:part.name,
+    partNumber:firstSupplier.partNumber||part.partNumber||"",
+    supplier:firstSupplier.name||"",
+    suppliers,
+    partNote:part.note||"",
+    internalCard:part.internalCard||"",
+    price:firstSupplier.price||"",
+    currency:firstSupplier.currency||"",
+    expectedAt,
+    received:false,
+    note:""
+  };
+  const returnToScanner=detailReturnToScanner;
+  detailReturnToScanner=false;
+  const finish=message=>{
+    $("detailDialog").close();
+    if(returnToScanner) {
+      void openQrScanner(`${message} Namiř kameru na další QR kód.`);
+    } else {
+      toast(message);
+    }
+  };
+
+  if(isSupervisor()) {
+    const button=$("detailAddToOrders");
+    void withButtonLoading(button,"Odesílám…",()=>saveMovementRequest(request))
+      .then(()=>finish("Požadavek na objednávku byl odeslán ke schválení."))
+      .catch(error=>{
+        detailReturnToScanner=returnToScanner;
+        toast(`Požadavek na objednávku se nepodařilo odeslat: ${error.message}`);
+      });
+    return;
+  }
+
+  orderItems=[...orderItems,orderItemFromRequest(request)];
+  queueOrderSave();
+  finish("Přidáno do objednávek.");
 }
 
 

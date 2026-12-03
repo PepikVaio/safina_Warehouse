@@ -175,6 +175,7 @@ function bind() {
       if(activeView==="stockView") render();
       else if(activeView==="wishlistView") renderWishlist();
       else if(activeView==="historyView") renderHistory();
+      else if(activeView==="ordersView") renderOrders();
     },300);
   });
   on("stockFilter","change",render);
@@ -187,6 +188,8 @@ function bind() {
   on("wishlistList","click",handlePartRowClick);
   on("historyTable","click",handlePartRowClick);
   on("historyList","click",handlePartRowClick);
+  on("ordersList","change",saveOrderField);
+  on("ordersTable","change",saveOrderField);
 
   document.querySelectorAll(".mobile-bottom-nav .nav-btn").forEach(button=>{
     if(button.dataset.view) button.addEventListener("click",()=>switchView(button.dataset.view));
@@ -255,6 +258,7 @@ function bind() {
 
   on("detailStockIn","click",()=>openMovementFromDetail("in"));
   on("detailStockOut","click",()=>openMovementFromDetail("out"));
+  on("detailAddToOrders","click",addToOrders);
   on("detailWishlist","click",addToWishlist);
 
   // Tisk QR štítku

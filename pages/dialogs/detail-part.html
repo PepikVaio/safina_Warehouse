@@ -24,12 +24,14 @@
     <section id="detailNoteSection" data-permission="write">
       <div class="detail-note-content">
         <strong>Poznámka</strong>
-        <div id="detailNoteText">Zatím bez poznámky.</div>
+        <div class="detail-note-text" id="detailNoteText">Zatím bez poznámky.</div>
       </div>
     </section>
     <section id="detailTagsSection">
-      <h3>Štítky</h3>
-      <div class="detail-tags-strip" id="detailTags" aria-label="Štítky dílu"></div>
+      <div class="detail-note-content">
+        <strong>Štítky</strong>
+        <div class="detail-tags-strip" id="detailTags" aria-label="Štítky dílu"></div>
+      </div>
     </section>
     <hr class="form-section-divider" />
 
@@ -73,7 +75,7 @@
             <tr>
               <th data-column="location">Pozice</th>
               <th data-column="qty">Množství</th>
-              <th data-column="date">Datum naskladnění</th>
+              <th data-column="date">Datum příjmu</th>
             </tr>
           </thead>
           <tbody id="detailLocations">
@@ -85,8 +87,9 @@
 
     <div class="detail-stock-actions">
       <div class="detail-stock-movements">
-        <button class="btn btn-light" id="detailStockIn" data-permission="supervisor">Naskladnit</button>
-        <button class="btn btn-light" id="detailStockOut" data-permission="supervisor">Vyskladnit</button>
+        <button class="btn btn-light btn-with-icon detail-order-add" id="detailAddToOrders" data-permission="supervisor" type="button" title="Přidat do objednávek">Košík</button>
+        <button class="btn btn-light" id="detailStockIn" data-permission="supervisor">+ Příjem</button>
+        <button class="btn btn-light" id="detailStockOut" data-permission="supervisor">- Výdej</button>
         <button class="btn btn-light" id="detailPrint" data-permission="supervisor">Náhled QR</button>
       </div>
     </div>
@@ -99,7 +102,7 @@
 
     <div class="detail-main-actions">
       <button class="btn btn-light" id="detailClose2">Zavřít</button>
-      <button class="btn btn-primary" id="detailEdit" data-permission="write">Upravit</button>
+      <button class="btn btn-primary" id="detailEdit" data-permission="admin">Upravit</button>
     </div>
   </div>
 </dialog>
