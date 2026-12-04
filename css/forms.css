@@ -81,15 +81,20 @@ input:placeholder-shown {
     appearance: none;
     -webkit-appearance: none;
     box-sizing: border-box;
-    display: block;
     width: 100%;
     min-width: 0;
     max-width: 100%;
     height: var(--app-button-height);
     min-height: var(--app-button-height);
     max-height: var(--app-button-height);
-    padding: 0 11px;
+    padding: 0;
+    text-indent: 10px;
     line-height: 20px;
+}
+
+#partForm .field input.part-order-date::-webkit-date-and-time-value {
+    height: 1.5em;
+    line-height: 1.5em;
 }
 
 .toolbar select,
