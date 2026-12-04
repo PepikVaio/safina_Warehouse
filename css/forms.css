@@ -40,15 +40,6 @@ input:placeholder-shown {
     height: auto;
 }
 
-.field input.part-order-date {
-    box-sizing: border-box;
-    height: var(--app-button-height);
-    min-height: var(--app-button-height);
-    max-height: var(--app-button-height);
-    padding: 0 11px;
-    line-height: normal;
-}
-
 /* Form controls share the same height as the app buttons. */
 .search-wrap input,
 .toolbar select,
@@ -84,6 +75,21 @@ input:placeholder-shown {
 .profile-token input {
     padding-top: 9px;
     padding-bottom: 9px;
+}
+
+#partForm .field input.part-order-date {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--app-button-height);
+    min-height: var(--app-button-height);
+    max-height: var(--app-button-height);
+    padding: 0 11px;
+    line-height: 20px;
 }
 
 .toolbar select,
