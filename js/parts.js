@@ -2,6 +2,111 @@
 // =========================================================
 
 let partOrdersRemovedIds=new Set();
+let partWishlistRemovedEventKeys=new Set();
+
+function addPartWishlistRow(item=null) {
+  const host=$("partWishlistRequests");
+  const template=$("partWishlistRowTemplate");
+  if(!host||!template) return;
+  const row=template.content.firstElementChild.cloneNode(true);
+  const originalInput=row.querySelector("[data-part-wishlist-original]");
+  const userSelect=row.querySelector("[data-part-wishlist-user]");
+  const selectedUser=item?.user||"";
+  const availableUsers=(usersData?.users||[])
+    .map(user=>({
+      name:`${user.firstName||""} ${user.lastName||""}`.trim(),
+      active:isUserActive(user)
+    }))
+    .filter(user=>user.name)
+    .sort((a,b)=>a.name.localeCompare(b.name,"cs-CZ",{sensitivity:"base"}));
+  if(currentUser) {
+    const currentName=`${currentUser.firstName||""} ${currentUser.lastName||""}`.trim();
+    if(currentName&&!availableUsers.some(user=>user.name===currentName)) {
+      availableUsers.push({name:currentName,active:true});
+    }
+  }
+  if(selectedUser&&!availableUsers.some(user=>user.name===selectedUser)) {
+    availableUsers.push({name:selectedUser,active:false});
+  }
+  userSelect.replaceChildren(
+    new Option("",""),
+    ...availableUsers.map(user=>new Option(`${user.name}${user.active?"":" (deaktivován)"}`,user.name))
+  );
+  if(item) {
+    originalInput.value=JSON.stringify(item);
+    row.querySelector("[data-part-wishlist-date]").value=partOrderDateValue(item.at);
+    userSelect.value=selectedUser;
+  }
+  row.querySelector(".part-wishlist-remove").onclick=()=>{
+    if(originalInput.value) {
+      try { partWishlistRemovedEventKeys.add(wishlistEventKey(JSON.parse(originalInput.value))); } catch {}
+    }
+    row.remove();
+  };
+  host.append(row);
+}
+
+function collectPartWishlistRows(part) {
+  const host=$("partWishlistRequests");
+  if(!host) return [];
+  const next=[];
+  for(const row of host.children) {
+    const date=row.querySelector("[data-part-wishlist-date]").value;
+    const user=row.querySelector("[data-part-wishlist-user]").value.trim();
+    const originalValue=row.querySelector("[data-part-wishlist-original]").value;
+    let original=null;
+    if(originalValue) {
+      try { original=JSON.parse(originalValue); } catch {}
+    }
+    if(!date&&!user) {
+      if(original) partWishlistRemovedEventKeys.add(wishlistEventKey(original));
+      continue;
+    }
+    if(!user) throw new Error("U každého požadavku Wishlistu vyber uživatele.");
+
+    const effectiveDate=date||partOrderDateValue(new Date());
+    const sameDate=original&&partOrderDateValue(original.at)===effectiveDate;
+    const unchanged=sameDate&&original.user===user;
+    const item=unchanged?original:{
+      ...(original||{}),
+      id:original?.id||crypto.randomUUID?.()||`W-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      at:date?new Date(`${date}T12:00:00`).toISOString():new Date().toISOString(),
+      user,
+      partId:part.id,
+      partName:part.name,
+      totalQty:total(part),
+      locations:(part.locations||[]).map(location=>({
+        rack:location.rack||"",box:location.box||"",qty:Number(location.qty)||0
+      }))
+    };
+    if(original&&!unchanged) partWishlistRemovedEventKeys.add(wishlistEventKey(original));
+    next.push(item);
+  }
+  return next;
+}
+
+function savePartWishlist(part,updatedItems) {
+  const desiredKeys=new Set(updatedItems.map(wishlistEventKey));
+  const removedKeys=new Set([...partWishlistRemovedEventKeys].filter(key=>!desiredKeys.has(key)));
+  const existingForPart=wishlistItems.filter(item=>item.partId===part.id);
+  const keptForPart=existingForPart.filter(item=>!removedKeys.has(wishlistEventKey(item)));
+  const stableItems=items=>JSON.stringify(items.slice().sort((a,b)=>
+    wishlistEventKey(a).localeCompare(wishlistEventKey(b))
+  ));
+  const changed=stableItems(keptForPart)!==stableItems(updatedItems)||removedKeys.size>0;
+  if(!changed) {
+    partWishlistRemovedEventKeys=new Set();
+    return;
+  }
+
+  removedKeys.forEach(key=>wishlistDeletedEventKeys.add(key));
+  partWishlistRemovedEventKeys=new Set();
+  wishlistItems=[...wishlistItems.filter(item=>
+    item.partId!==part.id&&!wishlistDeletedEventKeys.has(wishlistEventKey(item))
+  ),...updatedItems];
+  renderWishlist();
+  queueWishlistSave();
+}
 
 function nextId() {
   return "ND-"+String(
@@ -278,6 +383,15 @@ function openPart(id) {
     .forEach(item=>addPartOrderRow(item));
   if(!partOrderList?.children.length) addPartOrderRow();
 
+  const partWishlistList=$("partWishlistRequests");
+  partWishlistList?.replaceChildren();
+  partWishlistRemovedEventKeys=new Set();
+  wishlistItems
+    .filter(item=>item.partId===p?.id)
+    .sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")))
+    .forEach(item=>addPartWishlistRow(item));
+  if(!partWishlistList?.children.length) addPartWishlistRow();
+
   const imagePreview=$("imagePreview");
   imagePreview.src="assets/images/no-image.svg";
   imagePreview.classList.remove("hidden");
@@ -444,6 +558,13 @@ async function savePart(e) {
     toast(error.message);
     return;
   }
+  let updatedPartWishlist;
+  try {
+    updatedPartWishlist=collectPartWishlistRows(p);
+  } catch(error) {
+    toast(error.message);
+    return;
+  }
   const savePartOrders=()=>{
     const currentPartOrders=orderItems.filter(item=>item.partId===p.id);
     const nextOrders=[
@@ -498,6 +619,7 @@ async function savePart(e) {
     try {
       await approveEditedMovementRequest(requestId,next);
       savePartOrders();
+      savePartWishlist(p,updatedPartWishlist);
       notificationRequestToApproveOnPartSave=null;
       $("partDialog").close();
       toast("Karta byla upravena a pohyb schválen.");
@@ -519,6 +641,7 @@ async function savePart(e) {
 
   parts=next;
   savePartOrders();
+  savePartWishlist(p,updatedPartWishlist);
   render();
   updateUserSettings();
   $("partDialog").close();

@@ -167,6 +167,7 @@ function bind() {
 
   on("addSupplier","click",()=>addSupplierRow());
   on("addPartOrder","click",()=>addPartOrderRow());
+  on("addPartWishlist","click",()=>addPartWishlistRow());
   on("partImage","change",previewImage);
   on("partTags","input",event=>{
     const input=event.currentTarget;

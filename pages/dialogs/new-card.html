@@ -96,6 +96,21 @@
       <!-- Sekce, horní a spodní pole i tlačítko se skládají ze šablon v pages/templates/part-location-section.html. -->
       <div id="partLocationSectionHost" class="full" data-section-template="partLocationSectionTemplate"></div>
 
+      <div class="part-wishlist-section full">
+        <hr class="form-section-divider" />
+        <div class="section-label">Wishlist</div>
+        <div class="part-wishlist-list" id="partWishlistRequests"></div>
+        <template id="partWishlistRowTemplate">
+          <div class="part-wishlist-row">
+            <input type="hidden" data-part-wishlist-original />
+            <input data-part-wishlist-date class="part-order-date" type="date" aria-label="Datum požadavku" />
+            <select data-part-wishlist-user aria-label="Uživatel"></select>
+            <button class="btn btn-remove part-wishlist-remove" type="button" title="Odebrat požadavek" aria-label="Odebrat požadavek">×</button>
+          </div>
+        </template>
+        <button class="btn btn-light btn-with-icon btn-add-row full" id="addPartWishlist" type="button">Přidat požadavek</button>
+      </div>
+
       <div class="part-order-section full" data-permission="supervisor">
         <hr class="form-section-divider" />
         <div class="section-label">Objednávky</div>

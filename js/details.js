@@ -294,6 +294,29 @@ function showDetail(id,returnToScanner=false) {
     });
   }
 
+  const wishlistElement=$("detailWishlistRequests");
+  const noWishlist=$("detailNoWishlist");
+  if(wishlistElement&&noWishlist) {
+    wishlistElement.querySelectorAll("tr[data-detail-wishlist]").forEach(row=>row.remove());
+    const requests=wishlistItems
+      .filter(item=>item.partId===p.id)
+      .slice()
+      .sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
+    noWishlist.classList.toggle("hidden",requests.length>0);
+    const wishlistColumns=keyedTableColumns(wishlistElement.closest("table"));
+    requests.forEach(item=>{
+      const row=$("detailWishlistTemplate").content.firstElementChild.cloneNode(true);
+      const cells=new Map([...row.children].map(cell=>[cell.dataset.column,cell]));
+      cells.get("date").textContent=dateTimeText(item.at);
+      cells.get("user").textContent=item.user||"—";
+      wishlistColumns.forEach(column=>{
+        const cell=cells.get(column);
+        if(cell) row.append(cell);
+      });
+      wishlistElement.append(row);
+    });
+  }
+
   const ordersElement=$("detailOrders");
   const noOrders=$("detailNoOrders");
   if(ordersElement&&noOrders) {

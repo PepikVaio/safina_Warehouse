@@ -27,7 +27,7 @@ function setTableLines(element,values) {
 }
 
 const batchedListStates=new WeakMap();
-const listBatchSize=60;
+const listBatchSize=50;
 
 function clearBatchedList(container) {
   if(!container) return;
@@ -112,12 +112,14 @@ function renderListInBatches(container,items,renderItem,emptyMarkup,batchSize=li
 }
 
 function moveMobileNavIndicator(view) {
-  const indicator=document.querySelector(".mobile-bottom-nav .mobile-nav-indicator");
-  const index={stock:0,wishlist:1,orders:2,history:3}[view];
-  if(!indicator||index===undefined) return;
+  const nav=document.querySelector(".mobile-bottom-nav");
+  const indicator=nav?.querySelector(".mobile-nav-indicator");
+  const button=[...(nav?.querySelectorAll(".nav-btn[data-view]")||[])]
+    .find(item=>item.dataset.view===view&&item.getClientRects().length>0);
+  if(!indicator||!button) return;
 
-  // Five fixed equal columns with a 1px gap: position without forcing layout.
-  indicator.style.left=`calc(${index*20}% + ${index*0.2}px)`;
+  indicator.style.left=`${button.offsetLeft}px`;
+  indicator.style.width=`${button.offsetWidth}px`;
 }
 
 function switchView(view) {

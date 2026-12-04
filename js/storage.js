@@ -201,11 +201,14 @@ async function saveWishlistNow() {
       : [];
 
     const deletedSnapshot=new Set(wishlistDeletedPartIds);
+    const deletedEventsSnapshot=new Set(wishlistDeletedEventKeys);
     const merged=[];
     const knownEvents=new Set();
-    [...sharedItems.filter(item=>!deletedSnapshot.has(item.partId)),...wishlistItems]
+    [...sharedItems.filter(item=>
+      !deletedSnapshot.has(item.partId)&&!deletedEventsSnapshot.has(wishlistEventKey(item))
+    ),...wishlistItems.filter(item=>!deletedEventsSnapshot.has(wishlistEventKey(item)))]
       .forEach(item=>{
-        if(deletedSnapshot.has(item.partId)) return;
+        if(deletedSnapshot.has(item.partId)||deletedEventsSnapshot.has(wishlistEventKey(item))) return;
         const key=wishlistEventKey(item);
         if(knownEvents.has(key)) return;
         merged.push(item);
@@ -237,6 +240,7 @@ async function saveWishlistNow() {
 
     fileState.wishlist=result.content?.sha||null;
     deletedSnapshot.forEach(id=>wishlistDeletedPartIds.delete(id));
+    deletedEventsSnapshot.forEach(key=>wishlistDeletedEventKeys.delete(key));
     wishlistItems=merged;
     renderWishlist();
     return;
@@ -486,6 +490,9 @@ async function uploadImage(file,id) {
 function applyPermissions() {
   if(hasActiveAccess()) document.body.dataset.role=currentRole;
   else delete document.body.dataset.role;
+
+  const activeView=document.querySelector(".mobile-bottom-nav .nav-btn.active[data-view]")?.dataset.view||"stock";
+  if(typeof moveMobileNavIndicator==="function") moveMobileNavIndicator(activeView);
 
   updateUserSettings();
 

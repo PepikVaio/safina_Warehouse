@@ -87,6 +87,29 @@
       </div>
     </section>
 
+    <template id="detailWishlistTemplate">
+      <tr data-detail-wishlist>
+        <td data-column="date"></td>
+        <td data-column="user"></td>
+      </tr>
+    </template>
+    <section id="detailWishlistSection">
+      <h3>Wishlists</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-column="date">Datum požadavku</th>
+              <th data-column="user">Uživatel</th>
+            </tr>
+          </thead>
+          <tbody id="detailWishlistRequests">
+            <tr id="detailNoWishlist"><td colspan="2">Žádné požadavky.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <template id="detailOrderTemplate">
       <tr data-detail-order>
         <td data-column="naq"></td>

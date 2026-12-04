@@ -10,6 +10,7 @@ document.documentElement.classList.toggle("mobile-device",isMobileDevice());
 
 let parts = [], historyItems = [], wishlistItems = [], orderItems = [], selectedPartId = null, selectedHistoryKey = null, movementMode = "in", currentDetailId = null;
 let wishlistDeletedPartIds = new Set();
+let wishlistDeletedEventKeys = new Set();
 let fileState = { data: null, history: null, wishlist: null, orders: null, movementRequests: null, pushSubscriptions: null };
 let movementRequests = [];
 let movementRequestsRevision = 0;

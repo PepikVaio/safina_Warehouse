@@ -262,6 +262,53 @@ textarea:focus {
     width: 100%;
 }
 
+.part-wishlist-section {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+}
+
+.part-wishlist-list {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+}
+
+.part-wishlist-row {
+    display: grid;
+    grid-template-columns: minmax(0, calc((100% - 16px) / 3)) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.part-wishlist-row > input[type="date"],
+.part-wishlist-row > select {
+    width: 100%;
+    min-width: 0;
+    height: var(--app-button-height);
+    box-sizing: border-box;
+    padding: 0 10px;
+    border: 1px solid #dfe5ed;
+    border-radius: 8px;
+    background: #fff;
+    color: #172033;
+    font: inherit;
+    font-size: 13px;
+}
+
+.part-wishlist-row > input[type="date"] {
+    appearance: none;
+    -webkit-appearance: none;
+    text-indent: 2px;
+    line-height: 20px;
+}
+
+.part-wishlist-row > input[type="date"]::-webkit-date-and-time-value {
+    height: 1.5em;
+    line-height: 1.5em;
+}
+
 .supplier-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

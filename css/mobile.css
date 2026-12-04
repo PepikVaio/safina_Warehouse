@@ -46,8 +46,8 @@ html.mobile-device .mobile-bottom-nav.liquid-glass::after {
 }
 html.mobile-device .mobile-bottom-nav .liquid-glass__refraction { display: none; }
 html.mobile-device .mobile-bottom-nav .liquid-glass__content {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: flex;
+    justify-content: center;
     align-items: stretch;
     gap: 1px;
 }
@@ -66,6 +66,7 @@ html.mobile-device .mobile-bottom-nav .mobile-nav-indicator {
     will-change: left;
 }
 html.mobile-device .mobile-bottom-nav .nav-btn {
+    flex: 0 0 calc((100% - 4px) / 5);
     min-width: 0;
     min-height: var(--mobile-nav-button-height);
     height: var(--mobile-nav-button-height);
