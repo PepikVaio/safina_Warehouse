@@ -40,6 +40,15 @@ input:placeholder-shown {
     height: auto;
 }
 
+.field input.part-order-date {
+    box-sizing: border-box;
+    height: var(--app-button-height);
+    min-height: var(--app-button-height);
+    max-height: var(--app-button-height);
+    padding: 0 11px;
+    line-height: normal;
+}
+
 /* Form controls share the same height as the app buttons. */
 .search-wrap input,
 .toolbar select,

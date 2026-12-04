@@ -168,6 +168,14 @@ function bind() {
   on("addSupplier","click",()=>addSupplierRow());
   on("addPartOrder","click",()=>addPartOrderRow());
   on("partImage","change",previewImage);
+  on("partTags","input",event=>{
+    const input=event.currentTarget;
+    const value=input.value.toLocaleLowerCase("cs-CZ");
+    if(value===input.value) return;
+    const cursor=input.selectionStart;
+    input.value=value;
+    if(cursor!==null) input.setSelectionRange(cursor,cursor);
+  });
 
   // Vyhledávání, filtry a QR skener
   on("searchInput","input",()=>{

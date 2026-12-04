@@ -92,7 +92,6 @@ function addPartOrderRow(order=null) {
   row.querySelector("[data-part-order-qty]").value=Number(order?.qty)>0?order.qty:"";
   const dateInput=row.querySelector("[data-part-order-date]");
   dateInput.value=partOrderDateValue(order?.at);
-  dateInput.type="date";
   row.querySelector("[data-part-order-note]").value=order?.note||"";
   row.querySelector(".part-order-remove").onclick=()=>{
     const id=row.querySelector("[data-part-order-id]").value;
@@ -244,7 +243,7 @@ function openPart(id) {
   $("partMachine").value=p?.machine||"";
   $("partMinimum").value=p?.minimumQty??"";
   $("partNote").value=p?.note||"";
-  $("partTags").value=partTags(p).join(", ");
+  $("partTags").value=partTags(p).map(tag=>tag.toLocaleLowerCase("cs-CZ")).join(", ");
 
   const locationRows=$("partLocations");
   [...locationRows.children].slice(1).forEach(row=>row.remove());
@@ -423,7 +422,8 @@ async function savePart(e) {
     machine:$("partMachine").value.trim(),
     minimumQty:Math.max(0,Number($("partMinimum").value)||0),
     note:$("partNote").value.trim(),
-    tags:partTags({tags:$("partTags").value.split(/[;,\n]/)}),
+    tags:partTags({tags:$("partTags").value.split(/[;,\n]/)})
+      .map(tag=>tag.toLocaleLowerCase("cs-CZ")),
 
     suppliers:[...$("suppliers").children]
       .map(r=>({

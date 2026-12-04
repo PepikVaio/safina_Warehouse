@@ -60,7 +60,7 @@
 
       <label class="field full">
         <span>Štítky</span>
-        <input id="partTags" type="text" placeholder="Např. hydraulika, filtr, T6" />
+        <input id="partTags" type="text" autocapitalize="off" placeholder="Např. hydraulika, filtr, t6" />
       </label>
 
       <hr class="form-section-divider full" />
@@ -117,7 +117,7 @@
             <div class="part-info-row part-info-row--1-1-1">
               <label class="field"><input data-part-order-nao type="text" inputmode="numeric" pattern="[0-9]*" placeholder="NAO" aria-label="NAO" /></label>
               <label class="field"><input data-part-order-qty type="number" inputmode="numeric" min="1" step="1" placeholder="Množství" aria-label="Množství" /></label>
-              <label class="field"><input data-part-order-date type="text" placeholder="Datum objednání" aria-label="Datum objednání" /></label>
+              <label class="field"><input class="part-order-date" data-part-order-date type="date" placeholder="Datum objednání" aria-label="Datum objednání" /></label>
             </div>
             <label class="field"><span>Poznámka k objednávce</span><textarea data-part-order-note rows="2"></textarea></label>
           </div>
