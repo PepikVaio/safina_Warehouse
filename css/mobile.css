@@ -106,7 +106,8 @@ html.mobile-device #takePhotoBtn { display: none; }
 html.mobile-device body { padding-bottom: 82px; }
 html.mobile-device .mobile-list { display: grid; }
 html.mobile-device #wishlistView .wishlist-table-wrap,
-html.mobile-device #historyView .history-table-wrap { display: none; }
+html.mobile-device #historyView .history-table-wrap,
+html.mobile-device #ordersView .orders-table-wrap { display: none; }
 html.mobile-device #stockView .stock-list { display: grid !important; }
 html.mobile-device #stockView .stock-table-wrap { display: none; }
 

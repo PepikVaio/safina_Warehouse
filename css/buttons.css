@@ -255,6 +255,10 @@ button:disabled {
     justify-content: center;
 }
 
+.delete-part-button {
+    --icon: url("../assets/icons/trash.svg");
+}
+
 .user-add-btn {
     --icon: url("../assets/icons/user-round-plus.svg");
 }

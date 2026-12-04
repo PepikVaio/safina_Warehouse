@@ -22,7 +22,7 @@
       <div class="field full">
         <span>Obrázek dílu</span>
         <input id="partImage" type="file" accept="image/*" />
-        <img id="imagePreview" class="image-preview hidden" alt="Náhled obrázku" />
+        <img id="imagePreview" class="detail-image image-preview hidden" alt="Náhled obrázku" />
         <small class="muted dialog-note">
           Nahraný obrázek bude uložen ve složce images v soukromém GitHub repozitáři.
         </small>
@@ -75,12 +75,10 @@
           <div class="supplier-row-heading">
             <input data-supplier-name placeholder="Název" aria-label="Název" />
             <button
-              class="btn btn-remove supplier-remove hidden"
+              class="btn btn-remove supplier-remove"
               type="button"
               title="Odebrat dodavatele"
               aria-label="Odebrat dodavatele"
-              disabled
-              tabindex="-1"
             >×</button>
           </div>
           <div class="supplier-row-fields">
@@ -97,12 +95,47 @@
       <hr class="form-section-divider full" />
       <!-- Sekce, horní a spodní pole i tlačítko se skládají ze šablon v pages/templates/part-location-section.html. -->
       <div id="partLocationSectionHost" class="full" data-section-template="partLocationSectionTemplate"></div>
+
+      <div class="part-order-section full" data-permission="supervisor">
+        <hr class="form-section-divider" />
+        <div class="section-label">Objednávky</div>
+        <div class="part-order-list" id="partOrders"></div>
+        <template id="partOrderRowTemplate">
+          <div class="part-order-row">
+            <input type="hidden" data-part-order-id />
+            <div class="part-info-row part-info-row--1-2 part-order-header-row">
+              <label class="field"><input data-part-order-naq type="text" inputmode="numeric" pattern="[0-9]*" placeholder="NAQ" aria-label="NAQ" /></label>
+              <div class="part-order-supplier-field">
+                <label class="field">
+                  <select data-part-order-supplier aria-label="Dodavatel">
+                    <option value="" selected></option>
+                  </select>
+                </label>
+                <button class="btn btn-remove part-order-remove" type="button" title="Odebrat objednávku" aria-label="Odebrat objednávku">×</button>
+              </div>
+            </div>
+            <div class="part-info-row part-info-row--1-1-1">
+              <label class="field"><input data-part-order-nao type="text" inputmode="numeric" pattern="[0-9]*" placeholder="NAO" aria-label="NAO" /></label>
+              <label class="field"><input data-part-order-qty type="number" inputmode="numeric" min="1" step="1" placeholder="Množství" aria-label="Množství" /></label>
+              <label class="field"><input data-part-order-date type="text" placeholder="Datum objednání" aria-label="Datum objednání" /></label>
+            </div>
+            <label class="field"><span>Poznámka k objednávce</span><textarea data-part-order-note rows="2"></textarea></label>
+          </div>
+        </template>
+        <button class="btn btn-light btn-with-icon btn-add-row full" id="addPartOrder" type="button">Přidat objednávku</button>
+      </div>
+
     </div>
     </div>
 
-    <div class="dialog-footer">
-      <button class="btn btn-light" id="cancelPart" type="button">Zrušit</button>
-      <button class="btn btn-primary" type="submit">Uložit</button>
+    <div class="dialog-footer dialog-footer--split dialog-footer--single-row">
+      <button class="btn btn-remove detail-wishlist delete-part-button hidden" id="deletePartButton" data-permission="admin" type="button">
+        Smazat
+      </button>
+      <div class="dialog-footer__group dialog-footer__group--right">
+        <button class="btn btn-light" id="cancelPart" type="button">Zrušit</button>
+        <button class="btn btn-primary" type="submit">Uložit</button>
+      </div>
     </div>
   </form>
 </dialog>

@@ -171,6 +171,68 @@ tbody > tr.list-load-sentinel > td {
     min-width: 0;
 }
 
+.order-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.order-row .user-row-info {
+    grid-column: 1 / -1;
+}
+
+.order-row .user-row-info small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.order-received {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.order-expected-field,
+.order-note-field {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.orders-table-wrap {
+    min-width: 0;
+}
+
+.orders-table-wrap table {
+    min-width: 1050px;
+}
+
+.orders-table-wrap td input[type="date"],
+.orders-table-wrap td textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 140px;
+    border: 1px solid #dfe5ed;
+    border-radius: 8px;
+    padding: 8px 9px;
+    background: #fff;
+    color: #172033;
+    font: inherit;
+    font-size: 12px;
+}
+
+.orders-table-wrap td textarea {
+    min-width: 190px;
+    resize: vertical;
+}
+
+.order-requester,
+.order-part-note {
+    display: block;
+    margin-top: 3px;
+    color: #718096;
+    font-size: 11px;
+}
+
 .wishlist-row {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;

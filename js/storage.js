@@ -7,6 +7,7 @@ let wishlistSavePending=false;
 let wishlistSaveRunning=false;
 let orderSavePending=false;
 let orderSaveRunning=false;
+let orderDeletedIds=new Set();
 let commitQueue=Promise.resolve();
 let manualCommitCount=0;
 
@@ -275,18 +276,17 @@ async function saveOrdersNow() {
   for(let attempt=0;attempt<3;attempt++) {
     const current=await readJson("orders.json",{items:[]});
     const sharedItems=Array.isArray(current.value.items)?current.value.items:[];
-    const merged=[];
-    const knownItems=new Set();
-
-    [...sharedItems,...orderItems].forEach(item=>{
-      const key=item.id?`id:${item.id}`:JSON.stringify([item.partId,item.at,item.user]);
-      if(knownItems.has(key)) return;
-      knownItems.add(key);
-      merged.push(item);
+    const deletedSnapshot=new Set(orderDeletedIds);
+    const mergedById=new Map();
+    [...sharedItems.filter(item=>!deletedSnapshot.has(item.id)),...orderItems.filter(item=>!deletedSnapshot.has(item.id))].forEach((item,index)=>{
+      const key=item.id?`id:${item.id}`:`legacy:${JSON.stringify([item.partId,item.at,item.user,index])}`;
+      // Local edits to an existing order must replace its older GitHub copy.
+      mergedById.set(key,item);
     });
+    const merged=[...mergedById.values()];
 
     const body={
-      message:"Přidání dílu do objednávek",
+      message:"Aktualizace seznamu objednávek",
       content:encodeContent(JSON.stringify({items:merged},null,2)),
       branch:profile().branch||"main"
     };
@@ -310,6 +310,7 @@ async function saveOrdersNow() {
 
     fileState.orders=result.content?.sha||null;
     orderItems=merged;
+    deletedSnapshot.forEach(id=>orderDeletedIds.delete(id));
     return;
   }
 

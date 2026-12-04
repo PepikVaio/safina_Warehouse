@@ -1,6 +1,8 @@
 // KARTY NÁHRADNÍCH DÍLŮ
 // =========================================================
 
+let partOrdersRemovedIds=new Set();
+
 function nextId() {
   return "ND-"+String(
     parts.reduce(
@@ -17,11 +19,31 @@ function fillSupplierRow(row,s={}) {
   row.querySelector("[data-supplier-currency]").value=s.currency||"";
 }
 
+function partSupplierNames() {
+  return [...($("suppliers")?.children||[])]
+    .map(row=>row.querySelector("[data-supplier-name]")?.value.trim()||"")
+    .filter((name,index,names)=>name&&names.indexOf(name)===index);
+}
+
+function updatePartOrderSupplierSelect(select,selectedValue=select.value) {
+  const names=partSupplierNames();
+  if(selectedValue&&!names.includes(selectedValue)) names.unshift(selectedValue);
+  select.replaceChildren(new Option("",""),...names.map(name=>new Option(name,name)));
+  select.value=selectedValue||"";
+}
+
+function refreshPartOrderSupplierOptions() {
+  document.querySelectorAll("#partOrders [data-part-order-supplier]")
+    .forEach(select=>updatePartOrderSupplierSelect(select));
+}
+
 function wireSupplierRow(row) {
+  row.querySelector("[data-supplier-name]")
+    .addEventListener("input",refreshPartOrderSupplierOptions);
   const remove=row.querySelector(".supplier-remove");
   remove.onclick=()=>{
     row.remove();
-    updateSupplierRemoveButtons();
+    refreshPartOrderSupplierOptions();
   };
 }
 
@@ -33,20 +55,101 @@ function addSupplierRow(s={name:"",partNumber:"",price:"",currency:""}) {
   wireSupplierRow(row);
 
   supplierList.append(row);
-  updateSupplierRemoveButtons();
+  refreshPartOrderSupplierOptions();
 }
 
-function updateSupplierRemoveButtons() {
-  const rows=[...$("suppliers").children];
-  rows.forEach(row=>{
-    const button=row.querySelector(".supplier-remove");
-    const hideButton=rows.length<=1;
-    row.querySelector(".supplier-row-heading")
-      .classList.toggle("supplier-row-heading--full",hideButton);
-    button.classList.toggle("hidden",hideButton);
-    button.disabled=hideButton;
-    button.tabIndex=hideButton?-1:0;
+function partOrderDateValue(value) {
+  if(!value) return "";
+  if(/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return String(value);
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime())) return "";
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+}
+
+function partOrderCodeDigits(value) {
+  return String(value??"").replace(/\D/g,"");
+}
+
+function addPartOrderRow(order=null) {
+  const host=$("partOrders");
+  const template=$("partOrderRowTemplate");
+  if(!host||!template) return;
+  const row=template.content.firstElementChild.cloneNode(true);
+  row.querySelector("[data-part-order-id]").value=order?.id||"";
+  const naqInput=row.querySelector("[data-part-order-naq]");
+  const naoInput=row.querySelector("[data-part-order-nao]");
+  naqInput.value=partOrderCodeDigits(order?.naq);
+  naoInput.value=partOrderCodeDigits(order?.nao);
+  [naqInput,naoInput].forEach(input=>{
+    input.addEventListener("input",()=>{
+      const digits=partOrderCodeDigits(input.value);
+      if(input.value!==digits) input.value=digits;
+    });
   });
+  const supplierSelect=row.querySelector("[data-part-order-supplier]");
+  const selectedSupplier=order?.supplier||"";
+  updatePartOrderSupplierSelect(supplierSelect,selectedSupplier);
+  row.querySelector("[data-part-order-qty]").value=Number(order?.qty)>0?order.qty:"";
+  const dateInput=row.querySelector("[data-part-order-date]");
+  dateInput.value=partOrderDateValue(order?.at);
+  dateInput.type="date";
+  row.querySelector("[data-part-order-note]").value=order?.note||"";
+  row.querySelector(".part-order-remove").onclick=()=>{
+    const id=row.querySelector("[data-part-order-id]").value;
+    if(id) partOrdersRemovedIds.add(id);
+    row.remove();
+  };
+  host.append(row);
+}
+
+function collectPartOrderRows(part) {
+  const partId=part.id;
+  const existing=orderItems.filter(item=>item.partId===partId);
+  const rows=[...($("partOrders")?.children||[])];
+  if(!rows.length) return existing.filter(item=>!partOrdersRemovedIds.has(item.id));
+
+  const currentUserName=currentUser?`${currentUser.firstName} ${currentUser.lastName}`:"Neznámý uživatel";
+  const next=rows.map(row=>{
+    const id=row.querySelector("[data-part-order-id]").value||crypto.randomUUID?.()||`O-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const previous=existing.find(item=>item.id===id);
+    const supplierName=row.querySelector("[data-part-order-supplier]").value.trim();
+    const supplier=(part.suppliers||[]).find(item=>item.name===supplierName)||{};
+    const qtyValue=row.querySelector("[data-part-order-qty]").value.trim();
+    const date=row.querySelector("[data-part-order-date]").value;
+    const note=row.querySelector("[data-part-order-note]").value.trim();
+    const naq=partOrderCodeDigits(row.querySelector("[data-part-order-naq]").value);
+    const nao=partOrderCodeDigits(row.querySelector("[data-part-order-nao]").value);
+    if(!previous&&!supplierName&&!qtyValue&&!naq&&!nao&&!date&&!note) return null;
+    if(qtyValue&&(!Number.isInteger(Number(qtyValue))||Number(qtyValue)<1)) {
+      throw new Error("Množství objednávky musí být celé kladné číslo.");
+    }
+    const at=date?new Date(`${date}T12:00:00`).toISOString():previous?.at||new Date().toISOString();
+    return {
+      ...(previous||{}),
+      id,
+      at,
+      user:previous?.user||currentUserName,
+      partId,
+      partName:part.name,
+      naq,
+      nao,
+      supplier:supplierName,
+      partNumber:previous?.partNumber||supplier.partNumber||"",
+      qty:qtyValue?Number(qtyValue):previous?.qty||"",
+      unit:part.unit||partUnit(part),
+      price:previous?.price||supplier.price||"",
+      currency:previous?.currency||supplier.currency||"",
+      expectedAt:previous?.expectedAt||"",
+      received:Boolean(previous?.received),
+      partNote:part.note||"",
+      internalCard:part.internalCard||"",
+      note
+    };
+  }).filter(Boolean);
+
+  const rowIds=new Set(next.map(item=>item.id));
+  const unchangedExisting=existing.filter(item=>!rowIds.has(item.id)&&!partOrdersRemovedIds.has(item.id));
+  return [...unchangedExisting,...next];
 }
 
 function fillPartLocationRow(row,location={}) {
@@ -71,7 +174,6 @@ function wirePartLocationRow(row) {
   };
   if(remove) remove.onclick=()=>{
     row.remove();
-    updatePartLocationRemoveButtons();
   };
 }
 
@@ -117,20 +219,6 @@ function addPartLocationRow(location=null) {
   fillPartLocationRow(row,location||{rack:"",box:"",qty:"",unit:""});
   wirePartLocationRow(row);
   locationList.append(row);
-  updatePartLocationRemoveButtons();
-}
-
-function updatePartLocationRemoveButtons() {
-  const rows=[...$("partLocations").children];
-  rows.forEach(row=>{
-    const button=row.querySelector(".part-location-remove");
-    const hideButton=rows.length<=1;
-    row.querySelector(".part-location-place")
-      .classList.toggle("part-location-place--full",hideButton);
-    button.classList.toggle("hidden",hideButton);
-    button.disabled=hideButton;
-    button.tabIndex=hideButton?-1:0;
-  });
 }
 
 function openPart(id) {
@@ -146,6 +234,7 @@ function openPart(id) {
 
   $("partId").value=p?.id||"";
   $("dialogTitle").textContent=p?"Upravit kartu":"Nová karta";
+  $("deletePartButton")?.classList.toggle("hidden",!p);
 
   $("partName").value=p?.name||"";
   $("partInternalId").textContent=p?.id||nextId();
@@ -168,7 +257,6 @@ function openPart(id) {
     addPartLocationRow(locationData[0]);
   }
   locationData.slice(1).forEach(addPartLocationRow);
-  updatePartLocationRemoveButtons();
 
   const supplierRows=$("suppliers");
   [...supplierRows.children].slice(1).forEach(row=>row.remove());
@@ -181,13 +269,26 @@ function openPart(id) {
     addSupplierRow(supplierData[0]);
   }
   supplierData.slice(1).forEach(addSupplierRow);
-  updateSupplierRemoveButtons();
+  refreshPartOrderSupplierOptions();
 
-  $("imagePreview").classList.toggle("hidden",!p?.image);
+  const partOrderList=$("partOrders");
+  partOrderList?.replaceChildren();
+  partOrdersRemovedIds=new Set();
+  orderItems
+    .filter(item=>item.partId===p?.id&&!item.received&&item.status!=="received"&&item.status!=="delivered")
+    .forEach(item=>addPartOrderRow(item));
+  if(!partOrderList?.children.length) addPartOrderRow();
+
+  const imagePreview=$("imagePreview");
+  imagePreview.src="assets/images/no-image.svg";
+  imagePreview.classList.remove("hidden");
 
   if(p?.image) {
+    const previewPartId=p.id;
     githubImageData(p.image).then(src=>{
-      $("imagePreview").src=src;
+      if($("partId").value===previewPartId&&$("partDialog")?.open) {
+        imagePreview.src=src;
+      }
     }).catch(()=>{});
   }
 
@@ -336,6 +437,29 @@ async function savePart(e) {
     locations:savedLocations
   };
 
+  let updatedPartOrders;
+  try {
+    updatedPartOrders=collectPartOrderRows(p);
+  } catch(error) {
+    toast(error.message);
+    return;
+  }
+  const savePartOrders=()=>{
+    const currentPartOrders=orderItems.filter(item=>item.partId===p.id);
+    const nextOrders=[
+      ...orderItems.filter(item=>item.partId!==p.id),
+      ...updatedPartOrders
+    ];
+    if(JSON.stringify(nextOrders)!==JSON.stringify(orderItems)) {
+      const retainedIds=new Set(updatedPartOrders.map(item=>item.id).filter(Boolean));
+      currentPartOrders.forEach(item=>{
+        if(item.id&&!retainedIds.has(item.id)) orderDeletedIds.add(item.id);
+      });
+      orderItems=nextOrders;
+      queueOrderSave();
+    }
+  };
+
   const imageFile=currentImageData;
   currentImageData=null;
 
@@ -373,6 +497,7 @@ async function savePart(e) {
     const requestId=notificationRequestToApproveOnPartSave;
     try {
       await approveEditedMovementRequest(requestId,next);
+      savePartOrders();
       notificationRequestToApproveOnPartSave=null;
       $("partDialog").close();
       toast("Karta byla upravena a pohyb schválen.");
@@ -393,6 +518,7 @@ async function savePart(e) {
   }
 
   parts=next;
+  savePartOrders();
   render();
   updateUserSettings();
   $("partDialog").close();
@@ -409,6 +535,43 @@ async function savePart(e) {
         queueMovementSave();
       })
       .catch(error=>toast(`Karta je uložená, ale obrázek se nepodařilo nahrát. ${error.message}`));
+  }
+}
+
+async function deletePartFromForm() {
+  if(!requirePermission("editParts")) return;
+
+  const id=$("partId").value;
+  const part=parts.find(item=>item.id===id);
+  if(!part) return;
+
+  if(!confirm(`Opravdu smazat kartu „${part.name}“ (${part.id}) ze skladu?`)) return;
+
+  const button=$("deletePartButton");
+  if(button) button.disabled=true;
+
+  try {
+    setState("Mažu kartu ze skladu na GitHubu…");
+    await enqueueCommit(async()=>{
+      const nextParts=parts.filter(item=>item.id!==id);
+      fileState.data=await writeFile(
+        "data.json",
+        JSON.stringify({parts:nextParts},null,2),
+        fileState.data
+      );
+      parts=nextParts;
+    });
+
+    render();
+    updateUserSettings();
+    setState(`GitHub · ${roleLabel(currentRole)}`);
+    $("partDialog").close();
+    toast("Karta byla smazána ze skladu.");
+  } catch(error) {
+    setState("Uložení selhalo");
+    toast(`Kartu se nepodařilo smazat ze skladu. ${error.message}`);
+  } finally {
+    if(button) button.disabled=false;
   }
 }
 

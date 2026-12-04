@@ -35,6 +35,11 @@ input:placeholder-shown {
     text-overflow: ellipsis;
 }
 
+.image-preview {
+    aspect-ratio: 3 / 2;
+    height: auto;
+}
+
 /* Form controls share the same height as the app buttons. */
 .search-wrap input,
 .toolbar select,
@@ -140,6 +145,43 @@ textarea:focus {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
 
+.part-info-row--1-1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.part-info-row--1-1-1 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.part-order-header-row {
+    grid-template-columns: minmax(0, calc(33.333333% - 5.333333px)) minmax(0, 1fr);
+}
+
+.part-info-row--3-1 {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+}
+
+.part-order-supplier-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+}
+
+.part-order-supplier-field > .field {
+    min-width: 0;
+    margin: 0;
+}
+
+.part-order-supplier-field > .field input,
+.part-order-supplier-field > .field select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+
 .part-info-row--2-1 {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
@@ -182,6 +224,24 @@ textarea:focus {
     gap: 16px;
 }
 
+.part-order-section {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+}
+
+.part-order-list {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+}
+
+.part-order-row {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+}
+
 .supplier-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -195,10 +255,6 @@ textarea:focus {
     gap: 8px;
     align-items: center;
     width: 100%;
-}
-
-.supplier-row-heading--full {
-    grid-template-columns: minmax(0, 1fr);
 }
 
 .supplier-row-heading > input {
@@ -249,10 +305,6 @@ textarea:focus {
     gap: 8px;
     align-items: center;
     width: 100%;
-}
-
-.part-location-place--full {
-    grid-template-columns: minmax(0, calc(33.333333% - 2.666667px)) minmax(0, 1fr);
 }
 
 .part-location-quantity {

@@ -221,24 +221,23 @@ function showDetail(id,returnToScanner=false) {
   setDetailText("detailCostCenter",p.costCenter);
   setDetailText("detailMachine",p.machine);
   const detailNote=$("detailNoteText");
-  if(detailNote) detailNote.textContent=String(p.note||"").trim()||"Zatím bez poznámky.";
+  if(detailNote) {
+    const emptyText=detailNote.dataset.emptyText??detailNote.textContent;
+    detailNote.dataset.emptyText=emptyText;
+    detailNote.textContent=String(p.note||"").trim()||emptyText;
+  }
   const tagsElement=$("detailTags");
   if(tagsElement) {
     const tags=partTags(p).sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
-    tagsElement.replaceChildren();
-    if(tags.length) {
-      tags.forEach(tag=>{
-        const chip=document.createElement("span");
-        chip.className="detail-tag";
-        chip.textContent=tag;
-        tagsElement.append(chip);
-      });
-    } else {
-      const empty=document.createElement("span");
-      empty.className="detail-note-text detail-tags-empty";
-      empty.textContent="Zatím bez štítků.";
-      tagsElement.append(empty);
-    }
+    const emptyTags=tagsElement.querySelector("[data-empty-tags]");
+    tagsElement.querySelectorAll(".detail-tag").forEach(chip=>chip.remove());
+    emptyTags?.classList.toggle("hidden",tags.length>0);
+    tags.forEach(tag=>{
+      const chip=document.createElement("span");
+      chip.className="detail-tag";
+      chip.textContent=tag;
+      tagsElement.append(chip);
+    });
   }
 
   const imageElement=$("detailImage");
@@ -292,6 +291,34 @@ function showDetail(id,returnToScanner=false) {
         if(cell) row.append(cell);
       });
       locationsElement.append(row);
+    });
+  }
+
+  const ordersElement=$("detailOrders");
+  const noOrders=$("detailNoOrders");
+  if(ordersElement&&noOrders) {
+    ordersElement.querySelectorAll("tr[data-detail-order]").forEach(row=>row.remove());
+    const partOrders=orderItems
+      .filter(item=>item.partId===p.id)
+      .slice()
+      .sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
+    noOrders.classList.toggle("hidden",partOrders.length>0);
+    const orderColumns=keyedTableColumns(ordersElement.closest("table"));
+    partOrders.forEach(order=>{
+      const row=$("detailOrderTemplate").content.firstElementChild.cloneNode(true);
+      const cells=new Map([...row.children].map(cell=>[cell.dataset.column,cell]));
+      const naq=String(order.naq||"").replace(/\D/g,"");
+      const nao=String(order.nao||"").replace(/\D/g,"");
+      cells.get("naq").textContent=naq?`NAQ${naq}`:"—";
+      cells.get("nao").textContent=nao?`NAO${nao}`:"—";
+      cells.get("supplier").textContent=order.supplier||"—";
+      cells.get("qty").textContent=order.qty?`${order.qty} ${order.unit||partUnit(p)}`:"—";
+      cells.get("ordered").textContent=order.at?new Date(order.at).toLocaleDateString("cs-CZ"):"—";
+      orderColumns.forEach(column=>{
+        const cell=cells.get(column);
+        if(cell) row.append(cell);
+      });
+      ordersElement.append(row);
     });
   }
 

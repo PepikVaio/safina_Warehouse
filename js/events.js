@@ -163,8 +163,10 @@ function bind() {
   on("cancelPart","click",()=>$("partDialog")?.close());
   on("partForm","submit",savePart);
   on("partDialog","close",reopenNotificationsAfterPartEdit);
+  on("deletePartButton","click",()=>deletePartFromForm());
 
   on("addSupplier","click",()=>addSupplierRow());
+  on("addPartOrder","click",()=>addPartOrderRow());
   on("partImage","change",previewImage);
 
   // Vyhledávání, filtry a QR skener
@@ -191,8 +193,8 @@ function bind() {
   on("ordersList","change",saveOrderField);
   on("ordersTable","change",saveOrderField);
 
-  document.querySelectorAll(".mobile-bottom-nav .nav-btn").forEach(button=>{
-    if(button.dataset.view) button.addEventListener("click",()=>switchView(button.dataset.view));
+  document.querySelectorAll(".nav-btn[data-view]").forEach(button=>{
+    button.addEventListener("click",()=>switchView(button.dataset.view));
   });
   moveMobileNavIndicator("stock");
 

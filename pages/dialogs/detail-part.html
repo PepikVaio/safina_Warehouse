@@ -24,13 +24,15 @@
     <section id="detailNoteSection" data-permission="write">
       <div class="detail-note-content">
         <strong>Poznámka</strong>
-        <div class="detail-note-text" id="detailNoteText">Zatím bez poznámky.</div>
+        <div class="detail-note-text" id="detailNoteText">Žádná poznámka.</div>
       </div>
     </section>
     <section id="detailTagsSection">
       <div class="detail-note-content">
         <strong>Štítky</strong>
-        <div class="detail-tags-strip" id="detailTags" aria-label="Štítky dílu"></div>
+        <div class="detail-tags-strip" id="detailTags" aria-label="Štítky dílu">
+          <span class="detail-note-text detail-tags-empty" data-empty-tags>Žádný štítek.</span>
+        </div>
       </div>
     </section>
     <hr class="form-section-divider" />
@@ -54,7 +56,7 @@
             </tr>
           </thead>
           <tbody id="detailSuppliers">
-            <tr id="detailNoSuppliers"><td colspan="3">Zatím bez dodavatele.</td></tr>
+            <tr id="detailNoSuppliers"><td colspan="3">Žádný dodavatel.</td></tr>
           </tbody>
         </table>
       </div>
@@ -79,7 +81,36 @@
             </tr>
           </thead>
           <tbody id="detailLocations">
-            <tr id="detailNoLocations"><td colspan="3">Zatím bez umístění.</td></tr>
+            <tr id="detailNoLocations"><td colspan="3">Žádné umístění.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <template id="detailOrderTemplate">
+      <tr data-detail-order>
+        <td data-column="naq"></td>
+        <td data-column="nao"></td>
+        <td data-column="supplier"></td>
+        <td data-column="qty"></td>
+        <td data-column="ordered"></td>
+      </tr>
+    </template>
+    <section id="detailOrdersSection" data-permission="supervisor">
+      <h3>Objednávky</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-column="naq">NAQ</th>
+              <th data-column="nao">NAO</th>
+              <th data-column="supplier">Dodavatel</th>
+              <th data-column="qty">Množství</th>
+              <th data-column="ordered">Datum objednání</th>
+            </tr>
+          </thead>
+          <tbody id="detailOrders">
+            <tr id="detailNoOrders"><td colspan="5">Žádné aktivní objednávky.</td></tr>
           </tbody>
         </table>
       </div>
@@ -88,8 +119,8 @@
     <div class="detail-stock-actions">
       <div class="detail-stock-movements">
         <button class="btn btn-light btn-with-icon detail-order-add" id="detailAddToOrders" data-permission="supervisor" type="button" title="Přidat do objednávek">Košík</button>
-        <button class="btn btn-light" id="detailStockIn" data-permission="supervisor">+ Příjem</button>
-        <button class="btn btn-light" id="detailStockOut" data-permission="supervisor">- Výdej</button>
+        <button class="btn btn-light" id="detailStockIn" data-permission="supervisor">Příjem</button>
+        <button class="btn btn-light" id="detailStockOut" data-permission="supervisor">Výdej</button>
         <button class="btn btn-light" id="detailPrint" data-permission="supervisor">Náhled QR</button>
       </div>
     </div>

@@ -611,7 +611,7 @@ function renderOrders() {
     .sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")))
     .filter(item=>[
       item.partName,item.partId,item.user,item.supplier,item.partNumber,
-      item.internalCard,item.price,item.currency,item.partNote,item.note
+      item.internalCard,item.price,item.currency,item.partNote,item.note,item.expectedAt
     ].join(" ").toLocaleLowerCase("cs-CZ").includes(query));
 
   const mobileDevice=isMobileDevice();
@@ -621,6 +621,7 @@ function renderOrders() {
       const row=$("orderMobileRowTemplate").content.firstElementChild.cloneNode(true);
       row.dataset.orderId=item.id;
       row.querySelector("[data-order-name]").textContent=item.partName||item.partId||"—";
+      row.querySelector("[data-order-status]").textContent=item.received?"Dodáno":"Čeká na dodání";
       row.querySelector("[data-order-created]").textContent=`Objednáno ${dateTimeText(item.at)} · ${item.user||"—"}`;
       row.querySelector("[data-order-supplier]").textContent=`${item.supplier||"Bez dodavatele"} · ${item.partNumber||"Bez objednacího čísla"}`;
       row.querySelector("[data-order-internal-card]").textContent=`Interní karta: ${item.internalCard||"—"}`;
@@ -666,8 +667,9 @@ function saveOrderField(event) {
   if(input.hasAttribute("data-order-received")) item.received=input.checked;
   else if(input.hasAttribute("data-order-expected")) item.expectedAt=input.value;
   else item.note=input.value;
+  const status=row.querySelector("[data-order-status]");
+  if(status) status.textContent=item.received?"Dodáno":"Čeká na dodání";
   queueOrderSave();
-  renderOrders();
 }
 
 function renderWishlist() {

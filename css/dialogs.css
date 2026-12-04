@@ -403,6 +403,10 @@
     margin-top: 16px;
 }
 
+#detailOrdersSection + .detail-stock-actions {
+    margin-top: 24px;
+}
+
 .detail-stock-movements {
     display: flex;
     align-items: center;
