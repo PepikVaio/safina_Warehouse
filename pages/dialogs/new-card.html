@@ -33,14 +33,14 @@
       <div class="part-info-row part-info-row--3-4-2 full">
         <label class="field">
           <div class="native-select-wrap">
-            <select id="partCostCenter" class="part-catalog-select" aria-label="Středisko" multiple size="1"></select>
+            <select id="partCostCenter" aria-label="Středisko" multiple size="1"></select>
             <span class="native-select-placeholder" id="partCostCenterPlaceholder" data-placeholder="Středisko" aria-hidden="true">Středisko</span>
           </div>
         </label>
 
         <label class="field">
           <div class="native-select-wrap">
-            <select id="partMachine" class="part-catalog-select" aria-label="Zařízení" multiple size="1"></select>
+            <select id="partMachine" aria-label="Zařízení" multiple size="1"></select>
             <span class="native-select-placeholder" id="partMachinePlaceholder" data-placeholder="Zařízení" aria-hidden="true">Zařízení</span>
           </div>
         </label>
@@ -53,7 +53,7 @@
       <div class="part-info-row part-info-row--1-1 full">
         <label class="field">
           <div class="native-select-wrap">
-            <select id="partType" class="part-catalog-select" aria-label="Typ"></select>
+            <select id="partType" aria-label="Typ"></select>
             <span class="native-select-placeholder" id="partTypePlaceholder" aria-hidden="true">Typ</span>
           </div>
         </label>
@@ -83,10 +83,10 @@
         <div class="supplier-row">
           <div class="supplier-row-heading">
             <div class="native-select-wrap supplier-name-select-wrap">
-              <select data-supplier-name class="part-catalog-select" aria-label="Dodavatel"></select>
+              <select data-supplier-name aria-label="Dodavatel"></select>
               <span class="native-select-placeholder" data-supplier-name-placeholder data-placeholder="Dodavatel" aria-hidden="true">Dodavatel</span>
             </div>
-            <input data-supplier-contact type="email" inputmode="email" multiple placeholder="Kontakt" aria-label="Kontakty dodavatele, oddělené čárkou" />
+            <input data-supplier-contact type="text" inputmode="email" pattern="[^@,\s]+@[^@,\s]+(,\s*[^@,\s]+@[^@,\s]+)*" placeholder="Kontakt" aria-label="Kontakty dodavatele, oddělené čárkou" />
             <button
               class="btn btn-remove supplier-remove"
               type="button"

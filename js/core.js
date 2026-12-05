@@ -20,7 +20,7 @@ let parts = [], historyItems = [], wishlistItems = [], orderItems = [], selected
 let wishlistDeletedPartIds = new Set();
 let wishlistDeletedEventKeys = new Set();
 let fileState = { data: null, history: null, wishlist: null, orders: null, movementRequests: null, pushSubscriptions: null, catalogs: null };
-let catalogsData = { costCenters: [], devices: [], types: [], suppliers: [] };
+let catalogsData = { costCenters: [], devices: [], types: [], suppliers: [], racks: [] };
 let movementRequests = [];
 let movementRequestsRevision = 0;
 let pushSubscriptionItems = [];

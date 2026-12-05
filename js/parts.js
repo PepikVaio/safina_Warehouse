@@ -153,6 +153,7 @@ function updatePartCatalogPlaceholder(id) {
       :count>1?`Položky: ${count}`:placeholder.dataset.placeholder;
     placeholder.hidden=false;
     placeholder.classList.toggle("is-value",count>0);
+    select.classList.toggle("is-empty",count===0);
     select.classList.add("has-overlay-label");
     return;
   }
@@ -298,7 +299,11 @@ function catalogSupplierContact(name) {
 
 function fillSupplierRow(row,s={}) {
   populateSupplierNameSelect(row.querySelector("[data-supplier-name]"),s.name||"");
-  row.querySelector("[data-supplier-contact]").value=s.contact||catalogSupplierContact(s.name||"");
+  row.querySelector("[data-supplier-contact]").value=String(s.contact||catalogSupplierContact(s.name||""))
+    .split(",")
+    .map(contact=>contact.trim())
+    .filter(Boolean)
+    .join(", ");
   row.querySelector("[data-supplier-part-number]").value=s.partNumber||"";
   row.querySelector("[data-supplier-price]").value=s.price||"";
   row.querySelector("[data-supplier-currency]").value=s.currency||"";
@@ -447,7 +452,9 @@ function fillPartLocationRow(row,location={}) {
   const box=row.querySelector("[data-location-box]");
   const qty=row.querySelector("[data-location-qty]");
   const unit=row.querySelector("[data-location-unit]");
-  if(rack) rack.value=location.rack||"";
+  if(rack) {
+    populatePartLocationRackSelect(rack,location.rack||"");
+  }
   if(box) box.value=location.box||"";
   if(qty) qty.value=location.qty??"";
   if(unit) unit.value=location.unit||"";
@@ -471,9 +478,30 @@ function getPartLocationRowTemplate() {
   return $("partLocationRowTemplate");
 }
 
+function updatePartLocationRackPlaceholder(select) {
+  const placeholder=select?.parentElement?.querySelector("[data-location-rack-placeholder]");
+  if(!select||!placeholder) return;
+  const selected=Boolean(select.value);
+  placeholder.hidden=selected;
+  select.classList.toggle("is-empty",!selected);
+}
+
+function populatePartLocationRackSelect(select,selectedValue="") {
+  if(!select) return;
+  const racks=Array.isArray(catalogsData?.racks)?catalogsData.racks:[];
+  const values=racks.map(rack=>typeof rack==="string"?rack:String(rack?.name||"")).map(value=>value.trim()).filter(Boolean);
+  if(selectedValue&&!values.includes(selectedValue)) values.push(selectedValue);
+  select.replaceChildren(...values.map(value=>new Option(value,value)));
+  if(selectedValue) select.value=selectedValue;
+  else select.selectedIndex=-1;
+  select.onchange=()=>updatePartLocationRackPlaceholder(select);
+  updatePartLocationRackPlaceholder(select);
+}
+
 function clonePartLocationRow() {
   const row=getPartLocationRowTemplate()?.content?.firstElementChild?.cloneNode(true);
   if(!row) return null;
+  populatePartLocationRackSelect(row.querySelector("[data-location-rack]"));
   return row;
 }
 

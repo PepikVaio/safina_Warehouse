@@ -12,11 +12,10 @@
       <div class="part-location-place-section" data-location-place-section>
         <span class="section-label hidden" data-location-place-label>Nové umístění</span>
         <div class="part-location-place" data-location-place>
-          <select data-location-rack aria-label="Regál (volitelné)">
-            <option value="" selected></option>
-            <option value="Regál 1">Regál 1</option>
-            <option value="Regál 2">Regál 2</option>
-          </select>
+          <div class="native-select-wrap location-rack-select-wrap">
+            <select data-location-rack aria-label="Regál (volitelné)"></select>
+            <span class="native-select-placeholder" data-location-rack-placeholder data-placeholder="Regál" aria-hidden="true">Regál</span>
+          </div>
           <input data-location-box placeholder="Box nebo jiné umístění" aria-label="Box nebo jiné umístění" />
           <button class="btn btn-remove part-location-remove" type="button" title="Odebrat umístění" aria-label="Odebrat umístění">×</button>
         </div>

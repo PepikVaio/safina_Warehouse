@@ -229,14 +229,14 @@ async function readJson(path,fallback) {
 
 async function localCatalogFallback() {
   if(!["localhost","127.0.0.1"].includes(location.hostname)) {
-    return {costCenters:[],devices:[],types:[],suppliers:[]};
+    return {costCenters:[],devices:[],types:[],suppliers:[],racks:[]};
   }
   try {
     const response=await fetch(`catalogs.json?v=${Date.now()}`,{cache:"no-store"});
-    if(!response.ok) return {costCenters:[],devices:[],types:[],suppliers:[]};
+    if(!response.ok) return {costCenters:[],devices:[],types:[],suppliers:[],racks:[]};
     return await response.json();
   } catch {
-    return {costCenters:[],devices:[],types:[],suppliers:[]};
+    return {costCenters:[],devices:[],types:[],suppliers:[],racks:[]};
   }
 }
 
@@ -430,15 +430,15 @@ async function loadAll() {
   render();
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
 
-  let d,h,w,o,c;
+  let d,h,w,o,c,localCatalogs={};
   try {
-    const bundledCatalogs=await localCatalogFallback();
+    localCatalogs=await localCatalogFallback();
     [d,h,w,o,c]=await Promise.all([
       readJson("data.json",{parts:[]}),
       readJson("history.json",{items:[]}),
       readJson("wishlist.json",{items:[]}),
       readJson("orders.json",{items:[]}),
-      readJson("catalogs.json",bundledCatalogs)
+      readJson("catalogs.json",localCatalogs)
     ]);
   } catch(error) {
     hideToast();
@@ -462,7 +462,10 @@ async function loadAll() {
     costCenters:Array.isArray(c.value.costCenters)?c.value.costCenters:[],
     devices:Array.isArray(c.value.devices)?c.value.devices:[],
     types:Array.isArray(c.value.types)?c.value.types:[],
-    suppliers:Array.isArray(c.value.suppliers)?c.value.suppliers:[]
+    suppliers:Array.isArray(c.value.suppliers)?c.value.suppliers:[],
+    racks:Array.isArray(c.value.racks)&&c.value.racks.length
+      ?c.value.racks
+      :Array.isArray(localCatalogs.racks)?localCatalogs.racks:[]
   };
 
   if(isSupervisor()) {
