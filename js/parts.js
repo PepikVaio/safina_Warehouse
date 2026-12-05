@@ -151,6 +151,7 @@ function updatePartCatalogPlaceholder(id) {
       ?partCostCenterSelection().length>0
       :select.selectedIndex>=0;
   placeholder.hidden=hasSelection;
+  select.classList.toggle("is-empty",!hasSelection);
 }
 
 function setPartMachineSelection(values,preserveLegacy=false) {
