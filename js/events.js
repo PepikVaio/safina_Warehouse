@@ -152,9 +152,31 @@ function bind() {
   on("addPartWishlist","click",()=>addPartWishlistRow());
   on("partImage","change",previewImage);
   on("partCostCenter","change",()=>setPartMachineSelection(partMachineSelection()));
+  on("partType","focus",event=>{
+    if(!isMobileDevice()) return;
+    const select=event.currentTarget;
+    const rect=select.getBoundingClientRect();
+    const maxWidth=Math.max(rect.width,window.innerWidth-rect.left-12);
+    const canvas=document.createElement("canvas");
+    const context=canvas.getContext("2d");
+    const font=getComputedStyle(select).font;
+    if(context) context.font=font;
+    const longest=[...select.options].reduce((width,option)=>
+      Math.max(width,context?.measureText(option.textContent||"").width||0),0
+    );
+    const padding=parseFloat(getComputedStyle(select).paddingLeft||0)+
+      parseFloat(getComputedStyle(select).paddingRight||0)+36;
+    select.style.width=`${Math.min(maxWidth,Math.max(rect.width,Math.ceil(longest+padding)))}px`;
+    select.style.maxWidth=`${maxWidth}px`;
+  });
+  on("partType","blur",event=>{
+    event.currentTarget.style.width="";
+    event.currentTarget.style.maxWidth="";
+  });
   on("partType","change",event=>{
     const selected=event.currentTarget.selectedOptions[0];
     if(selected?.dataset.internalCard) $("partCard").value=selected.dataset.internalCard;
+    event.currentTarget.blur();
   });
   on("partTags","input",event=>{
     const input=event.currentTarget;
