@@ -280,6 +280,10 @@ textarea:focus {
     font-weight: 400 !important;
 }
 
+.field .native-select-placeholder.is-value {
+    color: #172033 !important;
+}
+
 html.mobile-device .field .native-select-placeholder {
     font-size: 16px !important;
 }

@@ -146,14 +146,19 @@ function updatePartCatalogPlaceholder(id) {
   const placeholder=$(`${id}Placeholder`);
   if(!select||!placeholder) return;
   if(select.multiple) {
-    const count=[...select.selectedOptions].filter(option=>option.value).length;
-    placeholder.textContent=count?`Položky: ${count}`:placeholder.dataset.placeholder;
+    const selected=[...select.selectedOptions].filter(option=>option.value);
+    const count=selected.length;
+    placeholder.textContent=count===1
+      ?selected[0].textContent
+      :count>1?`Položky: ${count}`:placeholder.dataset.placeholder;
     placeholder.hidden=false;
+    placeholder.classList.toggle("is-value",count>0);
     select.classList.add("has-overlay-label");
     return;
   }
   const hasSelection=select.selectedIndex>=0;
   placeholder.hidden=hasSelection;
+  placeholder.classList.remove("is-value");
   select.classList.toggle("is-empty",!hasSelection);
 }
 
