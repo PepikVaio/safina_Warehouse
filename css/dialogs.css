@@ -261,6 +261,12 @@
     justify-content: stretch;
 }
 
+.catalog-manager-controls .search-wrap {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+}
+
 .catalog-manager-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
