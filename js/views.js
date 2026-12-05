@@ -134,7 +134,7 @@ function switchView(view) {
   }
 
   if(view==="orders"&&!$("ordersView")) return;
-  if(view!=="history") closeHistoryFilter();
+  closeAllListFilters(view);
 
   document.querySelectorAll(".nav-btn").forEach(b=>{
     b.classList.toggle("active",b.dataset.view===view);
@@ -161,7 +161,6 @@ function switchView(view) {
   }[view];
 
   $(activeScreen)?.classList.remove("hidden");
-
   if(view==="history") {
     renderHistory();
   }
@@ -222,36 +221,125 @@ function loadVisibleStockImages(targetImages=null) {
   images.forEach(image=>stockImageObserver.observe(image));
 }
 
+let listSearchRelatedIndex={sources:[],lengths:[],byPart:new Map()};
+
+function matchesListSearch(query,...records) {
+  const normalize=value=>String(value??"")
+    .toLocaleLowerCase("cs-CZ")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu,"")
+    .replace(/[^\p{Letter}\p{Number}]+/gu," ")
+    .trim()
+    .replace(/\s+/g," ");
+  const term=normalize(query);
+  if(!term) return true;
+
+  const roots=records.flat(Infinity);
+  const partIds=new Set();
+  const visitedIds=new WeakSet();
+  const collectPartIds=(value,isRoot=false)=>{
+    if(!value||typeof value!=="object"||visitedIds.has(value)) return;
+    visitedIds.add(value);
+    if(value.partId!==null&&value.partId!==undefined) partIds.add(String(value.partId));
+    if(isRoot&&value.id!==null&&value.id!==undefined&&(
+      "locations" in value||"suppliers" in value||"minimumQty" in value||"name" in value
+    )) partIds.add(String(value.id));
+    Object.values(value).forEach(child=>collectPartIds(child));
+  };
+  roots.forEach(record=>collectPartIds(record,true));
+
+  const sources=[wishlistItems,orderItems,historyItems,movementRequests];
+  if(sources.some((source,index)=>
+    source!==listSearchRelatedIndex.sources[index]||
+    source.length!==listSearchRelatedIndex.lengths[index]
+  )) {
+    const byPart=new Map();
+    sources.forEach(source=>source.forEach(record=>{
+      if(record?.partId===null||record?.partId===undefined) return;
+      const id=String(record.partId);
+      if(!byPart.has(id)) byPart.set(id,[]);
+      byPart.get(id).push(record);
+    }));
+    listSearchRelatedIndex={sources:sources.slice(),lengths:sources.map(source=>source.length),byPart};
+  }
+
+  const relatedRecords=[...partIds].flatMap(id=>listSearchRelatedIndex.byPart.get(id)||[]);
+  const searchableValues=[];
+  const visitedValues=new WeakSet();
+  const collectValues=(value,key="")=>{
+    if(value===null||value===undefined) return;
+    if(typeof value==="string") {
+      if(!value.startsWith("data:image/")) searchableValues.push(value);
+      if(/^(naq|nao)$/i.test(key)&&value.trim()) {
+        searchableValues.push(`${key.toUpperCase()}${value}`,`${key.toUpperCase()} ${value}`);
+      }
+      if(/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(value)) {
+        const date=new Date(value.length===10?`${value}T00:00:00`:value);
+        if(!Number.isNaN(date.getTime())) {
+          searchableValues.push(date.toLocaleDateString("cs-CZ"));
+          if(value.includes("T")) searchableValues.push(date.toLocaleString("cs-CZ"));
+        }
+      }
+      return;
+    }
+    if(typeof value==="number"||typeof value==="boolean") {
+      searchableValues.push(value);
+      if(/^(naq|nao)$/i.test(key)) {
+        searchableValues.push(`${key.toUpperCase()}${value}`,`${key.toUpperCase()} ${value}`);
+      }
+      return;
+    }
+    if(typeof value!=="object"||visitedValues.has(value)) return;
+    visitedValues.add(value);
+    if("rack" in value||"box" in value) searchableValues.push(formatLocation(value));
+    const quantity=value.qty??value.totalQty??value.quantity;
+    if(quantity!==null&&quantity!==undefined&&value.unit) {
+      searchableValues.push(`${quantity} ${value.unit}`);
+    }
+    if(Array.isArray(value.locations)) {
+      const partQuantity=total(value);
+      const unit=partUnit(value);
+      searchableValues.push(partQuantity,`${partQuantity} ${unit}`);
+    }
+    if(value instanceof Date) {
+      searchableValues.push(value.toISOString());
+      return;
+    }
+    Object.entries(value).forEach(([childKey,child])=>collectValues(child,childKey));
+  };
+  [...roots,...relatedRecords].forEach(collectValues);
+  if(/^\d+$/.test(term)) {
+    const canonicalDigits=value=>String(value).replace(/^0+(?=\d)/,"");
+    return searchableValues.some(value=>{
+      if(typeof value==="number") return canonicalDigits(value)===canonicalDigits(term);
+      const text=String(value??"").trim();
+      if(/^\d+$/.test(text)) return canonicalDigits(text)===canonicalDigits(term);
+      const isDate=/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(text)||/^\d{1,2}\.\s*\d{1,2}\.\s*\d{4}/.test(text);
+      if(!isDate&&!/\p{Letter}/u.test(text)) return false;
+      return (text.match(/\d+/g)||[]).some(digits=>canonicalDigits(digits)===canonicalDigits(term));
+    });
+  }
+  return searchableValues.some(value=>normalize(value).includes(term));
+}
+
 function render() {
-  const q=$("searchInput").value.toLocaleLowerCase("cs-CZ");
-  const f=$("stockFilter").value;
+  const q=$("searchInput").value;
+  const availability=stockAvailabilitySelection;
+  const selectedTag=stockTagSelection;
 
   const filtered=parts.filter(p=>{
-    const t=[
-      p.name,
-      p.partNumber,
-      p.id,
-      p.internalCard,
-      p.costCenter,
-      p.machine,
-      p.note,
-      ...partTags(p),
-      ...(p.suppliers||[]).flatMap(s=>[s.name,s.price])
-    ].join(" ").toLocaleLowerCase("cs-CZ");
+    const matchesSearch=matchesListSearch(q,p);
 
     const qty=total(p);
     const min=Number(p.minimumQty)||0;
-    const selectedTag=f.startsWith("tag:")
-      ? f.slice(4).trim().toLocaleLowerCase("cs-CZ")
-      : "";
-    const matchesFilter=f.startsWith("tag:")
-      ? !!selectedTag&&partTags(p).some(tag=>tag.toLocaleLowerCase("cs-CZ")===selectedTag)
-      : f==="all"||
-        (f==="in"&&qty>0)||
-        (f==="empty"&&qty===0)||
-        (f==="low"&&min>0&&qty<min);
+    const matchesAvailability=availability==="all"||
+      (availability==="in"&&qty>0)||
+      (availability==="empty"&&qty===0)||
+      (availability==="low"&&min>0&&qty<min);
+    const matchesTag=selectedTag==="all"||partTags(p)
+      .some(tag=>tag.toLocaleLowerCase("cs-CZ")===selectedTag);
 
-    return t.includes(q)&&matchesFilter;
+    return matchesSearch&&matchesAvailability&&matchesTag;
   });
 
   const mobileList=$("partsList");
@@ -406,7 +494,7 @@ function render() {
 // =========================================================
 
 function renderHistory() {
-  const q=$("searchInput").value.toLocaleLowerCase("cs-CZ");
+  const q=$("searchInput").value;
   const now=new Date();
 
   const knownRequestIds=new Set(historyItems.map(item=>item.requestId).filter(Boolean));
@@ -437,14 +525,12 @@ function renderHistory() {
       ...h,
       _selectionKey:String(h.id||h.requestId||JSON.stringify([h.at,h.type,h.partId,h.location,h.qty,h.user,index]))
     }))
-    .filter(h=>
-      (historyMovementSelection==="all"||h.type===historyMovementSelection)&&
-      historyDateMatches(h.at,historyPeriodSelection,now)&&
-      [h.user,h.partName,h.partId,h.location,h.type,...partTags(partsById.get(h.partId))]
-        .join(" ")
-        .toLocaleLowerCase("cs-CZ")
-        .includes(q)
-    )
+    .filter(h=>{
+      const part=partsById.get(h.partId);
+      return (historyMovementSelection==="all"||h.type===historyMovementSelection)&&
+        historyDateMatches(h.at,historyPeriodSelection,now)&&
+        matchesListSearch(q,h,part);
+    })
     .slice()
     .reverse();
 
@@ -553,48 +639,91 @@ function historyDateMatches(value,period,now=new Date()) {
   return !!bounds&&!Number.isNaN(date.getTime())&&date>=bounds.start&&date<bounds.end;
 }
 
-function updateHistoryFilterCount() {
-  const count=Number(historyPeriodSelection!=="all")+Number(historyMovementSelection!=="all");
-  const badge=$("historyFilterCount");
-  if(!badge) return;
+function listFilterConfig(view) {
+  if(view==="stock") {
+    return {
+      controls:["stockFilter","stockTagFilter"],
+      values:()=>[stockAvailabilitySelection,stockTagSelection],
+      save:values=>[stockAvailabilitySelection,stockTagSelection]=values,
+      render
+    };
+  }
+  if(view==="history") {
+    return {
+      controls:["historyPeriodFilter","historyFilter"],
+      values:()=>[historyPeriodSelection,historyMovementSelection],
+      save:values=>[historyPeriodSelection,historyMovementSelection]=values,
+      render:renderHistory
+    };
+  }
+  if(view==="orders") {
+    return {
+      controls:["ordersPeriodFilter","ordersDeliveryFilter"],
+      values:()=>[ordersPeriodSelection,ordersDeliverySelection],
+      save:values=>[ordersPeriodSelection,ordersDeliverySelection]=values,
+      render:renderOrders
+    };
+  }
+  return null;
+}
+
+function updateListFilterCount(view) {
+  const config=listFilterConfig(view);
+  const badge=$(`${view}FilterCount`);
+  if(!config||!badge) return;
+  const count=config.values().filter(value=>value!=="all").length;
   badge.textContent=String(count);
   badge.classList.toggle("hidden",count===0);
 }
 
-function closeHistoryFilter() {
-  $("historyFilterPopover")?.classList.add("hidden");
-  $("historyFilterToggle")?.setAttribute("aria-expanded","false");
+function closeListFilter(view) {
+  $(`${view}FilterPopover`)?.classList.add("hidden");
+  $(`${view}FilterToggle`)?.setAttribute("aria-expanded","false");
 }
 
-function toggleHistoryFilter() {
-  const popover=$("historyFilterPopover");
-  const opening=popover?.classList.contains("hidden");
-  if(!popover) return;
-  if(!opening) {
-    closeHistoryFilter();
+function closeAllListFilters(exceptView=null) {
+  document.querySelectorAll("#appFilters [data-filter-view]").forEach(control=>{
+    if(control.dataset.filterView!==exceptView) closeListFilter(control.dataset.filterView);
+  });
+}
+
+function toggleListFilter(view) {
+  const config=listFilterConfig(view);
+  const popover=$(`${view}FilterPopover`);
+  if(!config||!popover) return;
+  if(!popover.classList.contains("hidden")) {
+    closeListFilter(view);
     return;
   }
-  $("historyPeriodFilter").value=historyPeriodSelection;
-  $("historyFilter").value=historyMovementSelection;
+  closeAllListFilters(view);
+  config.controls.forEach((id,index)=>{
+    const control=$(id);
+    if(control) control.value=config.values()[index];
+  });
   popover.classList.remove("hidden");
-  $("historyFilterToggle").setAttribute("aria-expanded","true");
+  $(`${view}FilterToggle`)?.setAttribute("aria-expanded","true");
 }
 
-function applyHistoryFilter() {
-  historyPeriodSelection=$("historyPeriodFilter").value;
-  historyMovementSelection=$("historyFilter").value;
-  updateHistoryFilterCount();
-  closeHistoryFilter();
-  renderHistory();
+function applyListFilter(view) {
+  const config=listFilterConfig(view);
+  if(!config) return;
+  config.save(config.controls.map(id=>$(id)?.value||"all"));
+  updateListFilterCount(view);
+  closeListFilter(view);
+  config.render();
 }
 
-function clearHistoryFilter() {
-  historyPeriodSelection="all";
-  historyMovementSelection="all";
-  $("historyPeriodFilter").value="all";
-  $("historyFilter").value="all";
-  updateHistoryFilterCount();
-  renderHistory();
+function clearListFilter(view) {
+  const config=listFilterConfig(view);
+  if(!config) return;
+  config.save(config.controls.map(()=>"all"));
+  config.controls.forEach(id=>{
+    const control=$(id);
+    if(control) control.value="all";
+  });
+  updateListFilterCount(view);
+  closeListFilter(view);
+  config.render();
 }
 
 
@@ -607,14 +736,18 @@ function renderOrders() {
   const table=$("ordersTable");
   if(!list||!table) return;
 
-  const query=$("searchInput").value.trim().toLocaleLowerCase("cs-CZ");
+  const query=$("searchInput").value;
+  const now=new Date();
+  const partsById=new Map(parts.map(part=>[String(part.id),part]));
   const items=orderItems
     .slice()
     .sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")))
-    .filter(item=>[
-      item.partName,item.partId,item.user,item.supplier,item.partNumber,
-      item.internalCard,item.price,item.currency,item.partNote,item.note,item.expectedAt
-    ].join(" ").toLocaleLowerCase("cs-CZ").includes(query));
+    .filter(item=>matchesListSearch(query,item,partsById.get(String(item.partId))))
+    .filter(item=>
+      historyDateMatches(item.at,ordersPeriodSelection,now)&&
+      (ordersDeliverySelection==="all"||
+        (ordersDeliverySelection==="delivered"?Boolean(item.received):!item.received))
+    );
 
   const mobileDevice=isMobileDevice();
   if(mobileDevice) {
@@ -672,6 +805,9 @@ function saveOrderField(event) {
   const status=row.querySelector("[data-order-status]");
   if(status) status.textContent=item.received?"Dodáno":"Čeká na dodání";
   queueOrderSave();
+  if(input.hasAttribute("data-order-received")&&ordersDeliverySelection!=="all") {
+    renderOrders();
+  }
 }
 
 function renderWishlist() {
@@ -695,21 +831,12 @@ function renderWishlist() {
   });
 
   const partsById=new Map(parts.map(part=>[part.id,part]));
-  const q=$("searchInput").value.toLocaleLowerCase("cs-CZ");
+  const q=$("searchInput").value;
   const f=$("wishlistFilter").value;
   const groups=[...grouped.values()].filter(group=>{
     const part=partsById.get(group.partId);
     const locations=part?.locations||group.locations||[];
-    const searchable=[
-      part?.name,part?.partNumber,part?.id,part?.internalCard,
-      part?.costCenter,part?.machine,part?.note,
-      ...partTags(part),
-      ...(part?.suppliers||[]).flatMap(supplier=>[supplier.name,supplier.price]),
-      group.partName,group.partId,
-      ...group.requests.flatMap(request=>[request.user,wishlistDateKey(request.at)]),
-      ...locations.map(location=>formatLocation(location))
-    ].join(" ").toLocaleLowerCase("cs-CZ");
-    return f==="all"&&searchable.includes(q);
+    return f==="all"&&matchesListSearch(q,group,part,locations);
   });
   const locationsFor=group=>{
     const part=partsById.get(group.partId);

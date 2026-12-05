@@ -1,12 +1,12 @@
 <dialog class="dialog" id="detailDialog">
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">DETAIL NÁHRADNÍHO DÍLU</p>
-      <h2 id="detailTitle"></h2>
-      <p class="muted" id="detailPartId"></p>
-    </div>
-    <button class="icon-btn" id="closeDetail">×</button>
-  </div>
+  <template data-dialog-header
+    data-header-eyebrow="DETAIL NÁHRADNÍHO DÍLU"
+    data-header-title-id="detailTitle"
+    data-header-subtitle-id="detailPartId"
+    data-header-close-id="closeDetail"
+    data-close-dialog="detailDialog"
+    data-close-action="reset-detail"
+  ></template>
 
   <div class="dialog-body" id="detailContent">
     <div class="detail-top">
@@ -149,14 +149,14 @@
     </div>
   </div>
 
-  <div class="dialog-footer dialog-footer--part-detail">
-    <div class="detail-qr-action">
+  <template data-dialog-footer="part-detail">
+    <div data-footer-left>
       <button class="btn btn-remove detail-wishlist" id="detailWishlist" type="button">Wishlist</button>
     </div>
 
-    <div class="detail-main-actions">
-      <button class="btn btn-light" id="detailClose2">Zavřít</button>
+    <div data-footer-right>
+      <button class="btn btn-light" id="detailClose2" data-close-dialog="detailDialog" data-close-action="reset-detail" type="button">Zavřít</button>
       <button class="btn btn-primary" id="detailEdit" data-permission="admin">Upravit</button>
     </div>
-  </div>
+  </template>
 </dialog>

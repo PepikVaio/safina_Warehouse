@@ -1,11 +1,10 @@
 <dialog class="dialog qr-scanner-dialog" id="qrScannerDialog">
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">SKENOVÁNÍ QR KÓDU</p>
-      <h2>Skenovat štítek</h2>
-    </div>
-    <button class="icon-btn" type="button" id="closeQrScanner" aria-label="Zavřít">×</button>
-  </div>
+  <template data-dialog-header
+    data-header-eyebrow="SKENOVÁNÍ QR KÓDU"
+    data-header-title="Skenovat štítek"
+    data-header-close-id="closeQrScanner"
+    data-close-dialog="qrScannerDialog"
+  ></template>
 
   <div class="dialog-body">
     <div class="qr-scanner-stage">
@@ -19,9 +18,9 @@
     </p>
   </div>
 
-  <div class="dialog-footer">
-    <button type="button" id="qrScannerCancel" class="btn btn-light btn--full-width">Zavřít skener</button>
-  </div>
+  <template data-dialog-footer="full">
+    <div data-footer-content><button type="button" id="qrScannerCancel" data-close-dialog="qrScannerDialog" class="btn btn-light btn--full-width">Zavřít skener</button></div>
+  </template>
 
   <canvas id="qrScannerCanvas" hidden></canvas>
 </dialog>

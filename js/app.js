@@ -42,6 +42,7 @@ async function init() {
     }
 
     render();
+    if(hasActiveAccess()) switchView("stock");
 
     if(pendingInvite&&window.safinaIsStandalone?.()) {
       // Otevření pozvánky v nainstalované aplikaci dokončí přihlášení,

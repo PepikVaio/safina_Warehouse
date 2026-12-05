@@ -1,0 +1,21 @@
+<!--
+  Sdílená struktura záhlaví. V dialogu použij prázdný element
+  <template data-dialog-header ...></template> a nastav jeho data atributy.
+  Podporováno: data-header-eyebrow, data-header-title,
+  data-header-title-id, data-header-title-first-id,
+  data-header-title-last-id, data-header-subtitle,
+  data-header-subtitle-id, data-header-subtitle-empty,
+  data-header-close-id, data-close-dialog, data-close-action,
+  data-header-image-src, data-header-image-alt, data-header-image-class.
+-->
+<template id="dialogHeaderTemplate">
+  <div class="dialog-header">
+    <div class="dialog-header-content">
+      <p class="eyebrow" data-header-eyebrow></p>
+      <h2 data-header-title></h2>
+      <p class="muted" data-header-subtitle></p>
+    </div>
+    <img class="dialog-header-image hidden" data-header-image alt="" />
+    <button class="icon-btn" data-header-close type="button" aria-label="Zavřít">×</button>
+  </div>
+</template>

@@ -4,6 +4,14 @@ const REPO_OWNER = "PepikVaio";
 const REPO_NAME = "safina_Warehouse_Data";
 const $ = id => document.getElementById(id);
 
+function closeDialog(dialogOrId,action="") {
+  const dialog=typeof dialogOrId==="string"?$(dialogOrId):dialogOrId;
+  if(!dialog) return;
+  if(action==="discard-notifications") discardNotificationChanges();
+  if(action==="reset-detail") selectedNotificationMovementRequestId=null;
+  dialog.close();
+}
+
 const isMobileDevice = () => window.safinaIsMobileDevice();
 
 document.documentElement.classList.toggle("mobile-device",isMobileDevice());
@@ -38,8 +46,12 @@ let currentAccessStatus = "";
 let accountResolved = false;
 let stockLoadMessage = "";
 let stockSearchTimer = null;
+let stockAvailabilitySelection = "all";
+let stockTagSelection = "all";
 let historyPeriodSelection = "all";
 let historyMovementSelection = "all";
+let ordersPeriodSelection = "all";
+let ordersDeliverySelection = "all";
 let notificationPollTimer = null;
 
 let qrScannerStream = null;

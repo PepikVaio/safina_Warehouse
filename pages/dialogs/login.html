@@ -1,10 +1,8 @@
 <dialog class="dialog" id="loginDialog">
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">PŘIHLÁŠENÍ DO SKLADU</p>
-      <h2>Přihlášení</h2>
-    </div>
-  </div>
+  <template data-dialog-header
+    data-header-eyebrow="PŘIHLÁŠENÍ DO SKLADU"
+    data-header-title="Přihlášení"
+  ></template>
 
   <form id="settingsForm">
     <div class="dialog-body">
@@ -20,10 +18,12 @@
         </p>
     </div>
 
-    <div class="dialog-footer">
+    <template data-dialog-footer="right">
+      <div data-footer-right>
       <button class="btn btn-primary" id="saveSettingsButton" type="submit">
         Uložit a přihlásit
       </button>
-    </div>
+      </div>
+    </template>
   </form>
 </dialog>

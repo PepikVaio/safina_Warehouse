@@ -1,13 +1,12 @@
 <dialog class="dialog" id="partDialog">
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">KARTA NÁHRADNÍHO DÍLU</p>
-      <h2 id="dialogTitle">Nová karta</h2>
-      <p class="muted" id="partInternalId"></p>
-    </div>
-
-    <button class="icon-btn" id="closeDialog" type="button">×</button>
-  </div>
+  <template data-dialog-header
+    data-header-eyebrow="KARTA NÁHRADNÍHO DÍLU"
+    data-header-title="Nová karta"
+    data-header-title-id="dialogTitle"
+    data-header-subtitle-id="partInternalId"
+    data-header-close-id="closeDialog"
+    data-close-dialog="partDialog"
+  ></template>
 
   <form id="partForm">
     <div class="dialog-body">
@@ -143,14 +142,16 @@
     </div>
     </div>
 
-    <div class="dialog-footer dialog-footer--split dialog-footer--single-row">
-      <button class="btn btn-remove detail-wishlist delete-part-button hidden" id="deletePartButton" data-permission="admin" type="button">
+    <template data-dialog-footer="split">
+      <div data-footer-left>
+        <button class="btn btn-remove detail-wishlist delete-part-button hidden" id="deletePartButton" data-permission="admin" type="button">
         Smazat
-      </button>
-      <div class="dialog-footer__group dialog-footer__group--right">
-        <button class="btn btn-light" id="cancelPart" type="button">Zrušit</button>
+        </button>
+      </div>
+      <div data-footer-right>
+        <button class="btn btn-light" id="cancelPart" data-close-dialog="partDialog" type="button">Zrušit</button>
         <button class="btn btn-primary" type="submit">Uložit</button>
       </div>
-    </div>
+    </template>
   </form>
 </dialog>

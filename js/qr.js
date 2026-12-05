@@ -40,14 +40,6 @@ function createQrScannerDialog() {
   if(!dialog) throw new Error("Dialog skeneru se nenačetl.");
   if(dialog.dataset.eventsBound) return dialog;
 
-  $("closeQrScanner").addEventListener("click",()=>{
-    dialog.close();
-  });
-
-  $("qrScannerCancel").addEventListener("click",()=>{
-    dialog.close();
-  });
-
   dialog.addEventListener("close",stopQrScanner);
   dialog.dataset.eventsBound="true";
 
@@ -254,10 +246,6 @@ function showPrint(id) {
   }
 }
 
-
-function closePrintDialog() {
-  $("printDialog")?.close();
-}
 
 
 function printLabel() {

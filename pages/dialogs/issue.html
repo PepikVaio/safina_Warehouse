@@ -1,12 +1,11 @@
 <dialog class="dialog" id="issueDialog">
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">VÝDEJ MATERIÁLU</p>
-      <h2>Výdej</h2>
-      <p class="muted" id="issuePartId"></p>
-    </div>
-    <button class="icon-btn" id="closeIssueDialog" type="button" aria-label="Zavřít">×</button>
-  </div>
+  <template data-dialog-header
+    data-header-eyebrow="VÝDEJ MATERIÁLU"
+    data-header-title="Výdej"
+    data-header-subtitle-id="issuePartId"
+    data-header-close-id="closeIssueDialog"
+    data-close-dialog="issueDialog"
+  ></template>
 
   <form id="issueForm">
     <div class="dialog-body form-grid">
@@ -28,9 +27,11 @@
     <p class="inline-error full" id="issueError"></p>
     </div>
 
-    <div class="dialog-footer full">
-      <button class="btn btn-light" id="issueCancel" type="button">Zrušit</button>
+    <template data-dialog-footer="right" data-footer-class="full">
+      <div data-footer-right>
+      <button class="btn btn-light" id="issueCancel" data-close-dialog="issueDialog" type="button">Zrušit</button>
       <button class="btn btn-primary" id="issueSubmit" type="submit">Uložit</button>
-    </div>
+      </div>
+    </template>
   </form>
 </dialog>

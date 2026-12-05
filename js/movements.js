@@ -610,11 +610,6 @@ function discardNotificationChanges() {
   discardPushNotificationDraft();
 }
 
-function cancelNotifications() {
-  discardNotificationChanges();
-  $("notificationsDialog")?.close();
-}
-
 function queueEditedRequestApprovalSave(request) {
   movementRequestApprovalPending.add(request.id);
   setState("Ukládám pohyb na GitHub…");
@@ -722,7 +717,7 @@ async function saveNotifications() {
   if(!movementRequests.some(request=>
     request.status==="pending"&&batchIds.has(request.id)
   )) {
-    cancelNotifications();
+    closeDialog("notificationsDialog","discard-notifications");
     return;
   }
 
@@ -815,7 +810,7 @@ async function saveNotifications() {
       toast(`Uloženo a schváleno: ${summary.join(" a ")}.`);
       return true;
     });
-    if(!approvedSomething) cancelNotifications();
+    if(!approvedSomething) closeDialog("notificationsDialog","discard-notifications");
   } catch(error) {
     const status=$("notificationsStatus");
     if(status) status.textContent=`Uložení se nezdařilo: ${error.message}`;

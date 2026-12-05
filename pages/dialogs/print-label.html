@@ -1,12 +1,10 @@
 <dialog class="dialog" id="printDialog">
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">TISKOVÝ ŠTÍTEK</p>
-      <h2>Náhled QR štítku</h2>
-    </div>
-
-    <button class="icon-btn" id="closePrint">×</button>
-  </div>
+  <template data-dialog-header
+    data-header-eyebrow="TISKOVÝ ŠTÍTEK"
+    data-header-title="Náhled QR štítku"
+    data-header-close-id="closePrint"
+    data-close-dialog="printDialog"
+  ></template>
 
   <div class="dialog-body">
   <div class="label-preview" id="printLabel">
@@ -37,8 +35,10 @@
   </div>
   </div>
 
-  <div class="dialog-footer">
-    <button class="btn btn-light" id="closePrint2">Zavřít</button>
+  <template data-dialog-footer="right">
+    <div data-footer-right>
+    <button class="btn btn-light" id="closePrint2" data-close-dialog="printDialog">Zavřít</button>
     <button class="btn btn-primary" id="printBtn">Tisk štítku</button>
-  </div>
+    </div>
+  </template>
 </dialog>

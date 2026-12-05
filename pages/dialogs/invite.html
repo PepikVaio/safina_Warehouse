@@ -1,12 +1,13 @@
 <dialog class="dialog" id="inviteDialog">
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">POZVÁNKU ZASÍLÁ</p>
-      <h2 id="inviteCreatorName">Josef Wajsar</h2>
-      <p class="muted">Srdečně tě zvu do aplikace.</p>
-    </div>
-    <img class="invite-image-slot" src="assets/images/developer.png" alt="Odesílatel pozvánky" />
-  </div>
+  <template data-dialog-header
+    data-header-eyebrow="POZVÁNKU ZASÍLÁ"
+    data-header-title="Josef Wajsar"
+    data-header-title-id="inviteCreatorName"
+    data-header-subtitle="Srdečně tě zvu do aplikace."
+    data-header-image-src="assets/images/developer.png"
+    data-header-image-alt="Odesílatel pozvánky"
+    data-header-image-class="invite-image-slot"
+  ></template>
 
   <div class="dialog-body">
     <div class="invite-recipient">
@@ -22,9 +23,9 @@
     <p class="invite-status" id="inviteSaveStatus" role="status" aria-live="polite"></p>
   </div>
 
-  <div class="dialog-footer">
-    <button class="btn btn-primary btn--full-width" id="saveInvite" type="button">Přihlásit</button>
-  </div>
+  <template data-dialog-footer="full">
+    <div data-footer-content><button class="btn btn-primary btn--full-width" id="saveInvite" type="button">Přihlásit</button></div>
+  </template>
 </dialog>
 
 

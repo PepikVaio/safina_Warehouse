@@ -1,16 +1,14 @@
 <dialog class="dialog detail-image-dialog" id="detailImageDialog">
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">DETAIL OBRÁZKU</p>
-      <h2></h2>
-      <p class="muted"></p>
-    </div>
-    <button class="icon-btn" id="closeDetailImage" type="button" aria-label="Zavřít">×</button>
-  </div>
+  <template data-dialog-header
+    data-header-eyebrow="DETAIL OBRÁZKU"
+    data-header-subtitle-empty
+    data-header-close-id="closeDetailImage"
+    data-close-dialog="detailImageDialog"
+  ></template>
 
   <img class="detail-image-dialog__image dialog-body" id="detailImageFull" alt="" />
 
-  <div class="dialog-footer">
-    <button class="btn btn-light" id="closeDetailImageFooter" type="button">Zavřít</button>
-  </div>
+  <template data-dialog-footer="right">
+    <div data-footer-right><button class="btn btn-light" id="closeDetailImageFooter" data-close-dialog="detailImageDialog" type="button">Zavřít</button></div>
+  </template>
 </dialog>

@@ -1,11 +1,11 @@
 <dialog class="dialog" id="notificationsDialog">
-    <div class="dialog-header">
-      <div>
-        <p class="eyebrow">POŽADAVKY KE SCHVÁLENÍ</p>
-        <h2>Notifikace</h2>
-      </div>
-      <button class="icon-btn" id="closeNotifications" type="button" aria-label="Zavřít">×</button>
-    </div>
+    <template data-dialog-header
+      data-header-eyebrow="POŽADAVKY KE SCHVÁLENÍ"
+      data-header-title="Notifikace"
+      data-header-close-id="closeNotifications"
+      data-close-dialog="notificationsDialog"
+      data-close-action="discard-notifications"
+    ></template>
 
     <div class="dialog-body">
     <div class="users-list" id="notificationsList">
@@ -13,16 +13,16 @@
     </div>
     </div>
 
-    <div class="dialog-footer dialog-footer--split dialog-footer--single-row">
-      <div class="dialog-footer__group">
+    <template data-dialog-footer="split">
+      <div data-footer-left>
         <button class="btn notification-push-button" id="pushNotificationToggle" type="button" aria-pressed="false">
           <img class="notification-push-icon" id="pushNotificationIcon" src="assets/icons/bell.svg" alt="" />
           <span id="pushNotificationLabel">Zapnout</span>
         </button>
       </div>
-      <div class="dialog-footer__group dialog-footer__group--right">
-        <button class="btn btn-light" id="closeNotifications2" type="button">Zrušit</button>
+      <div data-footer-right>
+        <button class="btn btn-light" id="closeNotifications2" data-close-dialog="notificationsDialog" data-close-action="discard-notifications" type="button">Zavřít</button>
         <button class="btn btn-primary" id="saveNotifications" type="button">Schválit</button>
       </div>
-    </div>
+    </template>
 </dialog>

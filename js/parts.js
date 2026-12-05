@@ -4,6 +4,13 @@
 let partOrdersRemovedIds=new Set();
 let partWishlistRemovedEventKeys=new Set();
 
+function syncDatePlaceholderColor(input) {
+  const update=()=>input.classList.toggle("is-empty",!input.value);
+  input.addEventListener("input",update);
+  input.addEventListener("change",update);
+  update();
+}
+
 function addPartWishlistRow(item=null) {
   const host=$("partWishlistRequests");
   const template=$("partWishlistRowTemplate");
@@ -37,6 +44,7 @@ function addPartWishlistRow(item=null) {
     row.querySelector("[data-part-wishlist-date]").value=partOrderDateValue(item.at);
     userSelect.value=selectedUser;
   }
+  syncDatePlaceholderColor(row.querySelector("[data-part-wishlist-date]"));
   row.querySelector(".part-wishlist-remove").onclick=()=>{
     if(originalInput.value) {
       try { partWishlistRemovedEventKeys.add(wishlistEventKey(JSON.parse(originalInput.value))); } catch {}
@@ -197,6 +205,7 @@ function addPartOrderRow(order=null) {
   row.querySelector("[data-part-order-qty]").value=Number(order?.qty)>0?order.qty:"";
   const dateInput=row.querySelector("[data-part-order-date]");
   dateInput.value=partOrderDateValue(order?.at);
+  syncDatePlaceholderColor(dateInput);
   row.querySelector("[data-part-order-note]").value=order?.note||"";
   row.querySelector(".part-order-remove").onclick=()=>{
     const id=row.querySelector("[data-part-order-id]").value;

@@ -304,6 +304,21 @@ textarea:focus {
     line-height: 20px;
 }
 
+.part-order-date.is-empty {
+    color: #98a2b3 !important;
+    -webkit-text-fill-color: #98a2b3;
+}
+
+.part-order-date.is-empty::-webkit-datetime-edit,
+.part-order-date.is-empty::-webkit-datetime-edit-fields-wrapper,
+.part-order-date.is-empty::-webkit-datetime-edit-text,
+.part-order-date.is-empty::-webkit-datetime-edit-month-field,
+.part-order-date.is-empty::-webkit-datetime-edit-day-field,
+.part-order-date.is-empty::-webkit-datetime-edit-year-field {
+    color: #98a2b3;
+    -webkit-text-fill-color: #98a2b3;
+}
+
 .part-wishlist-row > input[type="date"]::-webkit-date-and-time-value {
     height: 1.5em;
     line-height: 1.5em;

@@ -165,12 +165,6 @@ function observeDetailInfoHeight() {
   requestAnimationFrame(syncDetailImageHeight);
 }
 
-function closeDetailDialog() {
-  selectedNotificationMovementRequestId=null;
-  $("detailDialog")?.close();
-  reopenNotificationsAfterDetail();
-}
-
 function reopenNotificationsAfterDetail() {
   if(!returnToNotificationsAfterDetail) return;
   returnToNotificationsAfterDetail=false;

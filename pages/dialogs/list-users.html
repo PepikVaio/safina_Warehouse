@@ -1,12 +1,10 @@
 <dialog class="dialog" id="listUsersDialog">
-    <div class="dialog-header">
-      <div>
-        <p class="eyebrow">SPRÁVA PŘÍSTUPŮ</p>
-        <h2>Seznam uživatelů</h2>
-      </div>
-
-      <button class="icon-btn" id="closeUsers" type="button">×</button>
-    </div>
+    <template data-dialog-header
+      data-header-eyebrow="SPRÁVA PŘÍSTUPŮ"
+      data-header-title="Seznam uživatelů"
+      data-header-close-id="closeUsers"
+      data-close-dialog="listUsersDialog"
+    ></template>
 
     <div class="dialog-body">
     <div id="usersList" class="users-list">
@@ -37,16 +35,18 @@
     <template id="emptyUsersTemplate"><p class="muted">Zatím nejsou přidáni žádní uživatelé.</p></template>
     </div>
 
-    <div class="dialog-footer dialog-footer--split dialog-footer--single-row">
-      <button class="btn btn-light btn-with-icon user-add-btn" id="addUserBtn" type="button">
+    <template data-dialog-footer="split">
+      <div data-footer-left>
+        <button class="btn btn-light btn-with-icon user-add-btn" id="addUserBtn" type="button">
         Přidat uživatele
-      </button>
+        </button>
+      </div>
 
-      <div class="dialog-footer__group dialog-footer__group--right">
-        <button class="btn btn-light" id="closeUsersList" type="button">
+      <div data-footer-right>
+        <button class="btn btn-light" id="closeUsersList" data-close-dialog="listUsersDialog" type="button">
           Zavřít
         </button>
 
       </div>
-    </div>
+    </template>
 </dialog>

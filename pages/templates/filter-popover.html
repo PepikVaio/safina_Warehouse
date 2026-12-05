@@ -1,0 +1,22 @@
+<template id="filterPopoverTemplate">
+  <div class="history-filter-control hidden" data-filter-view>
+    <button
+      class="toolbar-filter-trigger history-filter-toggle"
+      data-filter-toggle
+      type="button"
+      aria-expanded="false"
+    >
+      <span data-filter-title></span>
+      <span class="history-filter-count hidden" data-filter-count>0</span>
+      <span class="history-filter-chevron" aria-hidden="true"></span>
+    </button>
+
+    <div class="history-filter-popover hidden" data-filter-popover>
+      <div data-filter-fields></div>
+      <div data-filter-actions-host></div>
+    </div>
+  </div>
+</template>
+
+
+

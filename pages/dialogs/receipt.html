@@ -1,12 +1,11 @@
 <dialog class="dialog" id="receiptDialog">
-  <div class="dialog-header">
-    <div>
-      <p class="eyebrow">PŘÍJEM MATERIÁLU</p>
-      <h2>Příjem</h2>
-      <p class="muted" id="receiptPartId"></p>
-    </div>
-    <button class="icon-btn" id="closeReceiptDialog" type="button" aria-label="Zavřít">×</button>
-  </div>
+  <template data-dialog-header
+    data-header-eyebrow="PŘÍJEM MATERIÁLU"
+    data-header-title="Příjem"
+    data-header-subtitle-id="receiptPartId"
+    data-header-close-id="closeReceiptDialog"
+    data-close-dialog="receiptDialog"
+  ></template>
 
   <form id="receiptForm">
     <div class="dialog-body form-grid">
@@ -36,10 +35,12 @@
     <p class="inline-error full" id="receiptError"></p>
     </div>
 
-    <div class="dialog-footer full">
-      <button class="btn btn-light" id="receiptCancel" type="button">Zrušit</button>
+    <template data-dialog-footer="right" data-footer-class="full">
+      <div data-footer-right>
+      <button class="btn btn-light" id="receiptCancel" data-close-dialog="receiptDialog" type="button">Zrušit</button>
       <button class="btn btn-primary" id="receiptSubmit" type="submit">Uložit</button>
-    </div>
+      </div>
+    </template>
   </form>
 
 </dialog>

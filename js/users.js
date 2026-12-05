@@ -455,10 +455,6 @@ async function refreshUsers() {
   }
 }
 
-function closeUsersDialog() {
-  $("listUsersDialog")?.close();
-}
-
 function sortUsersForDisplay(data) {
   return data.users
     .map((u,index)=>({u,index,active:isUserActive(u),role:u.role}))

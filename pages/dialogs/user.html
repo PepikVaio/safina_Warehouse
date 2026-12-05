@@ -1,16 +1,12 @@
 <dialog class="dialog" id="settingsDialog">
-    <div class="dialog-header">
-      <div class="dialog-header-content">
-        <p class="eyebrow">PŘIHLÁŠENÝ ÚČET</p>
-        <h2>
-          <span id="settingsFirstName">—</span>
-          <span id="settingsLastName">—</span>
-        </h2>
-        <p class="muted" id="settingsAccountType"></p>
-      </div>
-
-      <button class="icon-btn" id="closeSettings" type="button">×</button>
-    </div>
+    <template data-dialog-header
+      data-header-eyebrow="PŘIHLÁŠENÝ ÚČET"
+      data-header-title-first-id="settingsFirstName"
+      data-header-title-last-id="settingsLastName"
+      data-header-subtitle-id="settingsAccountType"
+      data-header-close-id="closeSettings"
+      data-close-dialog="settingsDialog"
+    ></template>
 
     <div class="dialog-body">
     <div class="user-profile-info hidden" id="userProfileInfo">
@@ -33,15 +29,15 @@
     </div>
     </div>
 
-    <div class="dialog-footer dialog-footer--split dialog-footer--single-row">
-      <div class="dialog-footer__group">
+    <template data-dialog-footer="split">
+      <div data-footer-left>
         <button class="btn btn-light btn-with-icon user-management-btn" id="listUsersBtn" data-permission="admin" type="button">
           Správa uživatelů
         </button>
       </div>
 
-      <div class="dialog-footer__group dialog-footer__group--right">
-        <button class="btn btn-light" id="cancelSettings" type="button">
+      <div data-footer-right>
+        <button class="btn btn-light" id="cancelSettings" data-close-dialog="settingsDialog" type="button">
           Zavřít
         </button>
 
@@ -49,5 +45,5 @@
           Odhlásit
         </button>
       </div>
-    </div>
+    </template>
 </dialog>

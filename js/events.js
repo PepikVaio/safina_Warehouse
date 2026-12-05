@@ -94,8 +94,6 @@ function bind() {
   on("settingsBtn","click",openSettings);
   on("userManagementBtn","click",()=>openUsers("list"));
   on("notificationsBtn","click",()=>openNotifications());
-  on("closeNotifications","click",cancelNotifications);
-  on("closeNotifications2","click",cancelNotifications);
   on("notificationsList","click",e=>{
     const detail=e.target.closest("[data-request-detail]");
     if(!detail) return;
@@ -135,32 +133,16 @@ function bind() {
     }
   });
 
-  on("closeSettings","click",()=>$("settingsDialog")?.close());
-  on("closeSettings2","click",()=>$("settingsDialog")?.close());
-  on("cancelSettings","click",()=>$("settingsDialog")?.close());
-
-  // Seznam uživatelů
-  on("closeUsers","click",closeUsersDialog);
-  on("closeUsersList","click",closeUsersDialog);
-
   // Přidání uživatele
   on("userForm","submit",saveUser);
-  on("closeAddUser","click",()=>$("addUserDialog")?.close());
-  on("closeAddUser2","click",()=>$("addUserDialog")?.close());
   on("githubTokenLink","click",copyNewUserTokenName);
 
   on("copyInvite","click",shareInviteLink);
   on("copyInviteOnly","click",copyInviteLink);
   on("saveInvite","click",saveInvite);
-  on("closeInvite","click",()=>$("inviteDialog")?.close());
-  on("closeInviteFooter","click",()=>$("inviteDialog")?.close());
-  on("closeSendInvite","click",()=>$("sendInviteDialog")?.close());
-
   // Karty náhradních dílů
   on("newPartBtn","click",()=>openPart());
 
-  on("closeDialog","click",()=>$("partDialog")?.close());
-  on("cancelPart","click",()=>$("partDialog")?.close());
   on("partForm","submit",savePart);
   on("partDialog","close",reopenNotificationsAfterPartEdit);
   on("deletePartButton","click",()=>deletePartFromForm());
@@ -189,7 +171,6 @@ function bind() {
       else if(activeView==="ordersView") renderOrders();
     },300);
   });
-  on("stockFilter","change",render);
   on("wishlistFilter","change",renderWishlist);
   on("takePhotoBtn","click",openQrScanner);
   on("mobileTakePhotoBtn","click",openQrScanner);
@@ -208,23 +189,16 @@ function bind() {
   moveMobileNavIndicator("stock");
 
   // Příjem a výdej
-  on("closeReceiptDialog","click",()=>movementElement("dialog","in").close());
-  on("closeIssueDialog","click",()=>movementElement("dialog","out").close());
   on("receiptDialog","close",()=>{movementReturnToScanner=false;});
   on("issueDialog","close",()=>{movementReturnToScanner=false;});
 
   ["in","out"].forEach(mode=>{
     const form=movementElement("form",mode);
-    const cancel=movementElement("cancel",mode);
     const part=movementElement("part",mode);
     const location=movementElement("location",mode);
 
     if(form) {
       form.addEventListener("submit",e=>saveMovement(e,mode));
-    }
-
-    if(cancel) {
-      cancel.addEventListener("click",()=>movementElement("dialog",mode).close());
     }
 
     if(part) {
@@ -244,8 +218,6 @@ function bind() {
   });
 
   // Detail dílu
-  on("closeDetail","click",closeDetailDialog);
-  on("detailClose2","click",closeDetailDialog);
   on("detailDialog","close",reopenNotificationsAfterDetail);
   on("detailImage","click",openDetailImage);
   on("detailImage","keydown",e=>{
@@ -253,9 +225,6 @@ function bind() {
     e.preventDefault();
     openDetailImage();
   });
-  on("closeDetailImage","click",()=>$("detailImageDialog")?.close());
-  on("closeDetailImageFooter","click",()=>$("detailImageDialog")?.close());
-
   on("detailEdit","click",()=>{
     if(!requirePermission("editParts")) return;
     const id=currentDetailId;
@@ -275,21 +244,34 @@ function bind() {
   // Tisk QR štítku
 on("detailPrint","click",()=>showPrint(currentDetailId));
 
-on("closePrint","click",closePrintDialog);
-on("closePrint2","click",closePrintDialog);
-
 on("printBtn","click",printLabel);
 
 
   // Historie
-  on("historyFilterToggle","click",toggleHistoryFilter);
-  on("historyFilterApply","click",applyHistoryFilter);
-  on("historyFilterClear","click",clearHistoryFilter);
   document.addEventListener("click",event=>{
-    if(!event.target.closest?.("#historyFilterControl")) closeHistoryFilter();
+    const closeButton=event.target.closest?.("[data-close-dialog]");
+    if(closeButton) {
+      event.preventDefault();
+      closeDialog(closeButton.dataset.closeDialog,closeButton.dataset.closeAction||"");
+      return;
+    }
+
+    const filterButton=event.target.closest?.("[data-filter-toggle], [data-filter-close], [data-filter-apply], [data-filter-clear]");
+    if(filterButton) {
+      const view=filterButton.closest("[data-filter-view]")?.dataset.filterView;
+      if(filterButton.hasAttribute("data-filter-toggle")) toggleListFilter(view);
+      else if(filterButton.hasAttribute("data-filter-close")) closeListFilter(view);
+      else if(filterButton.hasAttribute("data-filter-clear")) clearListFilter(view);
+      else applyListFilter(view);
+      return;
+    }
+
+    document.querySelectorAll("#appFilters [data-filter-view]").forEach(control=>{
+      if(!control.contains(event.target)) closeListFilter(control.dataset.filterView);
+    });
   });
   document.addEventListener("keydown",event=>{
-    if(event.key==="Escape") closeHistoryFilter();
+    if(event.key==="Escape") closeAllListFilters();
   });
 }
 
