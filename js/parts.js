@@ -130,12 +130,9 @@ function normalizedCatalogKey(value) {
 }
 
 function partMachineSelection() {
-  try {
-    const value=JSON.parse($("partMachine")?.value||"[]");
-    return Array.isArray(value)?value.map(item=>String(item).trim()).filter(Boolean):[];
-  } catch {
-    return [];
-  }
+  return [...($("partMachine")?.selectedOptions||[])]
+    .map(option=>String(option.value||"").trim())
+    .filter(Boolean);
 }
 
 function setPartMachineSelection(values,preserveLegacy=false) {
@@ -155,53 +152,23 @@ function setPartMachineSelection(values,preserveLegacy=false) {
     .filter(name=>!availableKeys.has(normalizedCatalogKey(name)))
     .map(name=>({name,costCenter:center,legacy:true}));
   const options=[...legacy,...available];
-  const list=$("partMachineOptions");
-  const hidden=$("partMachine");
-  const summary=$("partMachineSummary");
-  if(!list||!hidden||!summary) return;
-
-  list.replaceChildren();
-  if(!options.length) {
-    const empty=document.createElement("p");
-    empty.className="part-machine-empty";
-    empty.textContent=center?"Pro toto středisko není v seznamu zařízení.":"Nejdřív vyber středisko.";
-    list.append(empty);
-  } else {
-    const seen=new Set();
-    options.forEach((device,index)=>{
-      const name=String(device.name||"").trim();
-      const key=normalizedCatalogKey(name);
-      if(!name||seen.has(key)) return;
-      seen.add(key);
-      const label=document.createElement("label");
-      label.className="part-machine-option";
-      const checkbox=document.createElement("input");
-      checkbox.type="checkbox";
-      checkbox.value=name;
-      checkbox.checked=retained.some(value=>normalizedCatalogKey(value)===key);
-      checkbox.dataset.machineOption=String(index);
-      const text=document.createElement("span");
-      text.textContent=name;
-      label.append(checkbox,text);
-      checkbox.addEventListener("change",()=>{
-        const values=[...list.querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);
-        hidden.value=JSON.stringify(values);
-        updatePartMachineSummary(values);
-      });
-      list.append(label);
-    });
-  }
-
-  hidden.value=JSON.stringify(retained);
-  updatePartMachineSummary(retained);
-}
-
-function updatePartMachineSummary(values=partMachineSelection()) {
-  const summary=$("partMachineSummary");
-  if(!summary) return;
-  const selected=values.filter(Boolean);
-  summary.classList.toggle("has-selection",selected.length>0);
-  summary.textContent=selected.length?selected.join(" · "):summary.dataset.placeholder||"Zařízení";
+  const select=$("partMachine");
+  if(!select) return;
+  const placeholder=new Option("Zařízení","",true,true);
+  placeholder.disabled=true;
+  select.replaceChildren(placeholder);
+  const seen=new Set();
+  options.forEach(device=>{
+    const name=String(device.name||"").trim();
+    const key=normalizedCatalogKey(name);
+    if(!name||seen.has(key)) return;
+    seen.add(key);
+    const option=new Option(name,name);
+    option.selected=retained.some(value=>normalizedCatalogKey(value)===key);
+    select.add(option);
+  });
+  const hasSelection=partMachineSelection().length>0;
+  placeholder.selected=!hasSelection;
 }
 
 function populatePartCatalogFields(part=null) {

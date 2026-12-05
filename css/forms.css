@@ -12,6 +12,7 @@
 
 .toolbar select,
 .toolbar-filter-trigger,
+.part-machine-select-control,
 .field input,
 .field select,
 .field textarea,
@@ -44,6 +45,7 @@ input:placeholder-shown {
 .search-wrap input,
 .toolbar select,
 .toolbar-filter-trigger,
+.part-machine-select-control,
 .field input:not([type="hidden"]):not([type="file"]),
 .field select,
 .supplier-row input,
@@ -62,6 +64,7 @@ input:placeholder-shown {
 
 .toolbar select,
 .toolbar-filter-trigger,
+.part-machine-select-control,
 .field input:not([type="hidden"]):not([type="file"]),
 .field select,
 .supplier-row input,
@@ -218,104 +221,14 @@ textarea:focus {
     white-space: nowrap;
 }
 
-.part-machine-picker {
-    display: block;
-    position: relative;
-}
-
-.part-machine-picker > summary {
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    height: var(--app-button-height);
-    min-width: 0;
-    padding: 9px 28px 9px 11px;
-    border: 1px solid #dfe5ed;
-    border-radius: 8px;
-    background: #fff;
-    color: #667085;
-    font: inherit;
-    font-size: 13px;
-    line-height: 20px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    cursor: pointer;
-    list-style: none;
-}
-
-.part-machine-picker > summary::-webkit-details-marker {
-    display: none;
-}
-
-.part-machine-picker > summary::after {
-    content: "";
-    position: absolute;
-    right: 12px;
-    top: 14px;
-    width: 7px;
-    height: 7px;
-    border-right: 1.5px solid #667085;
-    border-bottom: 1.5px solid #667085;
-    transform: rotate(45deg);
-    transition: transform .16s ease;
-}
-
-.part-machine-picker[open] > summary::after {
-    top: 17px;
-    transform: rotate(225deg);
-}
-
-.part-machine-picker > summary:focus-visible {
-    outline: none;
-    border-color: #f47b20;
-}
-
-.part-machine-picker > summary.has-selection {
-    color: #172033;
-}
-
-.part-machine-options {
-    display: grid;
-    gap: 2px;
-    max-height: 180px;
-    margin-top: 6px;
-    padding: 5px;
-    overflow: auto;
-    border: 1px solid #dfe5ed;
-    border-radius: 8px;
-    background: #fff;
-}
-
-.part-machine-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    min-width: 0;
-    padding: 7px 6px;
-    border-radius: 5px;
-    color: #172033;
-    font-size: 13px;
-    line-height: 1.35;
-    cursor: pointer;
-}
-
-.part-machine-option input {
-    flex: 0 0 auto;
-    margin: 2px 0 0;
-    accent-color: #f47b20;
-}
-
-.part-machine-option span {
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-}
-
-.part-machine-empty {
-    margin: 0;
-    padding: 8px 6px;
-    color: #667085;
-    font-size: 12px;
+.part-catalog-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23667085' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-position: right 11px center;
+    background-repeat: no-repeat;
+    background-size: 12px 8px;
 }
 
 .form-section-divider {

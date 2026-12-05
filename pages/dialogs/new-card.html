@@ -32,16 +32,16 @@
 
       <div class="part-info-row part-info-row--3-4-2 full">
         <label class="field">
-          <select id="partCostCenter" aria-label="Středisko">
+          <select id="partCostCenter" class="part-catalog-select" aria-label="Středisko">
             <option value="" selected>Středisko</option>
           </select>
         </label>
 
-        <details class="field part-machine-picker">
-          <summary id="partMachineSummary" data-placeholder="Zařízení">Zařízení</summary>
-          <div class="part-machine-options" id="partMachineOptions" role="group" aria-label="Zařízení"></div>
-          <input id="partMachine" type="hidden" value="[]" />
-        </details>
+        <label class="field">
+          <select id="partMachine" class="part-catalog-select" aria-label="Zařízení" multiple size="1">
+            <option value="" disabled selected>Zařízení</option>
+          </select>
+        </label>
         <label class="field">
           <input id="partMinimum" type="number" inputmode="numeric" min="0" step="1" placeholder="Min. množství"
             aria-label="Minimální množství" />
@@ -50,7 +50,7 @@
 
       <div class="part-info-row part-info-row--1-1 full">
         <label class="field">
-          <select id="partType" aria-label="Typ">
+          <select id="partType" class="part-catalog-select" aria-label="Typ">
             <option value="" selected>Typ</option>
           </select>
         </label>
