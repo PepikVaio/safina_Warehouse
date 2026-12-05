@@ -311,6 +311,12 @@ function catalogSupplierContact(name) {
   return [...new Set(emails)].join(", ");
 }
 
+function normalizeSupplierWebsite(value) {
+  const website=String(value||"").trim();
+  if(!website||/^[a-z][a-z\d+.-]*:\/\//i.test(website)) return website;
+  return `https://${website}`;
+}
+
 function fillSupplierRow(row,s={}) {
   populateSupplierNameSelect(row.querySelector("[data-supplier-name]"),s.name||"");
   row.querySelector("[data-supplier-contact]").value=String(s.contact||catalogSupplierContact(s.name||""))
@@ -347,6 +353,10 @@ function refreshPartOrderSupplierOptions() {
 
 function wireSupplierRow(row) {
   const supplierSelect=row.querySelector("[data-supplier-name]");
+  const websiteInput=row.querySelector("[data-supplier-website]");
+  if(websiteInput) websiteInput.onblur=()=>{
+    websiteInput.value=normalizeSupplierWebsite(websiteInput.value);
+  };
   supplierSelect.onchange=()=>{
     updateSelectPlaceholder(supplierSelect);
     row.querySelector("[data-supplier-contact]").value=catalogSupplierContact(supplierSelect.value);
@@ -556,6 +566,19 @@ function addPartLocationRow(location=null) {
   locationList.append(row);
 }
 
+function fitPartNote() {
+  const note=$("partNote");
+  if(!note) return;
+  note.style.height="auto";
+  const style=getComputedStyle(note);
+  let height=note.scrollHeight;
+  if(style.boxSizing!=="border-box") {
+    height-=parseFloat(style.paddingTop)||0;
+    height-=parseFloat(style.paddingBottom)||0;
+  }
+  note.style.height=`${height}px`;
+}
+
 function openPart(id) {
   if(!requirePermission("editParts")) return;
 
@@ -570,6 +593,12 @@ function openPart(id) {
   $("partId").value=p?.id||"";
   $("dialogTitle").textContent=p?"Upravit kartu":"Nová karta";
   $("deletePartButton")?.classList.toggle("hidden",!p);
+  const catalogButton=$("partCatalogsBtn");
+  if(catalogButton) {
+    catalogButton.textContent=p?"":"Přidat do seznamu";
+    catalogButton.classList.toggle("catalog-list-button--icon-only",Boolean(p));
+    catalogButton.setAttribute("aria-label",p?"Seznamy":"Přidat do seznamu");
+  }
 
   $("partName").value=p?.name||"";
   $("partInternalId").textContent=p?.id||nextId();
@@ -636,6 +665,7 @@ function openPart(id) {
   }
 
   openDialog($("partDialog"),$("partName"));
+  requestAnimationFrame(fitPartNote);
 }
 
 async function githubImageData(path) {
@@ -779,7 +809,7 @@ async function savePart(e) {
         partNumber:r.querySelector("[data-supplier-part-number]").value.trim(),
         price:r.querySelector("[data-supplier-price]").value.trim(),
         currency:r.querySelector("[data-supplier-currency]").value.trim(),
-        website:r.querySelector("[data-supplier-website]").value.trim()
+        website:normalizeSupplierWebsite(r.querySelector("[data-supplier-website]").value)
       }))
       .filter(s=>s.name||s.contact||s.partNumber||s.price||s.currency||s.website),
 

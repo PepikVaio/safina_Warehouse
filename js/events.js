@@ -146,6 +146,7 @@ function bind() {
   on("partForm","submit",savePart);
   on("partDialog","close",reopenNotificationsAfterPartEdit);
   on("deletePartButton","click",()=>deletePartFromForm());
+  on("partNote","input",fitPartNote);
 
   on("addSupplier","click",()=>addSupplierRow());
   on("addPartOrder","click",()=>addPartOrderRow());
