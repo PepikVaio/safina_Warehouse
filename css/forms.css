@@ -265,6 +265,14 @@ textarea:focus {
     transform: translateY(-50%);
 }
 
+.part-catalog-select.is-empty {
+    color: transparent !important;
+}
+
+.part-catalog-select option {
+    color: #172033;
+}
+
 .field .native-select-placeholder {
     color: #98a2b3 !important;
     font-size: 13px !important;
