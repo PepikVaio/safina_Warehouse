@@ -393,12 +393,22 @@ html.mobile-device .field .native-select-placeholder {
 }
 
 .part-wishlist-row > .date-input-wrap,
+.part-wishlist-row > .native-select-wrap,
 .part-wishlist-row > select {
     width: 100%;
     min-width: 0;
 }
 
+.part-wishlist-row .native-select-placeholder {
+    font-size: 13px !important;
+}
+
+html.mobile-device .part-wishlist-row .native-select-placeholder {
+    font-size: 16px !important;
+}
+
 .part-wishlist-row .date-input-wrap > input[type="date"],
+.part-wishlist-row .native-select-wrap > select,
 .part-wishlist-row > select {
     height: var(--app-button-height);
     box-sizing: border-box;
@@ -420,8 +430,10 @@ html.mobile-device .field .native-select-placeholder {
 
 .date-input-placeholder {
     left: 10px;
-    right: 28px;
+    right: 0;
+    overflow: visible;
     font-size: 13px !important;
+    text-overflow: clip;
 }
 
 html.mobile-device .date-input-placeholder {

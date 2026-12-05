@@ -84,7 +84,7 @@
           <div class="supplier-row-heading">
             <div class="native-select-wrap supplier-name-select-wrap">
               <select data-supplier-name aria-label="Dodavatel"></select>
-              <span class="native-select-placeholder" data-supplier-name-placeholder data-placeholder="Dodavatel" aria-hidden="true">Dodavatel</span>
+              <span class="native-select-placeholder" data-select-placeholder data-placeholder="Dodavatel" aria-hidden="true">Dodavatel</span>
             </div>
             <input data-supplier-contact type="text" inputmode="email" pattern="[^@,\s]+@[^@,\s]+(,\s*[^@,\s]+@[^@,\s]+)*" placeholder="Kontakt" aria-label="Kontakty dodavatele, oddělené čárkou" />
             <button
@@ -99,7 +99,7 @@
             <input data-supplier-price type="number" inputmode="decimal" min="0" step="any" placeholder="Cena" aria-label="Cena" />
             <input data-supplier-currency type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Měna" aria-label="Měna" />
           </div>
-          <input data-supplier-website type="url" inputmode="url" placeholder="Internetová stránka" aria-label="Internetová stránka dodavatele" />
+          <input data-supplier-website type="url" inputmode="url" placeholder="https://…" aria-label="Internetová stránka dodavatele" />
         </div>
       </template>
       <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" type="button">Přidat dodavatele</button>
@@ -121,7 +121,10 @@
               <input data-part-wishlist-date class="part-order-date" type="date" aria-label="Datum požadavku" />
               <span class="native-select-placeholder date-input-placeholder" data-date-placeholder aria-hidden="true"></span>
             </div>
-            <select data-part-wishlist-user aria-label="Uživatel"></select>
+            <div class="native-select-wrap">
+              <select data-part-wishlist-user aria-label="Uživatel"></select>
+              <span class="native-select-placeholder" data-select-placeholder aria-hidden="true">Uživatel</span>
+            </div>
             <button class="btn btn-remove part-wishlist-remove" type="button" title="Odebrat požadavek" aria-label="Odebrat požadavek">×</button>
           </div>
         </template>
@@ -139,9 +142,10 @@
               <label class="field"><input data-part-order-naq type="text" inputmode="numeric" pattern="[0-9]*" placeholder="NAQ" aria-label="NAQ" /></label>
               <div class="part-order-supplier-field">
                 <label class="field">
-                  <select data-part-order-supplier aria-label="Dodavatel">
-                    <option value="" selected></option>
-                  </select>
+                  <div class="native-select-wrap">
+                    <select data-part-order-supplier aria-label="Dodavatel"></select>
+                    <span class="native-select-placeholder" data-select-placeholder aria-hidden="true">Dodavatel</span>
+                  </div>
                 </label>
                 <button class="btn btn-remove part-order-remove" type="button" title="Odebrat objednávku" aria-label="Odebrat objednávku">×</button>
               </div>

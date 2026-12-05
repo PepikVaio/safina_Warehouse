@@ -10,7 +10,8 @@ function syncDatePlaceholderColor(input) {
     input.classList.toggle("is-empty",empty);
     const placeholder=input.parentElement?.querySelector("[data-date-placeholder]");
     if(placeholder) {
-      placeholder.textContent=dateText(today());
+      const [year,month,day]=today().split("-");
+      placeholder.textContent=`${Number(day)}.${Number(month)}.${year}`;
       placeholder.hidden=!empty;
     }
   };
@@ -44,13 +45,18 @@ function addPartWishlistRow(item=null) {
     availableUsers.push({name:selectedUser,active:false});
   }
   userSelect.replaceChildren(
-    new Option("",""),
     ...availableUsers.map(user=>new Option(`${user.name}${user.active?"":" (deaktivován)"}`,user.name))
   );
+  if(selectedUser) {
+    userSelect.value=selectedUser;
+  } else {
+    userSelect.selectedIndex=-1;
+  }
+  updateSelectPlaceholder(userSelect);
+  userSelect.onchange=()=>updateSelectPlaceholder(userSelect);
   if(item) {
     originalInput.value=JSON.stringify(item);
     row.querySelector("[data-part-wishlist-date]").value=partOrderDateValue(item.at);
-    userSelect.value=selectedUser;
   }
   syncDatePlaceholderColor(row.querySelector("[data-part-wishlist-date]"));
   row.querySelector(".part-wishlist-remove").onclick=()=>{
@@ -276,8 +282,8 @@ function matchingCatalogSuppliers() {
   return supplierCatalogEntries();
 }
 
-function updateSupplierNamePlaceholder(select) {
-  const placeholder=select?.parentElement?.querySelector("[data-supplier-name-placeholder]");
+function updateSelectPlaceholder(select) {
+  const placeholder=select?.parentElement?.querySelector("[data-select-placeholder]");
   if(!select||!placeholder) return;
   const hasSelection=select.selectedIndex>=0&&Boolean(select.value);
   placeholder.hidden=hasSelection;
@@ -294,7 +300,7 @@ function populateSupplierNameSelect(select,selectedName="") {
   select.replaceChildren(...names.map(name=>new Option(name,name)));
   if(selectedName) select.value=names.find(name=>normalizedCatalogKey(name)===normalizedCatalogKey(selectedName))||"";
   if(!selectedName||!select.value) select.selectedIndex=-1;
-  updateSupplierNamePlaceholder(select);
+  updateSelectPlaceholder(select);
 }
 
 function catalogSupplierContact(name) {
@@ -327,8 +333,11 @@ function partSupplierNames() {
 function updatePartOrderSupplierSelect(select,selectedValue=select.value) {
   const names=partSupplierNames();
   if(selectedValue&&!names.includes(selectedValue)) names.unshift(selectedValue);
-  select.replaceChildren(new Option("",""),...names.map(name=>new Option(name,name)));
-  select.value=selectedValue||"";
+  select.replaceChildren(...names.map(name=>new Option(name,name)));
+  if(selectedValue) select.value=selectedValue;
+  else select.selectedIndex=-1;
+  updateSelectPlaceholder(select);
+  select.onchange=()=>updateSelectPlaceholder(select);
 }
 
 function refreshPartOrderSupplierOptions() {
@@ -339,7 +348,7 @@ function refreshPartOrderSupplierOptions() {
 function wireSupplierRow(row) {
   const supplierSelect=row.querySelector("[data-supplier-name]");
   supplierSelect.onchange=()=>{
-    updateSupplierNamePlaceholder(supplierSelect);
+    updateSelectPlaceholder(supplierSelect);
     row.querySelector("[data-supplier-contact]").value=catalogSupplierContact(supplierSelect.value);
     refreshPartOrderSupplierOptions();
   };
