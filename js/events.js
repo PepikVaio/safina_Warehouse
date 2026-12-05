@@ -151,14 +151,13 @@ function bind() {
   on("addPartOrder","click",()=>addPartOrderRow());
   on("addPartWishlist","click",()=>addPartWishlistRow());
   on("partImage","change",previewImage);
-  on("partCostCenter","change",()=>setPartMachineSelection(partMachineSelection()));
-  on("partMachine","change",event=>{
-    const select=event.currentTarget;
-    const placeholder=select.options[0];
-    const hasSelection=partMachineSelection().length>0;
-    if(placeholder) placeholder.selected=!hasSelection;
+  on("partCostCenter","change",()=>{
+    updatePartCatalogPlaceholder("partCostCenter");
+    setPartMachineSelection(partMachineSelection());
   });
+  on("partMachine","change",()=>updatePartCatalogPlaceholder("partMachine"));
   on("partType","change",event=>{
+    updatePartCatalogPlaceholder("partType");
     const selected=event.currentTarget.selectedOptions[0];
     if(selected?.dataset.internalCard) $("partCard").value=selected.dataset.internalCard;
   });

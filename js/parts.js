@@ -135,28 +135,44 @@ function partMachineSelection() {
     .filter(Boolean);
 }
 
+function partCostCenterSelection() {
+  return [...($("partCostCenter")?.selectedOptions||[])]
+    .map(option=>String(option.value||"").trim())
+    .filter(Boolean);
+}
+
+function updatePartCatalogPlaceholder(id) {
+  const select=$(id);
+  const placeholder=$(`${id}Placeholder`);
+  if(!select||!placeholder) return;
+  const hasSelection=id==="partMachine"
+    ?partMachineSelection().length>0
+    :id==="partCostCenter"
+      ?partCostCenterSelection().length>0
+      :select.selectedIndex>=0;
+  placeholder.hidden=hasSelection;
+}
+
 function setPartMachineSelection(values,preserveLegacy=false) {
-  const center=String($("partCostCenter")?.value||"").trim();
-  const centerKey=normalizedCatalogKey(center);
+  const centers=partCostCenterSelection();
+  const centerKeys=new Set(centers.map(normalizedCatalogKey));
   const selected=[...new Set((values||[]).map(value=>String(value||"").trim()).filter(Boolean))];
   const allDevices=Array.isArray(catalogsData?.devices)?catalogsData.devices:[];
-  const available=center
+  const available=centers.length
     ? allDevices.filter(device=>{
       const owner=normalizedCatalogKey(device.costCenter);
-      return owner===centerKey||owner==="více"||centerKey==="více";
+      return owner==="více"||centerKeys.has(owner)||centerKeys.has("více");
     })
     : [];
   const availableKeys=new Set(available.map(device=>normalizedCatalogKey(device.name)));
-  const retained=selected.filter(name=>availableKeys.has(normalizedCatalogKey(name))||!center||preserveLegacy);
+  const retained=selected.filter(name=>availableKeys.has(normalizedCatalogKey(name))||!centers.length||preserveLegacy);
   const legacy=retained
     .filter(name=>!availableKeys.has(normalizedCatalogKey(name)))
-    .map(name=>({name,costCenter:center,legacy:true}));
+    .map(name=>({name,costCenter:centers.join(" | "),legacy:true}));
   const options=[...legacy,...available];
   const select=$("partMachine");
   if(!select) return;
-  const placeholder=new Option("Zařízení","",true,true);
-  placeholder.disabled=true;
-  select.replaceChildren(placeholder);
+  select.replaceChildren();
   const seen=new Set();
   options.forEach(device=>{
     const name=String(device.name||"").trim();
@@ -167,25 +183,31 @@ function setPartMachineSelection(values,preserveLegacy=false) {
     option.selected=retained.some(value=>normalizedCatalogKey(value)===key);
     select.add(option);
   });
-  const hasSelection=partMachineSelection().length>0;
-  placeholder.selected=!hasSelection;
+  updatePartCatalogPlaceholder("partMachine");
 }
 
 function populatePartCatalogFields(part=null) {
   const centerSelect=$("partCostCenter");
   const typeSelect=$("partType");
   const centers=Array.isArray(catalogsData?.costCenters)?catalogsData.costCenters:[];
-  const selectedCenter=String(part?.costCenter||"").trim();
+  const selectedCenters=Array.isArray(part?.costCenters)
+    ?part.costCenters.map(value=>String(value||"").trim()).filter(Boolean)
+    :String(part?.costCenter||"").split("|").map(value=>value.trim()).filter(Boolean);
   const centerValues=[...centers];
-  if(selectedCenter&&!centerValues.some(value=>normalizedCatalogKey(value)===normalizedCatalogKey(selectedCenter))) {
-    centerValues.push(selectedCenter);
-  }
+  selectedCenters.forEach(selectedCenter=>{
+    if(!centerValues.some(value=>normalizedCatalogKey(value)===normalizedCatalogKey(selectedCenter))) {
+      centerValues.push(selectedCenter);
+    }
+  });
+  const selectedCenterKeys=new Set(selectedCenters.map(normalizedCatalogKey));
   centerSelect.replaceChildren(
-    new Option("Středisko",""),
-    ...centerValues.map(value=>new Option(value,value))
+    ...centerValues.map(value=>{
+      const option=new Option(value,value);
+      option.selected=selectedCenterKeys.has(normalizedCatalogKey(value));
+      return option;
+    })
   );
-  centerSelect.value=selectedCenter;
-
+  updatePartCatalogPlaceholder("partCostCenter");
   const selectedMachines=Array.isArray(part?.machines)
     ?part.machines
     :part?.machine?[part.machine]:[];
@@ -199,7 +221,7 @@ function populatePartCatalogFields(part=null) {
   });
   const selectedType=String(part?.type||"").trim();
   const selectedCard=String(part?.internalCard||"").trim();
-  const typeOptions=[new Option("Typ","")];
+  const typeOptions=[];
   types.forEach((item,index)=>{
     const name=String(item.name||"").trim();
     const card=String(item.internalCard||"").trim();
@@ -226,8 +248,9 @@ function populatePartCatalogFields(part=null) {
     typeSelect.append(legacy);
     typeSelect.value=legacy.value;
   } else {
-    typeSelect.value="";
+    typeSelect.selectedIndex=-1;
   }
+  updatePartCatalogPlaceholder("partType");
 }
 
 function selectedPartType() {
@@ -652,7 +675,8 @@ async function savePart(e) {
     partNumber:old?.partNumber||"",
     internalCard:$("partCard").value.trim(),
     type:selectedPartType().trim(),
-    costCenter:$("partCostCenter").value.trim(),
+    costCenters:partCostCenterSelection(),
+    costCenter:partCostCenterSelection().join(" | "),
     machines:partMachineSelection(),
     machine:partMachineSelection().join(" | "),
     minimumQty:Math.max(0,Number($("partMinimum").value)||0),

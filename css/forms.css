@@ -36,6 +36,14 @@ input:placeholder-shown {
     text-overflow: ellipsis;
 }
 
+.field input::placeholder,
+.field textarea::placeholder,
+.native-select-placeholder {
+    color: #98a2b3;
+    opacity: 1;
+    font-weight: 400;
+}
+
 .image-preview {
     aspect-ratio: 3 / 2;
     height: auto;
@@ -229,6 +237,46 @@ textarea:focus {
     background-position: right 11px center;
     background-repeat: no-repeat;
     background-size: 12px 8px;
+}
+
+.native-select-wrap {
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+.native-select-wrap select {
+    width: 100%;
+}
+
+.native-select-placeholder {
+    position: absolute;
+    top: 50%;
+    right: 32px;
+    left: 11px;
+    overflow: hidden;
+    color: #98a2b3;
+    font-size: inherit;
+    font-weight: 400;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateY(-50%);
+}
+
+.field .native-select-placeholder {
+    color: #98a2b3 !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+}
+
+html.mobile-device .field .native-select-placeholder {
+    font-size: 16px !important;
+}
+
+.native-select-placeholder[hidden] {
+    display: none;
 }
 
 .form-section-divider {

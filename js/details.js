@@ -212,7 +212,7 @@ function showDetail(id,returnToScanner=false) {
   setDetailText("detailTotal",`${qty} ${partUnit(p)}`);
   setDetailText("detailMinimum",min?`${min} ${partUnit(p)}`:"—");
   setDetailText("detailInternalCard",p.internalCard);
-  setDetailText("detailCostCenter",p.costCenter);
+  setDetailText("detailCostCenter",Array.isArray(p.costCenters)&&p.costCenters.length?p.costCenters.join(" | "):p.costCenter);
   setDetailText("detailMachine",Array.isArray(p.machines)&&p.machines.length?p.machines.join(" | "):p.machine);
   setDetailText("detailType",p.type);
   const detailNote=$("detailNoteText");

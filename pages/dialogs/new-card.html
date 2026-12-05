@@ -32,15 +32,17 @@
 
       <div class="part-info-row part-info-row--3-4-2 full">
         <label class="field">
-          <select id="partCostCenter" class="part-catalog-select" aria-label="Středisko">
-            <option value="" selected>Středisko</option>
-          </select>
+          <div class="native-select-wrap">
+            <select id="partCostCenter" class="part-catalog-select" aria-label="Středisko" multiple size="1"></select>
+            <span class="native-select-placeholder" id="partCostCenterPlaceholder" aria-hidden="true">Středisko</span>
+          </div>
         </label>
 
         <label class="field">
-          <select id="partMachine" class="part-catalog-select" aria-label="Zařízení" multiple size="1">
-            <option value="" disabled selected>Zařízení</option>
-          </select>
+          <div class="native-select-wrap">
+            <select id="partMachine" class="part-catalog-select" aria-label="Zařízení" multiple size="1"></select>
+            <span class="native-select-placeholder" id="partMachinePlaceholder" aria-hidden="true">Zařízení</span>
+          </div>
         </label>
         <label class="field">
           <input id="partMinimum" type="number" inputmode="numeric" min="0" step="1" placeholder="Min. množství"
@@ -50,9 +52,10 @@
 
       <div class="part-info-row part-info-row--1-1 full">
         <label class="field">
-          <select id="partType" class="part-catalog-select" aria-label="Typ">
-            <option value="" selected>Typ</option>
-          </select>
+          <div class="native-select-wrap">
+            <select id="partType" class="part-catalog-select" aria-label="Typ"></select>
+            <span class="native-select-placeholder" id="partTypePlaceholder" aria-hidden="true">Typ</span>
+          </div>
         </label>
         <label class="field">
           <input id="partCard" placeholder="Interní karta" aria-label="Interní karta" />
