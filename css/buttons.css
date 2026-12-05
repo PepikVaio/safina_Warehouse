@@ -273,6 +273,10 @@ button:disabled {
     padding: 0;
 }
 
+.catalog-manager-edit {
+    --icon: url("../assets/icons/pen-line.svg");
+}
+
 .user-add-btn {
     --icon: url("../assets/icons/user-round-plus.svg");
 }

@@ -28,6 +28,7 @@
   js/storage.js
   js/views.js
   js/parts.js
+  js/catalogs.js
   js/movements.js
   js/details.js
   js/qr.js
@@ -94,10 +95,7 @@
     </section>
 
     <div class="toolbar" id="mainToolbar">
-      <div class="search-wrap">
-        <span>⌕</span>
-        <input id="searchInput" type="search" placeholder="Hledat název, číslo, dodavatele…" />
-      </div>
+      <div data-search-field data-search-id="searchInput" data-search-placeholder="Hledat název, číslo, dodavatele…" data-search-label="Hledat"></div>
 
       <!-- Filtr aktivní záložky se načítá z odpovídajícího HTML v pages/filters/. -->
       <div class="toolbar-filters" id="appFilters" data-html-files="
@@ -143,6 +141,7 @@
     pages/dialogs/invite.html
     pages/dialogs/login.html
     pages/dialogs/new-card.html
+    pages/dialogs/catalogs.html
     pages/dialogs/detail-part.html
     pages/dialogs/detail-image.html
     pages/dialogs/print-label.html
@@ -155,6 +154,8 @@
 
   <div id="appTemplates" data-html-files="
     pages/templates/part-location-section.html
+    pages/templates/search-field.html
+    pages/templates/list-select.html
     pages/templates/filter-popover.html
     pages/templates/dialog-footer.html
     pages/templates/dialog-header.html

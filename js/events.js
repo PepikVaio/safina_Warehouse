@@ -147,6 +147,19 @@ function bind() {
   on("partDialog","close",reopenNotificationsAfterPartEdit);
   on("deletePartButton","click",()=>deletePartFromForm());
   on("partNote","input",fitPartNote);
+  on("partCatalogsBtn","click",openCatalogManager);
+  on("catalogCategory","change",()=>{
+    catalogEditingCategory=null;
+    catalogEditingIndex=null;
+    $("catalogSearch").value="";
+    renderCatalogManagerCategory(true);
+  });
+  on("catalogSearch","input",filterCatalogManagerItems);
+  on("addCatalogItem","click",addCatalogManagerItem);
+  on("catalogManagerItems","click",handleCatalogManagerItemAction);
+  on("catalogManagerItems","input",updateCatalogManagerInlineValue);
+  on("saveCatalogManager","click",saveCatalogManager);
+  on("catalogManagerDialog","close",discardCatalogManagerDraft);
 
   on("addSupplier","click",()=>addSupplierRow());
   on("addPartOrder","click",()=>addPartOrderRow());
@@ -278,7 +291,9 @@ on("printBtn","click",printLabel);
       return;
     }
 
-    document.querySelectorAll("#appFilters [data-filter-view]").forEach(control=>{
+    document.querySelectorAll("[data-filter-toggle]").forEach(toggle=>{
+      const control=toggle.closest("[data-filter-view]");
+      if(!control) return;
       if(!control.contains(event.target)) closeListFilter(control.dataset.filterView);
     });
   });

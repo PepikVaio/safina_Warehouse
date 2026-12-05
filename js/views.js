@@ -149,7 +149,7 @@ function switchView(view) {
     heading.classList.toggle("hidden",heading.dataset.pageHeading!==view);
   });
 
-  document.querySelectorAll("[data-filter-view]").forEach(filter=>{
+  document.querySelectorAll("#appFilters [data-filter-view]").forEach(filter=>{
     filter.classList.toggle("hidden",filter.dataset.filterView!==view);
   });
 
@@ -682,7 +682,9 @@ function closeListFilter(view) {
 }
 
 function closeAllListFilters(exceptView=null) {
-  document.querySelectorAll("#appFilters [data-filter-view]").forEach(control=>{
+  document.querySelectorAll("[data-filter-toggle]").forEach(toggle=>{
+    const control=toggle.closest("[data-filter-view]");
+    if(!control) return;
     if(control.dataset.filterView!==exceptView) closeListFilter(control.dataset.filterView);
   });
 }

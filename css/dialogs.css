@@ -244,6 +244,109 @@
     background: #fbfcfe;
 }
 
+.catalog-manager-list {
+    display: grid;
+    gap: 8px;
+    margin: 18px 0;
+}
+
+.catalog-manager-controls {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.catalog-manager-controls.toolbar {
+    display: grid;
+    justify-content: stretch;
+}
+
+.catalog-manager-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    padding: 11px 12px;
+    border: 1px solid #e5eaf1;
+    border-radius: 10px;
+    background: #fbfcfe;
+}
+
+.catalog-manager-row.is-editing {
+    align-items: start;
+}
+
+.catalog-manager-row.is-editing .user-row-info {
+    display: grid;
+    gap: 8px;
+}
+
+.catalog-manager-row.is-editing .catalog-manager-actions {
+    align-self: start;
+}
+
+.catalog-manager-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--app-button-gap);
+}
+
+.catalog-manager-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--app-button-height);
+    min-width: var(--app-button-height);
+    padding: 0;
+}
+
+.catalog-manager-row .user-row-info {
+    grid-column: 1;
+    min-width: 0;
+}
+
+.catalog-manager-row .user-row-info strong,
+.catalog-manager-row .user-row-info small {
+    display: block;
+}
+
+.catalog-manager-row .user-row-info strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.catalog-manager-inline-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--app-button-height);
+    padding: 8px 10px;
+    border: 1px solid #dfe5ed;
+    border-radius: 8px;
+    background: #fff;
+    color: #172033;
+    font: inherit;
+    font-size: 13px;
+}
+
+.catalog-manager-row [hidden] {
+    display: none !important;
+}
+
+.catalog-manager-row .user-row-info small {
+    margin-top: 3px;
+    overflow: hidden;
+    color: #718096;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.catalog-manager-add-form {
+    margin-top: 16px;
+}
+
 .user-row-info strong,
 .user-row-info small {
     display: block;
@@ -586,7 +689,7 @@
 }
 
 #detailContent p {
-    margin: 0 0 9px;
+    margin: 0 0 6px;
     font-size: 13px;
 }
 

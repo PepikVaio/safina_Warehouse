@@ -1,179 +1,187 @@
 <dialog class="dialog" id="partDialog">
-  <template data-dialog-header
-    data-header-eyebrow="KARTA NÁHRADNÍHO DÍLU"
-    data-header-title="Nová karta"
-    data-header-title-id="dialogTitle"
-    data-header-subtitle-id="partInternalId"
-    data-header-close-id="closeDialog"
-    data-close-dialog="partDialog"
-  ></template>
+  <template data-dialog-header data-header-eyebrow="KARTA NÁHRADNÍHO DÍLU" data-header-title="Nová karta"
+    data-header-title-id="dialogTitle" data-header-subtitle-id="partInternalId" data-header-close-id="closeDialog"
+    data-close-dialog="partDialog"></template>
 
   <form id="partForm">
     <div class="dialog-body">
-    <input id="partId" type="hidden" />
+      <input id="partId" type="hidden" />
 
-    <div class="form-grid">
-      <label class="field full">
-        <span>Název dílu *</span>
-        <input id="partName" required />
-      </label>
-
-      <div class="field full">
-        <span>Obrázek dílu</span>
-        <input id="partImage" type="file" accept="image/*" />
-        <img id="imagePreview" class="detail-image image-preview hidden" alt="Náhled obrázku" />
-        <small class="muted dialog-note">
-          Nahraný obrázek bude uložen ve složce images v soukromém GitHub repozitáři.
-        </small>
-      </div>
-
-      <hr class="form-section-divider full" />
-      <div class="section-label full">Interní informace</div>
-
-      <div class="part-info-row part-info-row--3-4-2 full">
-        <label class="field">
-          <div class="native-select-wrap">
-            <select id="partCostCenter" aria-label="Středisko" multiple size="1"></select>
-            <span class="native-select-placeholder" id="partCostCenterPlaceholder" data-placeholder="Středisko" aria-hidden="true">Středisko</span>
-          </div>
+      <div class="form-grid">
+        <label class="field full">
+          <span>Název dílu *</span>
+          <input id="partName" required />
         </label>
 
-        <label class="field">
-          <div class="native-select-wrap">
-            <select id="partMachine" aria-label="Zařízení" multiple size="1"></select>
-            <span class="native-select-placeholder" id="partMachinePlaceholder" data-placeholder="Zařízení" aria-hidden="true">Zařízení</span>
-          </div>
-        </label>
-        <label class="field">
-          <input id="partMinimum" type="number" inputmode="numeric" min="0" step="1" placeholder="Min. množství"
-            aria-label="Minimální množství" />
-        </label>
-      </div>
-
-      <div class="part-info-row part-info-row--1-1 full">
-        <label class="field">
-          <div class="native-select-wrap">
-            <select id="partType" aria-label="Typ"></select>
-            <span class="native-select-placeholder" id="partTypePlaceholder" aria-hidden="true">Typ</span>
-          </div>
-        </label>
-        <label class="field">
-          <input id="partCard" placeholder="Interní karta" aria-label="Interní karta" />
-        </label>
-      </div>
-
-      <label class="field full">
-        <span>Poznámka</span>
-        <textarea id="partNote" rows="3"></textarea>
-      </label>
-
-      <label class="field full">
-        <span>Štítky</span>
-        <input id="partTags" type="text" autocapitalize="off" placeholder="Např. hydraulika, filtr, t6" />
-      </label>
-
-      <hr class="form-section-divider full" />
-      <div class="section-label full">Dodavatelé</div>
-      <div
-        class="supplier-list full"
-        id="suppliers"
-        data-row-template="supplierRowTemplate"
-      ></div>
-      <template id="supplierRowTemplate">
-        <div class="supplier-row">
-          <div class="supplier-row-heading">
-            <div class="native-select-wrap supplier-name-select-wrap">
-              <select data-supplier-name aria-label="Dodavatel"></select>
-              <span class="native-select-placeholder" data-select-placeholder data-placeholder="Dodavatel" aria-hidden="true">Dodavatel</span>
-            </div>
-            <input data-supplier-contact type="text" inputmode="email" pattern="[^@,\s]+@[^@,\s]+(,\s*[^@,\s]+@[^@,\s]+)*" placeholder="Kontakt" aria-label="Kontakty dodavatele, oddělené čárkou" />
-            <button
-              class="btn btn-remove supplier-remove"
-              type="button"
-              title="Odebrat dodavatele"
-              aria-label="Odebrat dodavatele"
-            >×</button>
-          </div>
-          <div class="supplier-row-fields">
-            <input data-supplier-part-number placeholder="Objednací číslo" aria-label="Objednací číslo" />
-            <input data-supplier-price type="number" inputmode="decimal" min="0" step="any" placeholder="Cena" aria-label="Cena" />
-            <input data-supplier-currency type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Měna" aria-label="Měna" />
-          </div>
-          <input data-supplier-website type="url" inputmode="url" placeholder="https://…" aria-label="Internetová stránka dodavatele" />
+        <div class="field full">
+          <span>Obrázek dílu</span>
+          <input id="partImage" type="file" accept="image/*" />
+          <img id="imagePreview" class="detail-image image-preview hidden" alt="Náhled obrázku" />
+          <small class="muted dialog-note">
+            Nahraný obrázek bude uložen ve složce images v soukromém GitHub repozitáři.
+          </small>
         </div>
-      </template>
-      <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" type="button">Přidat dodavatele</button>
 
+        <hr class="form-section-divider full" />
+        <div class="section-label full">Interní informace</div>
 
-
-      <hr class="form-section-divider full" />
-      <!-- Sekce, horní a spodní pole i tlačítko se skládají ze šablon v pages/templates/part-location-section.html. -->
-      <div id="partLocationSectionHost" class="full" data-section-template="partLocationSectionTemplate"></div>
-
-      <div class="part-wishlist-section full">
-        <hr class="form-section-divider" />
-        <div class="section-label">Wishlist</div>
-        <div class="part-wishlist-list" id="partWishlistRequests"></div>
-        <template id="partWishlistRowTemplate">
-          <div class="part-wishlist-row">
-            <input type="hidden" data-part-wishlist-original />
-            <div class="date-input-wrap">
-              <input data-part-wishlist-date class="part-order-date" type="date" aria-label="Datum požadavku" />
-              <span class="native-select-placeholder date-input-placeholder" data-date-placeholder aria-hidden="true"></span>
-            </div>
+        <div class="part-info-row part-info-row--3-4-2 full">
+          <label class="field">
             <div class="native-select-wrap">
-              <select data-part-wishlist-user aria-label="Uživatel"></select>
-              <span class="native-select-placeholder" data-select-placeholder aria-hidden="true">Uživatel</span>
+              <select id="partCostCenter" aria-label="Středisko" multiple size="1"></select>
+              <span class="native-select-placeholder" id="partCostCenterPlaceholder" data-placeholder="Středisko"
+                aria-hidden="true">Středisko</span>
             </div>
-            <button class="btn btn-remove part-wishlist-remove" type="button" title="Odebrat požadavek" aria-label="Odebrat požadavek">×</button>
+          </label>
+
+          <label class="field">
+            <div class="native-select-wrap">
+              <select id="partMachine" aria-label="Zařízení" multiple size="1"></select>
+              <span class="native-select-placeholder" id="partMachinePlaceholder" data-placeholder="Zařízení"
+                aria-hidden="true">Zařízení</span>
+            </div>
+          </label>
+          <label class="field">
+            <input id="partMinimum" type="number" inputmode="numeric" min="0" step="1" placeholder="Min. množství"
+              aria-label="Minimální množství" />
+          </label>
+        </div>
+
+        <div class="part-info-row part-info-row--1-1 full">
+          <label class="field">
+            <div class="native-select-wrap">
+              <select id="partType" aria-label="Typ"></select>
+              <span class="native-select-placeholder" id="partTypePlaceholder" aria-hidden="true">Typ</span>
+            </div>
+          </label>
+          <label class="field">
+            <input id="partCard" placeholder="Interní karta" aria-label="Interní karta" />
+          </label>
+        </div>
+
+        <label class="field full">
+          <span>Poznámka</span>
+          <textarea id="partNote" rows="3"></textarea>
+        </label>
+
+        <label class="field full">
+          <span>Štítky</span>
+          <input id="partTags" type="text" autocapitalize="off" placeholder="Např. hydraulika, filtr, t6" />
+        </label>
+
+        <hr class="form-section-divider full" />
+        <div class="section-label full">Dodavatelé</div>
+        <div class="supplier-list full" id="suppliers" data-row-template="supplierRowTemplate"></div>
+        <template id="supplierRowTemplate">
+          <div class="supplier-row">
+            <div class="supplier-row-heading">
+              <div class="native-select-wrap supplier-name-select-wrap">
+                <select data-supplier-name aria-label="Dodavatel"></select>
+                <span class="native-select-placeholder" data-select-placeholder data-placeholder="Dodavatel"
+                  aria-hidden="true">Dodavatel</span>
+              </div>
+              <input data-supplier-contact type="text" inputmode="email"
+                pattern="[^@,\s]+@[^@,\s]+(,\s*[^@,\s]+@[^@,\s]+)*" placeholder="Kontakt"
+                aria-label="Kontakty dodavatele, oddělené čárkou" />
+              <button class="btn btn-remove supplier-remove" type="button" title="Odebrat dodavatele"
+                aria-label="Odebrat dodavatele">×</button>
+            </div>
+            <div class="supplier-row-fields">
+              <input data-supplier-part-number placeholder="Objednací číslo" aria-label="Objednací číslo" />
+              <input data-supplier-price type="number" inputmode="decimal" min="0" step="any" placeholder="Cena"
+                aria-label="Cena" />
+              <input data-supplier-currency type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Měna" aria-label="Měna" />
+            </div>
+            <input data-supplier-website type="url" inputmode="url" placeholder="https://…"
+              aria-label="Internetová stránka dodavatele" />
           </div>
         </template>
-        <button class="btn btn-light btn-with-icon btn-add-row full" id="addPartWishlist" type="button">Přidat požadavek</button>
-      </div>
+        <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" type="button">Přidat
+          dodavatele</button>
 
-      <div class="part-order-section full" data-permission="supervisor">
-        <hr class="form-section-divider" />
-        <div class="section-label">Objednávky</div>
-        <div class="part-order-list" id="partOrders"></div>
-        <template id="partOrderRowTemplate">
-          <div class="part-order-row">
-            <input type="hidden" data-part-order-id />
-            <div class="part-info-row part-info-row--1-2 part-order-header-row">
-              <label class="field"><input data-part-order-naq type="text" inputmode="numeric" pattern="[0-9]*" placeholder="NAQ" aria-label="NAQ" /></label>
-              <div class="part-order-supplier-field">
+
+
+        <hr class="form-section-divider full" />
+        <!-- Sekce, horní a spodní pole i tlačítko se skládají ze šablon v pages/templates/part-location-section.html. -->
+        <div id="partLocationSectionHost" class="full" data-section-template="partLocationSectionTemplate"></div>
+
+        <div class="part-wishlist-section full">
+          <hr class="form-section-divider" />
+          <div class="section-label">Wishlist</div>
+          <div class="part-wishlist-list" id="partWishlistRequests"></div>
+          <template id="partWishlistRowTemplate">
+            <div class="part-wishlist-row">
+              <input type="hidden" data-part-wishlist-original />
+              <div class="date-input-wrap">
+                <input data-part-wishlist-date class="part-order-date" type="date" aria-label="Datum požadavku" />
+                <span class="native-select-placeholder date-input-placeholder" data-date-placeholder
+                  aria-hidden="true"></span>
+              </div>
+              <div class="native-select-wrap">
+                <select data-part-wishlist-user aria-label="Uživatel"></select>
+                <span class="native-select-placeholder" data-select-placeholder aria-hidden="true">Uživatel</span>
+              </div>
+              <button class="btn btn-remove part-wishlist-remove" type="button" title="Odebrat požadavek"
+                aria-label="Odebrat požadavek">×</button>
+            </div>
+          </template>
+          <button class="btn btn-light btn-with-icon btn-add-row full" id="addPartWishlist" type="button">Přidat
+            požadavek</button>
+        </div>
+
+        <div class="part-order-section full" data-permission="supervisor">
+          <hr class="form-section-divider" />
+          <div class="section-label">Objednávky</div>
+          <div class="part-order-list" id="partOrders"></div>
+          <template id="partOrderRowTemplate">
+            <div class="part-order-row">
+              <input type="hidden" data-part-order-id />
+              <div class="part-info-row part-info-row--1-2 part-order-header-row">
+                <label class="field"><input data-part-order-naq type="text" inputmode="numeric" pattern="[0-9]*"
+                    placeholder="NAQ" aria-label="NAQ" /></label>
+                <div class="part-order-supplier-field">
+                  <label class="field">
+                    <div class="native-select-wrap">
+                      <select data-part-order-supplier aria-label="Dodavatel"></select>
+                      <span class="native-select-placeholder" data-select-placeholder
+                        aria-hidden="true">Dodavatel</span>
+                    </div>
+                  </label>
+                  <button class="btn btn-remove part-order-remove" type="button" title="Odebrat objednávku"
+                    aria-label="Odebrat objednávku">×</button>
+                </div>
+              </div>
+              <div class="part-info-row part-info-row--1-1-1">
+                <label class="field"><input data-part-order-nao type="text" inputmode="numeric" pattern="[0-9]*"
+                    placeholder="NAO" aria-label="NAO" /></label>
+                <label class="field"><input data-part-order-qty type="number" inputmode="numeric" min="1" step="1"
+                    placeholder="Množství" aria-label="Množství" /></label>
                 <label class="field">
-                  <div class="native-select-wrap">
-                    <select data-part-order-supplier aria-label="Dodavatel"></select>
-                    <span class="native-select-placeholder" data-select-placeholder aria-hidden="true">Dodavatel</span>
+                  <div class="date-input-wrap">
+                    <input class="part-order-date" data-part-order-date type="date" aria-label="Datum objednání" />
+                    <span class="native-select-placeholder date-input-placeholder" data-date-placeholder
+                      aria-hidden="true"></span>
                   </div>
                 </label>
-                <button class="btn btn-remove part-order-remove" type="button" title="Odebrat objednávku" aria-label="Odebrat objednávku">×</button>
               </div>
+              <label class="field"><span>Poznámka k objednávce</span><textarea data-part-order-note
+                  rows="2"></textarea></label>
             </div>
-            <div class="part-info-row part-info-row--1-1-1">
-              <label class="field"><input data-part-order-nao type="text" inputmode="numeric" pattern="[0-9]*" placeholder="NAO" aria-label="NAO" /></label>
-              <label class="field"><input data-part-order-qty type="number" inputmode="numeric" min="1" step="1" placeholder="Množství" aria-label="Množství" /></label>
-              <label class="field">
-                <div class="date-input-wrap">
-                  <input class="part-order-date" data-part-order-date type="date" aria-label="Datum objednání" />
-                  <span class="native-select-placeholder date-input-placeholder" data-date-placeholder aria-hidden="true"></span>
-                </div>
-              </label>
-            </div>
-            <label class="field"><span>Poznámka k objednávce</span><textarea data-part-order-note rows="2"></textarea></label>
-          </div>
-        </template>
-        <button class="btn btn-light btn-with-icon btn-add-row full" id="addPartOrder" type="button">Přidat objednávku</button>
-      </div>
+          </template>
+          <button class="btn btn-light btn-with-icon btn-add-row full" id="addPartOrder" type="button">Přidat
+            objednávku</button>
+        </div>
 
-    </div>
+      </div>
     </div>
 
     <template data-dialog-footer="split">
       <div data-footer-left>
-        <button class="btn btn-light btn-with-icon catalog-list-button" id="partCatalogsBtn" type="button" aria-label="Přidat do seznamu">Přidat do seznamu</button>
-        <button class="btn btn-remove detail-wishlist delete-part-button hidden" id="deletePartButton" data-permission="admin" type="button">
-        Smazat
+        <button class="btn btn-light btn-with-icon catalog-list-button" id="partCatalogsBtn" type="button"
+          aria-label="Přidat položku">Přidat položku</button>
+        <button class="btn btn-remove detail-wishlist delete-part-button hidden" id="deletePartButton"
+          data-permission="admin" type="button">
+          Smazat
         </button>
       </div>
       <div data-footer-right>

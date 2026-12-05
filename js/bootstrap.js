@@ -78,6 +78,8 @@ async function loadScreens() {
     document.getElementById("appTemplates").innerHTML = templates.join("\n");
 
     [
+      ["výběrů seznamů",mountListSelects],
+      ["hledání",mountSearchFields],
       ["hlaviček dialogů",mountDialogHeaders],
       ["filtrů",mountFilterShells],
       ["patiček dialogů",mountDialogFooters]
@@ -97,6 +99,37 @@ async function loadScreens() {
   } catch (error) {
     showLoadError(error.message);
   }
+}
+
+function mountSearchFields() {
+  const template=document.getElementById("searchFieldTemplate");
+  if(!template) return;
+
+  document.querySelectorAll("[data-search-field]").forEach(config=>{
+    const field=template.content.firstElementChild.cloneNode(true);
+    const input=field.querySelector("input");
+    if(config.dataset.searchId) input.id=config.dataset.searchId;
+    input.placeholder=config.dataset.searchPlaceholder||"Hledat…";
+    input.setAttribute("aria-label",config.dataset.searchLabel||"Hledat");
+    if(config.dataset.searchAutocomplete) input.autocomplete=config.dataset.searchAutocomplete;
+    config.replaceWith(field);
+  });
+}
+
+function mountListSelects(root=document) {
+  const template=document.getElementById("listSelectTemplate");
+  if(!template) return;
+
+  root.querySelectorAll("template[data-list-select]").forEach(config=>{
+    const select=template.content.firstElementChild.cloneNode(true);
+    if(config.dataset.selectId) select.id=config.dataset.selectId;
+    if(config.dataset.selectClass) select.className=config.dataset.selectClass;
+    select.setAttribute("aria-label",config.dataset.selectLabel||"Výběr");
+    if(config.dataset.filterView) select.dataset.filterView=config.dataset.filterView;
+    if(config.dataset.permission) select.dataset.permission=config.dataset.permission;
+    config.content.querySelectorAll("option").forEach(option=>select.append(option.cloneNode(true)));
+    config.replaceWith(select);
+  });
 }
 
 function mountDialogHeaders() {
@@ -155,11 +188,10 @@ function mountDialogHeaders() {
 }
 
 function mountFilterShells() {
-  const host=document.getElementById("appFilters");
   const template=document.getElementById("filterPopoverTemplate");
-  if(!host||!template) return;
+  if(!template) return;
 
-  host.querySelectorAll("[data-filter-shell]").forEach(config=>{
+  document.querySelectorAll("[data-filter-shell]").forEach(config=>{
     const view=config.dataset.filterView;
     if(!view) return;
     const prefix=view;
