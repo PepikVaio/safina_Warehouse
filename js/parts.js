@@ -163,21 +163,14 @@ function updatePartCatalogPlaceholder(id) {
 }
 
 function setPartMachineSelection(values,preserveLegacy=false) {
-  const centers=partCostCenterSelection();
-  const centerKeys=new Set(centers.map(normalizedCatalogKey));
   const selected=[...new Set((values||[]).map(value=>String(value||"").trim()).filter(Boolean))];
   const allDevices=Array.isArray(catalogsData?.devices)?catalogsData.devices:[];
-  const available=centers.length
-    ? allDevices.filter(device=>{
-      const owner=normalizedCatalogKey(device.costCenter);
-      return owner==="více"||centerKeys.has(owner)||centerKeys.has("více");
-    })
-    : [];
+  const available=allDevices;
   const availableKeys=new Set(available.map(device=>normalizedCatalogKey(device.name)));
-  const retained=selected.filter(name=>availableKeys.has(normalizedCatalogKey(name))||!centers.length||preserveLegacy);
+  const retained=selected.filter(name=>availableKeys.has(normalizedCatalogKey(name))||preserveLegacy);
   const legacy=retained
     .filter(name=>!availableKeys.has(normalizedCatalogKey(name)))
-    .map(name=>({name,costCenter:centers.join(" | "),legacy:true}));
+    .map(name=>({name,legacy:true}));
   const options=[...legacy,...available];
   const select=$("partMachine");
   if(!select) return;
@@ -266,9 +259,46 @@ function selectedPartType() {
   return $("partType")?.selectedOptions?.[0]?.dataset.type||"";
 }
 
+function supplierCatalogEntries() {
+  return Array.isArray(catalogsData?.suppliers)?catalogsData.suppliers:[];
+}
+
+function matchingCatalogSuppliers() {
+  return supplierCatalogEntries();
+}
+
+function updateSupplierNamePlaceholder(select) {
+  const placeholder=select?.parentElement?.querySelector("[data-supplier-name-placeholder]");
+  if(!select||!placeholder) return;
+  const hasSelection=select.selectedIndex>=0&&Boolean(select.value);
+  placeholder.hidden=hasSelection;
+  select.classList.toggle("is-empty",!hasSelection);
+}
+
+function populateSupplierNameSelect(select,selectedName="") {
+  if(!select) return;
+  const suppliers=matchingCatalogSuppliers();
+  const names=[...new Set(suppliers.map(supplier=>String(supplier.name||"").trim()).filter(Boolean))];
+  if(selectedName&&!names.some(name=>normalizedCatalogKey(name)===normalizedCatalogKey(selectedName))) {
+    names.unshift(selectedName);
+  }
+  select.replaceChildren(...names.map(name=>new Option(name,name)));
+  if(selectedName) select.value=names.find(name=>normalizedCatalogKey(name)===normalizedCatalogKey(selectedName))||"";
+  if(!selectedName||!select.value) select.selectedIndex=-1;
+  updateSupplierNamePlaceholder(select);
+}
+
+function catalogSupplierContact(name) {
+  const supplier=supplierCatalogEntries().find(item=>normalizedCatalogKey(item.name)===normalizedCatalogKey(name));
+  if(!supplier) return "";
+  const emails=(Array.isArray(supplier.contacts)?supplier.contacts:[])
+    .flatMap(contact=>String(contact||"").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]);
+  return [...new Set(emails)].join(", ");
+}
+
 function fillSupplierRow(row,s={}) {
-  row.querySelector("[data-supplier-name]").value=s.name||"";
-  row.querySelector("[data-supplier-contact]").value=s.contact||"";
+  populateSupplierNameSelect(row.querySelector("[data-supplier-name]"),s.name||"");
+  row.querySelector("[data-supplier-contact]").value=s.contact||catalogSupplierContact(s.name||"");
   row.querySelector("[data-supplier-part-number]").value=s.partNumber||"";
   row.querySelector("[data-supplier-price]").value=s.price||"";
   row.querySelector("[data-supplier-currency]").value=s.currency||"";
@@ -294,8 +324,12 @@ function refreshPartOrderSupplierOptions() {
 }
 
 function wireSupplierRow(row) {
-  row.querySelector("[data-supplier-name]")
-    .addEventListener("input",refreshPartOrderSupplierOptions);
+  const supplierSelect=row.querySelector("[data-supplier-name]");
+  supplierSelect.onchange=()=>{
+    updateSupplierNamePlaceholder(supplierSelect);
+    row.querySelector("[data-supplier-contact]").value=catalogSupplierContact(supplierSelect.value);
+    refreshPartOrderSupplierOptions();
+  };
   const remove=row.querySelector(".supplier-remove");
   remove.onclick=()=>{
     row.remove();

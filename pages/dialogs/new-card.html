@@ -82,7 +82,10 @@
       <template id="supplierRowTemplate">
         <div class="supplier-row">
           <div class="supplier-row-heading">
-            <input data-supplier-name placeholder="Název" aria-label="Název" />
+            <div class="native-select-wrap supplier-name-select-wrap">
+              <select data-supplier-name class="part-catalog-select" aria-label="Dodavatel"></select>
+              <span class="native-select-placeholder" data-supplier-name-placeholder data-placeholder="Dodavatel" aria-hidden="true">Dodavatel</span>
+            </div>
             <input data-supplier-contact type="email" inputmode="email" multiple placeholder="Kontakt" aria-label="Kontakty dodavatele, oddělené čárkou" />
             <button
               class="btn btn-remove supplier-remove"

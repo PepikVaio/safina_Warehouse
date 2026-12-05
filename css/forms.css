@@ -17,6 +17,7 @@
 .field select,
 .field textarea,
 .supplier-row input,
+.supplier-row select,
 .part-location-fields input,
 .part-location-quantity input,
 .part-location-fields select,
@@ -57,6 +58,7 @@ input:placeholder-shown {
 .field input:not([type="hidden"]):not([type="file"]),
 .field select,
 .supplier-row input,
+.supplier-row select,
 .part-location-fields input,
 .part-location-quantity input,
 .part-location-fields select,
@@ -76,6 +78,7 @@ input:placeholder-shown {
 .field input:not([type="hidden"]):not([type="file"]),
 .field select,
 .supplier-row input,
+.supplier-row select,
 .part-location-fields input,
 .part-location-quantity input,
 .part-location-fields select,
@@ -284,6 +287,14 @@ textarea:focus {
     color: #172033 !important;
 }
 
+.supplier-name-select-wrap .native-select-placeholder {
+    font-size: 13px !important;
+}
+
+html.mobile-device .supplier-name-select-wrap .native-select-placeholder {
+    font-size: 16px !important;
+}
+
 html.mobile-device .field .native-select-placeholder {
     font-size: 16px !important;
 }
@@ -428,6 +439,10 @@ html.mobile-device .field .native-select-placeholder {
 .supplier-row-heading > input {
     width: 100%;
     box-sizing: border-box;
+}
+
+.supplier-row-heading > .supplier-name-select-wrap {
+    width: 100%;
 }
 
 .supplier-row > [data-supplier-website] {

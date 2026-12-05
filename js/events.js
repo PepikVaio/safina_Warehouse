@@ -154,7 +154,6 @@ function bind() {
   on("partCostCenter","change",()=>{
     requestAnimationFrame(()=>{
       updatePartCatalogPlaceholder("partCostCenter");
-      setPartMachineSelection(partMachineSelection());
     });
   });
   on("partMachine","change",()=>requestAnimationFrame(()=>updatePartCatalogPlaceholder("partMachine")));
