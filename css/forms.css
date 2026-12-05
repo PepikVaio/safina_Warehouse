@@ -111,6 +111,17 @@ input:placeholder-shown {
     line-height: 1.5em;
 }
 
+.date-input-wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.date-input-wrap > input[type="date"] {
+    width: 100%;
+}
+
 .toolbar select,
 .toolbar-filter-trigger {
     min-width: 160px
@@ -381,10 +392,14 @@ html.mobile-device .field .native-select-placeholder {
     width: 100%;
 }
 
-.part-wishlist-row > input[type="date"],
+.part-wishlist-row > .date-input-wrap,
 .part-wishlist-row > select {
     width: 100%;
     min-width: 0;
+}
+
+.part-wishlist-row .date-input-wrap > input[type="date"],
+.part-wishlist-row > select {
     height: var(--app-button-height);
     box-sizing: border-box;
     padding: 0 10px;
@@ -396,11 +411,21 @@ html.mobile-device .field .native-select-placeholder {
     font-size: 13px;
 }
 
-.part-wishlist-row > input[type="date"] {
+.part-wishlist-row .date-input-wrap > input[type="date"] {
     appearance: none;
     -webkit-appearance: none;
     text-indent: 2px;
     line-height: 20px;
+}
+
+.date-input-placeholder {
+    left: 10px;
+    right: 28px;
+    font-size: 13px !important;
+}
+
+html.mobile-device .date-input-placeholder {
+    font-size: 16px !important;
 }
 
 .part-order-date.is-empty {
@@ -418,7 +443,7 @@ html.mobile-device .field .native-select-placeholder {
     -webkit-text-fill-color: #98a2b3;
 }
 
-.part-wishlist-row > input[type="date"]::-webkit-date-and-time-value {
+.part-wishlist-row .date-input-wrap > input[type="date"]::-webkit-date-and-time-value {
     height: 1.5em;
     line-height: 1.5em;
 }

@@ -117,7 +117,10 @@
         <template id="partWishlistRowTemplate">
           <div class="part-wishlist-row">
             <input type="hidden" data-part-wishlist-original />
-            <input data-part-wishlist-date class="part-order-date" type="date" aria-label="Datum požadavku" />
+            <div class="date-input-wrap">
+              <input data-part-wishlist-date class="part-order-date" type="date" aria-label="Datum požadavku" />
+              <span class="native-select-placeholder date-input-placeholder" data-date-placeholder aria-hidden="true">Datum požadavku</span>
+            </div>
             <select data-part-wishlist-user aria-label="Uživatel"></select>
             <button class="btn btn-remove part-wishlist-remove" type="button" title="Odebrat požadavek" aria-label="Odebrat požadavek">×</button>
           </div>
@@ -146,7 +149,12 @@
             <div class="part-info-row part-info-row--1-1-1">
               <label class="field"><input data-part-order-nao type="text" inputmode="numeric" pattern="[0-9]*" placeholder="NAO" aria-label="NAO" /></label>
               <label class="field"><input data-part-order-qty type="number" inputmode="numeric" min="1" step="1" placeholder="Množství" aria-label="Množství" /></label>
-              <label class="field"><input class="part-order-date" data-part-order-date type="date" placeholder="Datum objednání" aria-label="Datum objednání" /></label>
+              <label class="field">
+                <div class="date-input-wrap">
+                  <input class="part-order-date" data-part-order-date type="date" aria-label="Datum objednání" />
+                  <span class="native-select-placeholder date-input-placeholder" data-date-placeholder aria-hidden="true">Datum objednání</span>
+                </div>
+              </label>
             </div>
             <label class="field"><span>Poznámka k objednávce</span><textarea data-part-order-note rows="2"></textarea></label>
           </div>
