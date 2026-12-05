@@ -63,8 +63,8 @@
       minimum: 3,
       note: "Ukázková poznámka k náhradnímu dílu.",
       suppliers: [
-        { name: "Safina Tools", partNumber: "HT-12-500", price: "245", currency: "Kč" },
-        { name: "Průmyslový servis", partNumber: "PS-812", price: "270", currency: "Kč" }
+        { name: "Safina Tools", contact: "obchod@safina.example", partNumber: "HT-12-500", price: "245", currency: "Kč", website: "https://example.com/safina-tools" },
+        { name: "Průmyslový servis", contact: "info@servis.example", partNumber: "PS-812", price: "270", currency: "Kč", website: "https://example.com/servis" }
       ],
       locations: [
         { name: "Regál 1B15", qty: 10, unit: "ks", date: "25. 10. 2026" },
@@ -138,7 +138,9 @@
       fillRows(dialog, "detailSupplierTemplate", "detailSuppliers", "detailNoSuppliers", samplePart.suppliers, supplier => ({
           supplier: supplier.name,
           partNumber: supplier.partNumber,
-          price: `${supplier.price} ${supplier.currency}`
+          price: `${supplier.price} ${supplier.currency}`,
+          contact: supplier.contact,
+          website: supplier.website
       }));
       fillRows(dialog, "detailLocationTemplate", "detailLocations", "detailNoLocations", samplePart.locations, location => ({
           location: location.name,
@@ -236,9 +238,11 @@
         if (supplierTemplate && supplierList) {
           const row = supplierTemplate.content.firstElementChild.cloneNode(true);
           row.querySelector("[data-supplier-name]").value = samplePart.suppliers[0].name;
+          row.querySelector("[data-supplier-contact]").value = samplePart.suppliers[0].contact || "";
           row.querySelector("[data-supplier-part-number]").value = samplePart.suppliers[0].partNumber;
           row.querySelector("[data-supplier-price]").value = samplePart.suppliers[0].price;
           row.querySelector("[data-supplier-currency]").value = samplePart.suppliers[0].currency;
+          row.querySelector("[data-supplier-website]").value = samplePart.suppliers[0].website || "";
           supplierList.append(row);
         }
         const name = dialog.querySelector("#partName");

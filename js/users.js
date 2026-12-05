@@ -317,7 +317,7 @@ async function saveInvite() {
       orderItems=[];
       movementRequests=[];
       pushSubscriptionItems=[];
-      fileState={data:null,history:null,wishlist:null,orders:null,movementRequests:null,pushSubscriptions:null};
+      fileState={data:null,history:null,wishlist:null,orders:null,movementRequests:null,pushSubscriptions:null,catalogs:null};
       updateIdentity();
       applyPermissions();
       render();

@@ -213,12 +213,25 @@ function showDetail(id,returnToScanner=false) {
   setDetailText("detailMinimum",min?`${min} ${partUnit(p)}`:"—");
   setDetailText("detailInternalCard",p.internalCard);
   setDetailText("detailCostCenter",p.costCenter);
-  setDetailText("detailMachine",p.machine);
+  setDetailText("detailMachine",Array.isArray(p.machines)&&p.machines.length?p.machines.join(" | "):p.machine);
+  setDetailText("detailType",p.type);
   const detailNote=$("detailNoteText");
   if(detailNote) {
     const emptyText=detailNote.dataset.emptyText??detailNote.textContent;
     detailNote.dataset.emptyText=emptyText;
-    detailNote.textContent=String(p.note||"").trim()||emptyText;
+    const noteText=String(p.note||"").trim()||emptyText;
+    detailNote.replaceChildren();
+    noteText.replace(/\r\n?/g,"\n").split("\n").forEach(line=>{
+      const lineElement=document.createElement("div");
+      lineElement.className="detail-note-line";
+      if(line.trim()) {
+        lineElement.textContent=line;
+      } else {
+        lineElement.classList.add("detail-note-line--blank");
+        lineElement.setAttribute("aria-hidden","true");
+      }
+      detailNote.append(lineElement);
+    });
   }
   const tagsElement=$("detailTags");
   if(tagsElement) {
@@ -259,6 +272,39 @@ function showDetail(id,returnToScanner=false) {
       cells.get("price").textContent=supplier.price
         ? [supplier.price,supplier.currency].filter(Boolean).join(" ")
         : "—";
+      const contactCell=cells.get("contact");
+      const contacts=String(supplier.contact||"")
+        .split(",")
+        .map(contact=>contact.trim())
+        .filter(Boolean);
+      contactCell.replaceChildren();
+      if(contacts.length) {
+        contacts.forEach((contact,index)=>{
+          if(index) contactCell.append(document.createElement("br"));
+          if(/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(contact)) {
+            const link=document.createElement("a");
+            link.href=`mailto:${contact}`;
+            link.textContent=contact;
+            contactCell.append(link);
+          } else {
+            contactCell.append(document.createTextNode(contact));
+          }
+        });
+      } else {
+        contactCell.textContent="—";
+      }
+      const websiteCell=cells.get("website");
+      const website=String(supplier.website||"").trim();
+      if(/^https?:\/\//i.test(website)) {
+        const link=document.createElement("a");
+        link.href=website;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        link.textContent=website;
+        websiteCell.replaceChildren(link);
+      } else {
+        websiteCell.textContent=website||"—";
+      }
       supplierColumns.forEach(column=>{
         const cell=cells.get(column);
         if(cell) row.append(cell);

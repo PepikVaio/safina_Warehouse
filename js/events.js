@@ -151,6 +151,11 @@ function bind() {
   on("addPartOrder","click",()=>addPartOrderRow());
   on("addPartWishlist","click",()=>addPartWishlistRow());
   on("partImage","change",previewImage);
+  on("partCostCenter","change",()=>setPartMachineSelection(partMachineSelection()));
+  on("partType","change",event=>{
+    const selected=event.currentTarget.selectedOptions[0];
+    if(selected?.dataset.internalCard) $("partCard").value=selected.dataset.internalCard;
+  });
   on("partTags","input",event=>{
     const input=event.currentTarget;
     const value=input.value.toLocaleLowerCase("cs-CZ");

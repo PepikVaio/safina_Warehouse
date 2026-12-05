@@ -30,25 +30,32 @@
       <hr class="form-section-divider full" />
       <div class="section-label full">Interní informace</div>
 
-      <div class="part-info-row part-info-row--1-2 full">
+      <div class="part-info-row part-info-row--3-4-2 full">
         <label class="field">
-          <input id="partCostCenter" type="number" inputmode="numeric" min="0" step="1" placeholder="Středisko"
-            aria-label="Středisko" />
+          <select id="partCostCenter" aria-label="Středisko">
+            <option value="" selected>Středisko</option>
+          </select>
         </label>
 
+        <details class="field part-machine-picker">
+          <summary id="partMachineSummary" data-placeholder="Zařízení">Zařízení</summary>
+          <div class="part-machine-options" id="partMachineOptions" role="group" aria-label="Zařízení"></div>
+          <input id="partMachine" type="hidden" value="[]" />
+        </details>
         <label class="field">
-          <input id="partMachine" placeholder="Zařízení" aria-label="Zařízení" />
+          <input id="partMinimum" type="number" inputmode="numeric" min="0" step="1" placeholder="Min. množství"
+            aria-label="Minimální množství" />
         </label>
       </div>
 
       <div class="part-info-row part-info-row--2-1 full">
         <label class="field">
-          <input id="partCard" placeholder="Interní karta" aria-label="Interní karta" />
+          <select id="partType" aria-label="Typ">
+            <option value="" selected>Typ</option>
+          </select>
         </label>
-
         <label class="field">
-          <input id="partMinimum" type="number" inputmode="numeric" min="0" step="1" placeholder="Min. množství"
-            aria-label="Minimální množství" />
+          <input id="partCard" placeholder="Interní karta" aria-label="Interní karta" />
         </label>
       </div>
 
@@ -73,6 +80,7 @@
         <div class="supplier-row">
           <div class="supplier-row-heading">
             <input data-supplier-name placeholder="Název" aria-label="Název" />
+            <input data-supplier-contact type="email" inputmode="email" multiple placeholder="Kontakt" aria-label="Kontakty dodavatele, oddělené čárkou" />
             <button
               class="btn btn-remove supplier-remove"
               type="button"
@@ -85,6 +93,7 @@
             <input data-supplier-price type="number" inputmode="decimal" min="0" step="any" placeholder="Cena" aria-label="Cena" />
             <input data-supplier-currency type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Měna" aria-label="Měna" />
           </div>
+          <input data-supplier-website type="url" inputmode="url" placeholder="Internetová stránka" aria-label="Internetová stránka dodavatele" />
         </div>
       </template>
       <button class="btn btn-light btn-with-icon btn-add-row full" id="addSupplier" type="button">Přidat dodavatele</button>
@@ -144,6 +153,7 @@
 
     <template data-dialog-footer="split">
       <div data-footer-left>
+        <button class="btn btn-light btn-with-icon catalog-list-button" id="partCatalogsBtn" type="button" aria-label="Seznamy"></button>
         <button class="btn btn-remove detail-wishlist delete-part-button hidden" id="deletePartButton" data-permission="admin" type="button">
         Smazat
         </button>

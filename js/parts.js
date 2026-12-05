@@ -125,11 +125,155 @@ function nextId() {
   ).padStart(5,"0");
 }
 
+function normalizedCatalogKey(value) {
+  return String(value||"").trim().toLocaleLowerCase("cs-CZ");
+}
+
+function partMachineSelection() {
+  try {
+    const value=JSON.parse($("partMachine")?.value||"[]");
+    return Array.isArray(value)?value.map(item=>String(item).trim()).filter(Boolean):[];
+  } catch {
+    return [];
+  }
+}
+
+function setPartMachineSelection(values,preserveLegacy=false) {
+  const center=String($("partCostCenter")?.value||"").trim();
+  const centerKey=normalizedCatalogKey(center);
+  const selected=[...new Set((values||[]).map(value=>String(value||"").trim()).filter(Boolean))];
+  const allDevices=Array.isArray(catalogsData?.devices)?catalogsData.devices:[];
+  const available=center
+    ? allDevices.filter(device=>{
+      const owner=normalizedCatalogKey(device.costCenter);
+      return owner===centerKey||owner==="více"||centerKey==="více";
+    })
+    : [];
+  const availableKeys=new Set(available.map(device=>normalizedCatalogKey(device.name)));
+  const retained=selected.filter(name=>availableKeys.has(normalizedCatalogKey(name))||!center||preserveLegacy);
+  const legacy=retained
+    .filter(name=>!availableKeys.has(normalizedCatalogKey(name)))
+    .map(name=>({name,costCenter:center,legacy:true}));
+  const options=[...legacy,...available];
+  const list=$("partMachineOptions");
+  const hidden=$("partMachine");
+  const summary=$("partMachineSummary");
+  if(!list||!hidden||!summary) return;
+
+  list.replaceChildren();
+  if(!options.length) {
+    const empty=document.createElement("p");
+    empty.className="part-machine-empty";
+    empty.textContent=center?"Pro toto středisko není v seznamu zařízení.":"Nejdřív vyber středisko.";
+    list.append(empty);
+  } else {
+    const seen=new Set();
+    options.forEach((device,index)=>{
+      const name=String(device.name||"").trim();
+      const key=normalizedCatalogKey(name);
+      if(!name||seen.has(key)) return;
+      seen.add(key);
+      const label=document.createElement("label");
+      label.className="part-machine-option";
+      const checkbox=document.createElement("input");
+      checkbox.type="checkbox";
+      checkbox.value=name;
+      checkbox.checked=retained.some(value=>normalizedCatalogKey(value)===key);
+      checkbox.dataset.machineOption=String(index);
+      const text=document.createElement("span");
+      text.textContent=name;
+      label.append(checkbox,text);
+      checkbox.addEventListener("change",()=>{
+        const values=[...list.querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);
+        hidden.value=JSON.stringify(values);
+        updatePartMachineSummary(values);
+      });
+      list.append(label);
+    });
+  }
+
+  hidden.value=JSON.stringify(retained);
+  updatePartMachineSummary(retained);
+}
+
+function updatePartMachineSummary(values=partMachineSelection()) {
+  const summary=$("partMachineSummary");
+  if(!summary) return;
+  const selected=values.filter(Boolean);
+  summary.classList.toggle("has-selection",selected.length>0);
+  summary.textContent=selected.length?selected.join(" · "):summary.dataset.placeholder||"Zařízení";
+}
+
+function populatePartCatalogFields(part=null) {
+  const centerSelect=$("partCostCenter");
+  const typeSelect=$("partType");
+  const centers=Array.isArray(catalogsData?.costCenters)?catalogsData.costCenters:[];
+  const selectedCenter=String(part?.costCenter||"").trim();
+  const centerValues=[...centers];
+  if(selectedCenter&&!centerValues.some(value=>normalizedCatalogKey(value)===normalizedCatalogKey(selectedCenter))) {
+    centerValues.push(selectedCenter);
+  }
+  centerSelect.replaceChildren(
+    new Option("Středisko",""),
+    ...centerValues.map(value=>new Option(value,value))
+  );
+  centerSelect.value=selectedCenter;
+
+  const selectedMachines=Array.isArray(part?.machines)
+    ?part.machines
+    :part?.machine?[part.machine]:[];
+  setPartMachineSelection(selectedMachines,true);
+
+  const types=Array.isArray(catalogsData?.types)?catalogsData.types:[];
+  const nameCounts=new Map();
+  types.forEach(item=>{
+    const key=normalizedCatalogKey(item.name);
+    nameCounts.set(key,(nameCounts.get(key)||0)+1);
+  });
+  const selectedType=String(part?.type||"").trim();
+  const selectedCard=String(part?.internalCard||"").trim();
+  const typeOptions=[new Option("Typ","")];
+  types.forEach((item,index)=>{
+    const name=String(item.name||"").trim();
+    const card=String(item.internalCard||"").trim();
+    if(!name) return;
+    const label=nameCounts.get(normalizedCatalogKey(name))>1&&card?`${name} · ${card}`:name;
+    const option=new Option(label,String(index));
+    option.dataset.type=name;
+    option.dataset.internalCard=card;
+    typeOptions.push(option);
+  });
+  typeSelect.replaceChildren(...typeOptions);
+  let matched=types.findIndex(item=>
+    normalizedCatalogKey(item.name)===normalizedCatalogKey(selectedType)&&
+    normalizedCatalogKey(item.internalCard)===normalizedCatalogKey(selectedCard)
+  );
+  if(matched<0&&selectedType) {
+    matched=types.findIndex(item=>normalizedCatalogKey(item.name)===normalizedCatalogKey(selectedType));
+  }
+  if(matched>=0) {
+    typeSelect.value=String(matched);
+  } else if(selectedType) {
+    const legacy=new Option(selectedType,`legacy:${selectedType}`);
+    legacy.dataset.type=selectedType;
+    typeSelect.append(legacy);
+    typeSelect.value=legacy.value;
+  } else {
+    typeSelect.value="";
+  }
+}
+
+function selectedPartType() {
+  return $("partType")?.selectedOptions?.[0]?.dataset.type||"";
+}
+
 function fillSupplierRow(row,s={}) {
   row.querySelector("[data-supplier-name]").value=s.name||"";
+  row.querySelector("[data-supplier-contact]").value=s.contact||"";
   row.querySelector("[data-supplier-part-number]").value=s.partNumber||"";
   row.querySelector("[data-supplier-price]").value=s.price||"";
   row.querySelector("[data-supplier-currency]").value=s.currency||"";
+  row.querySelector("[data-supplier-website]").value=s.website||"";
 }
 
 function partSupplierNames() {
@@ -353,8 +497,7 @@ function openPart(id) {
   $("partInternalId").textContent=p?.id||nextId();
 
   $("partCard").value=p?.internalCard||"";
-  $("partCostCenter").value=p?.costCenter||"";
-  $("partMachine").value=p?.machine||"";
+  populatePartCatalogFields(p);
   $("partMinimum").value=p?.minimumQty??"";
   $("partNote").value=p?.note||"";
   $("partTags").value=partTags(p).map(tag=>tag.toLocaleLowerCase("cs-CZ")).join(", ");
@@ -373,7 +516,7 @@ function openPart(id) {
 
   const supplierRows=$("suppliers");
   [...supplierRows.children].slice(1).forEach(row=>row.remove());
-  const supplierData=p?.suppliers?.length?p.suppliers:[{name:"",partNumber:"",price:"",currency:""}];
+  const supplierData=p?.suppliers?.length?p.suppliers:[{name:"",contact:"",partNumber:"",price:"",currency:"",website:""}];
   const firstSupplierRow=supplierRows.firstElementChild;
   if(firstSupplierRow) {
     fillSupplierRow(firstSupplierRow,supplierData[0]);
@@ -541,8 +684,10 @@ async function savePart(e) {
     unit:savedLocations.find(location=>location.unit)?.unit||old?.unit||partUnit(old),
     partNumber:old?.partNumber||"",
     internalCard:$("partCard").value.trim(),
+    type:selectedPartType().trim(),
     costCenter:$("partCostCenter").value.trim(),
-    machine:$("partMachine").value.trim(),
+    machines:partMachineSelection(),
+    machine:partMachineSelection().join(" | "),
     minimumQty:Math.max(0,Number($("partMinimum").value)||0),
     note:$("partNote").value.trim(),
     tags:partTags({tags:$("partTags").value.split(/[;,\n]/)})
@@ -551,11 +696,13 @@ async function savePart(e) {
     suppliers:[...$("suppliers").children]
       .map(r=>({
         name:r.querySelector("[data-supplier-name]").value.trim(),
+        contact:r.querySelector("[data-supplier-contact]").value.trim(),
         partNumber:r.querySelector("[data-supplier-part-number]").value.trim(),
         price:r.querySelector("[data-supplier-price]").value.trim(),
-        currency:r.querySelector("[data-supplier-currency]").value.trim()
+        currency:r.querySelector("[data-supplier-currency]").value.trim(),
+        website:r.querySelector("[data-supplier-website]").value.trim()
       }))
-      .filter(s=>s.name||s.partNumber||s.price||s.currency),
+      .filter(s=>s.name||s.contact||s.partNumber||s.price||s.currency||s.website),
 
     locations:savedLocations
   };

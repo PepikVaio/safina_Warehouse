@@ -15,6 +15,7 @@
       <div id="detailInfo">
         <p><strong>Středisko:</strong> <span id="detailCostCenter"></span></p>
         <p><strong>Zařízení:</strong> <span id="detailMachine"></span></p>
+        <p><strong>Typ:</strong> <span id="detailType"></span></p>
         <p><strong>Interní karta:</strong> <span id="detailInternalCard"></span></p>
         <p id="detailTotalRow" data-permission="supervisor"><strong>Cel. množství:</strong> <span id="detailTotal"></span></p>
         <p data-permission="supervisor"><strong>Min. množství:</strong> <span id="detailMinimum"></span></p>
@@ -42,6 +43,8 @@
         <td data-column="supplier"></td>
         <td data-column="partNumber"></td>
         <td data-column="price"></td>
+        <td data-column="contact"></td>
+        <td data-column="website"></td>
       </tr>
     </template>
     <section id="detailSuppliersSection">
@@ -53,10 +56,12 @@
               <th data-column="supplier">Název</th>
               <th data-column="partNumber">Objednací číslo</th>
               <th data-column="price">Cena</th>
+              <th data-column="contact">Kontakt</th>
+              <th data-column="website">Webové stránky</th>
             </tr>
           </thead>
           <tbody id="detailSuppliers">
-            <tr id="detailNoSuppliers"><td colspan="3">Žádný dodavatel.</td></tr>
+            <tr id="detailNoSuppliers"><td colspan="5">Žádný dodavatel.</td></tr>
           </tbody>
         </table>
       </div>

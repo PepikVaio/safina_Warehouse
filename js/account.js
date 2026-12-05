@@ -227,6 +227,19 @@ async function readJson(path,fallback) {
   return {value,sha:f.sha};
 }
 
+async function localCatalogFallback() {
+  if(!["localhost","127.0.0.1"].includes(location.hostname)) {
+    return {costCenters:[],devices:[],types:[]};
+  }
+  try {
+    const response=await fetch(`catalogs.json?v=${Date.now()}`,{cache:"no-store"});
+    if(!response.ok) return {costCenters:[],devices:[],types:[]};
+    return await response.json();
+  } catch {
+    return {costCenters:[],devices:[],types:[]};
+  }
+}
+
 async function sha256Token(token) {
   if(!window.crypto?.subtle) {
     throw new Error("Pro výpočet SHA-256 je potřeba zabezpečené připojení HTTPS.");
@@ -362,7 +375,7 @@ async function loadAll() {
     stockLoadMessage=currentAccessStatus==="deactive"
       ? "Přístup uživatele je deaktivovaný."
       : "Přístup do skladu není aktivní.";
-    fileState={data:null,history:null,wishlist:null,orders:null,movementRequests:null,pushSubscriptions:null};
+    fileState={data:null,history:null,wishlist:null,orders:null,movementRequests:null,pushSubscriptions:null,catalogs:null};
 
     setState(
       currentAccessStatus==="deactive"
@@ -417,13 +430,15 @@ async function loadAll() {
   render();
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
 
-  let d,h,w,o;
+  let d,h,w,o,c;
   try {
-    [d,h,w,o]=await Promise.all([
+    const bundledCatalogs=await localCatalogFallback();
+    [d,h,w,o,c]=await Promise.all([
       readJson("data.json",{parts:[]}),
       readJson("history.json",{items:[]}),
       readJson("wishlist.json",{items:[]}),
-      readJson("orders.json",{items:[]})
+      readJson("orders.json",{items:[]}),
+      readJson("catalogs.json",bundledCatalogs)
     ]);
   } catch(error) {
     hideToast();
@@ -443,6 +458,11 @@ async function loadAll() {
   historyItems=h.value.items||[];
   wishlistItems=w.value.items||[];
   orderItems=Array.isArray(o.value.items)?o.value.items:[];
+  catalogsData={
+    costCenters:Array.isArray(c.value.costCenters)?c.value.costCenters:[],
+    devices:Array.isArray(c.value.devices)?c.value.devices:[],
+    types:Array.isArray(c.value.types)?c.value.types:[]
+  };
 
   if(isSupervisor()) {
     const ownName=`${currentUser.firstName} ${currentUser.lastName}`;
@@ -478,7 +498,8 @@ async function loadAll() {
     wishlist:w.sha,
     orders:o.sha,
     movementRequests:m.sha,
-    pushSubscriptions:ps.sha
+    pushSubscriptions:ps.sha,
+    catalogs:c.sha
   };
 
   stockLoadMessage="";

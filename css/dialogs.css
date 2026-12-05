@@ -564,10 +564,20 @@
     margin-bottom: 6px;
 }
 
+#detailNoteSection .detail-note-content strong {
+    margin-bottom: 2px;
+}
+
 .detail-note-text {
     display: block;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+#detailNoteText .detail-note-line--blank {
+    height: 6px;
+    min-height: 6px;
+    line-height: 6px;
 }
 
 #detailContent h3 {

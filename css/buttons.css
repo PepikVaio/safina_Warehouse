@@ -259,6 +259,14 @@ button:disabled {
     --icon: url("../assets/icons/trash.svg");
 }
 
+.catalog-list-button {
+    --icon: url("../assets/icons/list-plus.svg");
+    width: var(--app-button-height);
+    min-width: var(--app-button-height);
+    padding: 0;
+    justify-content: center;
+}
+
 .user-add-btn {
     --icon: url("../assets/icons/user-round-plus.svg");
 }
