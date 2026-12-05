@@ -145,11 +145,14 @@ function updatePartCatalogPlaceholder(id) {
   const select=$(id);
   const placeholder=$(`${id}Placeholder`);
   if(!select||!placeholder) return;
-  const hasSelection=id==="partMachine"
-    ?partMachineSelection().length>0
-    :id==="partCostCenter"
-      ?partCostCenterSelection().length>0
-      :select.selectedIndex>=0;
+  if(select.multiple) {
+    const count=[...select.selectedOptions].filter(option=>option.value).length;
+    placeholder.textContent=count?`Položky: ${count}`:placeholder.dataset.placeholder;
+    placeholder.hidden=false;
+    select.classList.add("has-overlay-label");
+    return;
+  }
+  const hasSelection=select.selectedIndex>=0;
   placeholder.hidden=hasSelection;
   select.classList.toggle("is-empty",!hasSelection);
 }

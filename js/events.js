@@ -152,10 +152,12 @@ function bind() {
   on("addPartWishlist","click",()=>addPartWishlistRow());
   on("partImage","change",previewImage);
   on("partCostCenter","change",()=>{
-    updatePartCatalogPlaceholder("partCostCenter");
-    setPartMachineSelection(partMachineSelection());
+    requestAnimationFrame(()=>{
+      updatePartCatalogPlaceholder("partCostCenter");
+      setPartMachineSelection(partMachineSelection());
+    });
   });
-  on("partMachine","change",()=>updatePartCatalogPlaceholder("partMachine"));
+  on("partMachine","change",()=>requestAnimationFrame(()=>updatePartCatalogPlaceholder("partMachine")));
   on("partType","change",event=>{
     updatePartCatalogPlaceholder("partType");
     const selected=event.currentTarget.selectedOptions[0];
