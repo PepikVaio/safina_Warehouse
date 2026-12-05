@@ -253,13 +253,6 @@ html.mobile-device .top-actions #userManagementBtn { order: 3; }
 html.mobile-device .toolbar select,
 html.mobile-device .toolbar-filter-trigger { width: 100%; }
 html.mobile-device .form-grid { grid-template-columns: 1fr; }
-html.mobile-device .part-type-field { position: relative; }
-html.mobile-device #partType:focus {
-    position: absolute;
-    z-index: 30;
-    top: 0;
-    left: 0;
-}
 html.mobile-device .field.full,
 html.mobile-device .section-label.full,
 html.mobile-device .full { grid-column: auto; }

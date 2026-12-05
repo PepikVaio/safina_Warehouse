@@ -214,6 +214,10 @@ textarea:focus {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 
+#partType option {
+    white-space: nowrap;
+}
+
 .part-machine-picker {
     display: block;
     position: relative;
