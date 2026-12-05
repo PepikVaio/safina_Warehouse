@@ -9,7 +9,10 @@ function syncDatePlaceholderColor(input) {
     const empty=!input.value;
     input.classList.toggle("is-empty",empty);
     const placeholder=input.parentElement?.querySelector("[data-date-placeholder]");
-    if(placeholder) placeholder.hidden=!empty;
+    if(placeholder) {
+      placeholder.textContent=dateText(today());
+      placeholder.hidden=!empty;
+    }
   };
   input.addEventListener("input",update);
   input.addEventListener("change",update);
