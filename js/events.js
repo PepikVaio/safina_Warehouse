@@ -149,10 +149,11 @@ function bind() {
   on("partNote","input",fitPartNote);
   on("partCatalogsBtn","click",openCatalogManager);
   on("catalogCategory","change",()=>{
+    discardPendingCatalogItemForCategoryChange();
     catalogEditingCategory=null;
     catalogEditingIndex=null;
     $("catalogSearch").value="";
-    renderCatalogManagerCategory(true);
+    renderCatalogManagerCategory();
   });
   on("catalogSearch","input",filterCatalogManagerItems);
   on("addCatalogItem","click",addCatalogManagerItem);

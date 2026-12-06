@@ -415,13 +415,16 @@ function addPartOrderRow(order=null) {
   const dateInput=row.querySelector("[data-part-order-date]");
   dateInput.value=partOrderDateValue(order?.at);
   syncDatePlaceholderColor(dateInput);
-  row.querySelector("[data-part-order-note]").value=order?.note||"";
+  const orderNote=row.querySelector("[data-part-order-note]");
+  orderNote.value=order?.note||"";
+  orderNote.addEventListener("input",()=>fitTextareaToContent(orderNote));
   row.querySelector(".part-order-remove").onclick=()=>{
     const id=row.querySelector("[data-part-order-id]").value;
     if(id) partOrdersRemovedIds.add(id);
     row.remove();
   };
   host.append(row);
+  requestAnimationFrame(()=>fitTextareaToContent(orderNote));
 }
 
 function collectPartOrderRows(part) {
@@ -566,17 +569,20 @@ function addPartLocationRow(location=null) {
   locationList.append(row);
 }
 
-function fitPartNote() {
-  const note=$("partNote");
-  if(!note) return;
-  note.style.height="auto";
-  const style=getComputedStyle(note);
-  let height=note.scrollHeight;
+function fitTextareaToContent(textarea) {
+  if(!textarea) return;
+  textarea.style.height="auto";
+  const style=getComputedStyle(textarea);
+  let height=textarea.scrollHeight;
   if(style.boxSizing!=="border-box") {
     height-=parseFloat(style.paddingTop)||0;
     height-=parseFloat(style.paddingBottom)||0;
   }
-  note.style.height=`${height}px`;
+  textarea.style.height=`${height}px`;
+}
+
+function fitPartNote() {
+  fitTextareaToContent($("partNote"));
 }
 
 function openPart(id) {
@@ -595,9 +601,9 @@ function openPart(id) {
   $("deletePartButton")?.classList.toggle("hidden",!p);
   const catalogButton=$("partCatalogsBtn");
   if(catalogButton) {
-    catalogButton.textContent=p?"":"Přidat do seznamu";
+    catalogButton.textContent=p?"":"Zobrazit seznamy";
     catalogButton.classList.toggle("catalog-list-button--icon-only",Boolean(p));
-    catalogButton.setAttribute("aria-label",p?"Seznamy":"Přidat do seznamu");
+    catalogButton.setAttribute("aria-label",p?"Seznamy":"Zobrazit seznamy");
   }
 
   $("partName").value=p?.name||"";

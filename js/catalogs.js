@@ -4,14 +4,15 @@
 let catalogManagerDraft=null;
 let catalogEditingCategory=null;
 let catalogEditingIndex=null;
+let catalogManagerPendingItem=null;
 let catalogSearchTimer=null;
 
 const CATALOG_MANAGER_CATEGORIES={
-  costCenters:{label:"Střediska",nameLabel:"Středisko",namePlaceholder:"Číslo střediska",kind:"text"},
-  devices:{label:"Zařízení",nameLabel:"Zařízení",namePlaceholder:"Název zařízení",kind:"device"},
-  types:{label:"Typy",nameLabel:"Typ",namePlaceholder:"Název typu",extraLabel:"Interní karta",extraPlaceholder:"Interní karta",kind:"type"},
-  suppliers:{label:"Dodavatelé",nameLabel:"Dodavatel",namePlaceholder:"Název dodavatele",extraLabel:"Kontakt",extraPlaceholder:"Kontakty oddělené čárkou",kind:"supplier"},
-  racks:{label:"Regály",nameLabel:"Regál",namePlaceholder:"Název regálu",kind:"text"}
+  costCenters:{label:"Střediska",kind:"text"},
+  devices:{label:"Zařízení",kind:"device"},
+  types:{label:"Typy",kind:"type"},
+  suppliers:{label:"Dodavatelé",kind:"supplier"},
+  racks:{label:"Regály",kind:"text"}
 };
 
 function catalogManagerCategory() {
@@ -34,7 +35,7 @@ function catalogManagerDetail(entry,key) {
   return "";
 }
 
-function renderCatalogManagerCategory(resetInputs=false) {
+function renderCatalogManagerCategory() {
   const key=catalogManagerCategory();
   const config=CATALOG_MANAGER_CATEGORIES[key];
   const list=$("catalogManagerItems");
@@ -42,23 +43,9 @@ function renderCatalogManagerCategory(resetInputs=false) {
   const entries=catalogManagerDraft?.[key];
   if(!config||!list||!template) return;
 
-  $("catalogItemName").placeholder=config.namePlaceholder;
-  $("catalogItemName").setAttribute("aria-label",config.nameLabel);
-  $("catalogItemName").closest(".field").querySelector("span").textContent=config.nameLabel;
-  const extraField=$("catalogItemExtraField");
-  extraField.classList.toggle("hidden",!config.extraLabel);
-  if(config.extraLabel) {
-    $("catalogItemExtra").placeholder=config.extraPlaceholder;
-    $("catalogItemExtra").setAttribute("aria-label",config.extraLabel);
-    extraField.querySelector("span").textContent=config.extraLabel;
-  }
-  if(resetInputs) {
-    $("catalogItemName").value="";
-    $("catalogItemExtra").value="";
-  }
-
   list.replaceChildren();
   const search=normalizedCatalogKey($("catalogSearch")?.value||"");
+  const selectedOption=$("catalogCategory")?.selectedOptions?.[0];
   let visibleCount=0;
   (Array.isArray(entries)?entries:[]).forEach((entry,index)=>{
     const name=catalogManagerName(entry,key);
@@ -72,6 +59,7 @@ function renderCatalogManagerCategory(resetInputs=false) {
     nameLabel.textContent=name;
     nameLabel.hidden=editing;
     nameInput.value=name;
+    nameInput.placeholder=selectedOption?.dataset.namePlaceholder||"Název položky";
     nameInput.hidden=!editing;
     nameInput.dataset.catalogIndex=String(index);
     const detailElement=row.querySelector("[data-catalog-item-detail]");
@@ -79,11 +67,12 @@ function renderCatalogManagerCategory(resetInputs=false) {
     detailElement.hidden=!detail||editing;
     const extraInput=row.querySelector('[data-catalog-edit-field="extra"]');
     extraInput.value=detail;
-    extraInput.hidden=!editing||!config.extraLabel;
+    extraInput.placeholder=selectedOption?.dataset.extraPlaceholder||"Doplňující údaj";
+    extraInput.hidden=!editing||!(config.kind==="type"||config.kind==="supplier");
     extraInput.dataset.catalogIndex=String(index);
     row.querySelector("[data-catalog-remove]").dataset.catalogIndex=String(index);
     row.querySelector("[data-catalog-edit]").dataset.catalogIndex=String(index);
-    if(search&&!normalizedCatalogKey(`${name} ${detail}`).includes(search)) return;
+    if(search&&!editing&&!normalizedCatalogKey(`${name} ${detail}`).includes(search)) return;
     visibleCount++;
     list.append(row);
   });
@@ -97,19 +86,19 @@ function renderCatalogManagerCategory(resetInputs=false) {
 
 function filterCatalogManagerItems() {
   clearTimeout(catalogSearchTimer);
-  catalogSearchTimer=setTimeout(()=>renderCatalogManagerCategory(false),300);
+  catalogSearchTimer=setTimeout(()=>renderCatalogManagerCategory(),300);
 }
 
 function openCatalogManager() {
   catalogEditingCategory=null;
   catalogEditingIndex=null;
+  catalogManagerPendingItem=null;
   catalogManagerDraft=JSON.parse(JSON.stringify(catalogsData||{}));
   for(const key of Object.keys(CATALOG_MANAGER_CATEGORIES)) {
     if(!Array.isArray(catalogManagerDraft[key])) catalogManagerDraft[key]=[];
   }
-  $("catalogCategory").value="costCenters";
   $("catalogSearch").value="";
-  renderCatalogManagerCategory(true);
+  renderCatalogManagerCategory();
   openDialog($("catalogManagerDialog"));
 }
 
@@ -117,30 +106,26 @@ function addCatalogManagerItem() {
   if(!catalogManagerDraft) return;
   const key=catalogManagerCategory();
   const config=CATALOG_MANAGER_CATEGORIES[key];
-  const name=$("catalogItemName").value.trim();
-  const extra=$("catalogItemExtra").value.trim();
-  if(!name) {
-    $("catalogItemName").focus();
-    toast(`Zadej ${config.nameLabel.toLocaleLowerCase("cs-CZ")}.`);
-    return;
+  if(catalogManagerPendingItem) {
+    const pendingInput=document.querySelector(
+      `#catalogManagerItems [data-catalog-edit-field="name"][data-catalog-index="${catalogManagerPendingItem.index}"]`
+    );
+    if(pendingInput&&!pendingInput.value.trim()) {
+      pendingInput.focus();
+      return;
+    }
+    catalogManagerPendingItem=null;
   }
 
-  const normalizedName=normalizedCatalogKey(name);
-  const duplicate=catalogManagerDraft[key].some(entry=>{
-    if(normalizedCatalogKey(catalogManagerName(entry,key))!==normalizedName) return false;
-    if(config.kind==="type") return normalizedCatalogKey(entry?.internalCard||"")===normalizedCatalogKey(extra);
-    return true;
-  });
-  if(duplicate) {
-    toast("Tato položka už v seznamu je.");
-    return;
-  }
-
-  const entry=catalogManagerEntry(config,name,extra);
-  catalogManagerDraft[key].push(entry);
+  const index=catalogManagerDraft[key].push(catalogManagerEntry(config,"",""))-1;
+  catalogManagerPendingItem={category:key,index};
+  catalogEditingCategory=key;
+  catalogEditingIndex=index;
   $("catalogSearch").value="";
-  renderCatalogManagerCategory(true);
-  $("catalogItemName").focus();
+  renderCatalogManagerCategory();
+  document.querySelector(
+    `#catalogManagerItems [data-catalog-edit-field="name"][data-catalog-index="${index}"]`
+  )?.focus();
 }
 
 function catalogManagerEntry(config,name,extra) {
@@ -152,6 +137,21 @@ function catalogManagerEntry(config,name,extra) {
   return name;
 }
 
+function discardPendingCatalogItemForCategoryChange() {
+  const pending=catalogManagerPendingItem;
+  if(!pending) return;
+  const entry=catalogManagerDraft?.[pending.category]?.[pending.index];
+  if(!catalogManagerName(entry,pending.category)) {
+    catalogManagerDraft[pending.category].splice(pending.index,1);
+  }
+  catalogManagerPendingItem=null;
+}
+
+function markPendingCatalogItemComplete(input) {
+  if(!catalogManagerPendingItem||input.dataset.catalogEditField!=="name") return;
+  if(input.value.trim()) catalogManagerPendingItem=null;
+}
+
 function editCatalogManagerItem(button) {
   if(!catalogManagerDraft) return;
   const key=catalogManagerCategory();
@@ -161,12 +161,12 @@ function editCatalogManagerItem(button) {
   if(catalogEditingCategory===key&&catalogEditingIndex===index) {
     catalogEditingCategory=null;
     catalogEditingIndex=null;
-    renderCatalogManagerCategory(false);
+    renderCatalogManagerCategory();
     return;
   }
   catalogEditingCategory=key;
   catalogEditingIndex=index;
-  renderCatalogManagerCategory(false);
+  renderCatalogManagerCategory();
   document.querySelector(`[data-catalog-edit-field="name"][data-catalog-index="${index}"]`)?.focus();
 }
 
@@ -182,6 +182,7 @@ function updateCatalogManagerInlineValue(event) {
   if(input.dataset.catalogEditField==="name") {
     if(typeof entry==="string") entries[index]=input.value;
     else entry.name=input.value;
+    markPendingCatalogItemComplete(input);
   } else if(CATALOG_MANAGER_CATEGORIES[key].kind==="type") {
     entry.internalCard=input.value;
   } else if(CATALOG_MANAGER_CATEGORIES[key].kind==="supplier") {
@@ -211,7 +212,14 @@ function validateCatalogManagerDraft() {
     }
     for(const [duplicateKey,count] of draftCounts) {
       if(count>(originalCounts.get(duplicateKey)||0)) {
-        toast("Seznam obsahuje duplicitní položku.");
+        const duplicate=(catalogManagerDraft[key]||[]).find(entry=>{
+          const name=catalogManagerName(entry,key);
+          const extra=config.kind==="type"?String(entry?.internalCard||""):"";
+          return `${normalizedCatalogKey(name)}\u0000${normalizedCatalogKey(extra)}`===duplicateKey;
+        });
+        const name=catalogManagerName(duplicate,key);
+        const extra=config.kind==="type"?String(duplicate?.internalCard||"").trim():"";
+        toast(`Položka „${name}${extra?` · ${extra}`:""}“ už je v seznamu ${config.label.toLocaleLowerCase("cs-CZ")}.`);
         return false;
       }
     }
@@ -225,6 +233,11 @@ function removeCatalogManagerItem(button) {
   const index=Number(button.dataset.catalogIndex);
   const entries=catalogManagerDraft[key];
   if(!Number.isInteger(index)||index<0||index>=entries.length) return;
+  if(catalogManagerPendingItem?.category===key&&catalogManagerPendingItem.index===index) {
+    catalogManagerPendingItem=null;
+  } else if(catalogManagerPendingItem?.category===key&&catalogManagerPendingItem.index>index) {
+    catalogManagerPendingItem.index--;
+  }
   if(catalogEditingCategory===key) {
     if(catalogEditingIndex===index) {
       catalogEditingCategory=null;
@@ -233,7 +246,7 @@ function removeCatalogManagerItem(button) {
     else if(catalogEditingIndex>index) catalogEditingIndex--;
   }
   entries.splice(index,1);
-  renderCatalogManagerCategory(false);
+  renderCatalogManagerCategory();
 }
 
 function handleCatalogManagerItemAction(event) {
@@ -252,6 +265,7 @@ function discardCatalogManagerDraft() {
   catalogManagerDraft=null;
   catalogEditingCategory=null;
   catalogEditingIndex=null;
+  catalogManagerPendingItem=null;
 }
 
 function refreshPartCatalogSelects() {
