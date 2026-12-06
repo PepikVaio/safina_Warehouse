@@ -16,31 +16,16 @@
         data-search-label="Hledat v seznamech"
         data-search-autocomplete="off"
       ></div>
-      <template data-list-select data-select-id="catalogCategory" data-select-label="Kategorie seznamu">
+      <select id="catalogCategory" aria-label="Kategorie seznamu">
         <option value="suppliers" selected data-name-placeholder="Dodavatel" data-extra-placeholder="Kontakt">Dodavatelé</option>
         <option value="racks" data-name-placeholder="Regál">Regály</option>
         <option value="costCenters" data-name-placeholder="Středisko">Střediska</option>
         <option value="types" data-name-placeholder="Typ" data-extra-placeholder="Interní karta">Typy</option>
         <option value="devices" data-name-placeholder="Název zařízení">Zařízení</option>
-      </template>
+      </select>
     </div>
 
     <div class="catalog-manager-list" id="catalogManagerItems" aria-live="polite"></div>
-
-    <template id="catalogManagerRowTemplate">
-      <div class="catalog-manager-row">
-        <div class="user-row-info">
-          <strong data-catalog-item-name></strong>
-          <input class="catalog-manager-inline-input" data-catalog-edit-field="name" type="text" autocomplete="off" hidden />
-          <small data-catalog-item-detail></small>
-          <input class="catalog-manager-inline-input" data-catalog-edit-field="extra" type="text" autocomplete="off" hidden />
-        </div>
-        <div class="catalog-manager-actions">
-          <button class="btn btn-light btn-with-icon catalog-manager-edit" data-catalog-edit type="button" title="Upravit položku" aria-label="Upravit položku"></button>
-          <button class="btn btn-remove" data-catalog-remove type="button" title="Odebrat položku" aria-label="Odebrat položku">×</button>
-        </div>
-      </div>
-    </template>
 
   </div>
 

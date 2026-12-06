@@ -156,6 +156,19 @@ tbody > tr.list-load-sentinel > td {
     background: var(--list-row-selected-hover-background);
 }
 
+.table-wrap td.copy-cell-selected {
+    background-color: rgba(244, 123, 32, .14);
+    box-shadow: none;
+}
+
+.table-wrap td {
+    transition: background-color .2s ease;
+}
+
+.table-wrap tr.selectable-row.selected td.copy-cell-selected {
+    background-color: rgba(244, 123, 32, .24);
+}
+
 .selectable-row:focus {
     outline: none;
     box-shadow: none;
@@ -171,66 +184,122 @@ tbody > tr.list-load-sentinel > td {
     min-width: 0;
 }
 
-.order-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+.orders-list {
+    display: grid;
+    gap: 8px;
 }
 
-.order-row .user-row-info {
-    grid-column: 1 / -1;
-}
-
-.order-row .user-row-info small {
-    white-space: normal;
+.orders-table-wrap td[data-column="note"] {
+    min-width: 180px;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
-.order-received {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    white-space: nowrap;
-    font-size: 12px;
+.order-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 8px;
+    cursor: pointer;
 }
 
-.order-expected-field,
-.order-note-field {
-    grid-column: 1 / -1;
-    margin: 0;
+.history-row-main.order-row-main {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
 }
 
-.orders-table-wrap {
+.order-row-information,
+.order-row-dates {
+    display: grid;
+    align-content: center;
+    gap: 3px;
     min-width: 0;
 }
 
-.orders-table-wrap table {
-    min-width: 1050px;
-}
-
-.orders-table-wrap td input[type="date"],
-.orders-table-wrap td textarea {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 140px;
-    border: 1px solid #dfe5ed;
-    border-radius: 8px;
-    padding: 8px 9px;
-    background: #fff;
-    color: #172033;
-    font: inherit;
-    font-size: 12px;
-}
-
-.orders-table-wrap td textarea {
-    min-width: 190px;
-    resize: vertical;
-}
-
-.order-requester,
-.order-part-note {
-    display: block;
-    margin-top: 3px;
-    color: #718096;
+.order-row-codes,
+.order-row-detail,
+.order-row-amount,
+.order-row-dates small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #667085;
     font-size: 11px;
+    line-height: 1.35;
+}
+
+.order-row-name {
+    align-self: auto;
+    font-weight: 700;
+}
+
+.order-row-amount {
+    color: #344054;
+    font-weight: 600;
+}
+
+.order-status-toggle {
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    margin: 0;
+    padding: 0;
+    accent-color: #f47b20;
+    cursor: pointer;
+    flex: 0 0 16px;
+}
+
+.order-status-line {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: right;
+}
+
+.order-row-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    min-width: 0;
+    gap: 8px;
+}
+
+.order-row-dates {
+    justify-items: end;
+    text-align: right;
+}
+
+.order-row-dates [data-order-status-line] {
+    margin: 0 0 10px;
+}
+
+.order-row-dates time {
+    color: #344054;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.order-row-divider {
+    margin: 0;
+}
+
+.order-row-note {
+    min-width: 0;
+}
+
+.order-row-note span {
+    display: block;
+    min-width: 0;
+    color: #344054;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
 .wishlist-row {

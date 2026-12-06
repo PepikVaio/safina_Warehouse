@@ -7,9 +7,19 @@ let wishlistSavePending=false;
 let wishlistSaveRunning=false;
 let orderSavePending=false;
 let orderSaveRunning=false;
+let orderSaveTimer=null;
+let orderSaveVersion=0;
 let orderDeletedIds=new Set();
+let orderDeletedLegacyKeys=new Set();
 let commitQueue=Promise.resolve();
 let manualCommitCount=0;
+
+function legacyOrderDeleteKey(item) {
+  return JSON.stringify([
+    String(item?.partId||""),String(item?.at||""),String(item?.user||""),
+    String(item?.naq||""),String(item?.nao||""),String(item?.supplier||""),String(item?.qty??"")
+  ]);
+}
 
 async function gitBlobSha(content) {
   const data=new TextEncoder().encode(content);
@@ -63,7 +73,8 @@ async function writeFile(path,content,expectedSha) {
 }
 
 function enqueueCommit(action) {
-  const result=commitQueue.then(action,action);
+  const run=()=>action();
+  const result=commitQueue.then(run,run);
   commitQueue=result.catch(()=>{});
   return result;
 }
@@ -250,19 +261,34 @@ async function saveWishlistNow() {
 }
 
 function queueOrderSave() {
+  orderSaveVersion++;
   orderSavePending=true;
+  if(orderSaveTimer) clearTimeout(orderSaveTimer);
   if(orderSaveRunning) return;
-  void flushOrderSaves();
+  orderSaveTimer=setTimeout(()=>{
+    orderSaveTimer=null;
+    void flushOrderSaves();
+  },350);
 }
 
 async function flushOrderSaves() {
   if(orderSaveRunning||!orderSavePending) return;
+  if(orderSaveTimer) {
+    clearTimeout(orderSaveTimer);
+    orderSaveTimer=null;
+  }
   orderSaveRunning=true;
 
   try {
     while(orderSavePending) {
       orderSavePending=false;
-      await enqueueCommit(saveOrdersNow);
+      try {
+        await enqueueCommit(saveOrdersNow);
+      } catch(error) {
+        // A newer change made during the failed request gets its own fresh save.
+        if(orderSavePending) continue;
+        throw error;
+      }
     }
   } catch(error) {
     orderSavePending=false;
@@ -274,20 +300,30 @@ async function flushOrderSaves() {
   if(orderSavePending) void flushOrderSaves();
 }
 
-async function saveOrdersNow() {
+async function saveOrdersNow(transformItem=null) {
   if(!hasActiveAccess()) throw new Error("Uživatel už nemá aktivní přístup.");
+  const versionAtStart=orderSaveVersion;
 
   for(let attempt=0;attempt<3;attempt++) {
     const current=await readJson("orders.json",{items:[]});
     const sharedItems=Array.isArray(current.value.items)?current.value.items:[];
     const deletedSnapshot=new Set(orderDeletedIds);
+    const deletedLegacySnapshot=new Set(orderDeletedLegacyKeys);
+    const isDeleted=item=>item.id
+      ?deletedSnapshot.has(item.id)
+      :deletedLegacySnapshot.has(legacyOrderDeleteKey(item));
     const mergedById=new Map();
-    [...sharedItems.filter(item=>!deletedSnapshot.has(item.id)),...orderItems.filter(item=>!deletedSnapshot.has(item.id))].forEach((item,index)=>{
+    [...sharedItems.filter(item=>!isDeleted(item)),...orderItems.filter(item=>!isDeleted(item))].forEach((item,index)=>{
       const key=item.id?`id:${item.id}`:`legacy:${JSON.stringify([item.partId,item.at,item.user,index])}`;
       // Local edits to an existing order must replace its older GitHub copy.
-      mergedById.set(key,item);
+      mergedById.set(key,transformItem?transformItem(item):item);
     });
     const merged=[...mergedById.values()];
+    if(deletedSnapshot.size===0&&deletedLegacySnapshot.size===0&&JSON.stringify(merged)===JSON.stringify(sharedItems)) {
+      if(orderSaveVersion===versionAtStart) orderItems=merged;
+      fileState.orders=current.sha;
+      return false;
+    }
 
     const body={
       message:"Aktualizace seznamu objednávek",
@@ -304,7 +340,13 @@ async function saveOrdersNow() {
     });
     const result=await response.json();
 
-    if(response.status===409) continue;
+    const conflict=response.status===409||(
+      response.status===422&&/sha|conflict|changed|already exists/i.test(String(result.message||""))
+    );
+    if(conflict) {
+      await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));
+      continue;
+    }
     if(!response.ok) {
       const reason=response.status===403
         ? "GitHub token tohoto účtu musí mít oprávnění zapisovat soubory v datovém repozitáři."
@@ -313,9 +355,10 @@ async function saveOrdersNow() {
     }
 
     fileState.orders=result.content?.sha||null;
-    orderItems=merged;
+    if(orderSaveVersion===versionAtStart) orderItems=merged;
     deletedSnapshot.forEach(id=>orderDeletedIds.delete(id));
-    return;
+    deletedLegacySnapshot.forEach(key=>orderDeletedLegacyKeys.delete(key));
+    return true;
   }
 
   throw new Error("Seznam mezitím upravil jiný uživatel. Zkus akci znovu.");
@@ -337,6 +380,7 @@ function orderItemFromRequest(request,approvedBy="") {
     currency:request.currency||"",
     expectedAt:request.expectedAt||"",
     received:Boolean(request.received),
+    deliveredAt:request.deliveredAt||"",
     note:request.note||""
   };
   if(approvedBy) {
@@ -356,6 +400,11 @@ async function saveMovementRequestsNow(change,actorRole) {
     const current=await readJson("movement-requests.json",{items:[]});
     const items=Array.isArray(current.value.items)?current.value.items:[];
     const next=change(items);
+    if(JSON.stringify(next)===JSON.stringify(items)) {
+      movementRequests=items;
+      fileState.movementRequests=current.sha;
+      return next;
+    }
     const body={
       message:"Aktualizace požadavků na skladový pohyb",
       content:encodeContent(JSON.stringify({items:next},null,2)),

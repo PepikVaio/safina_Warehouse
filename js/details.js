@@ -189,6 +189,19 @@ function reopenNotificationsAfterPartEdit() {
   });
 }
 
+function createDetailTableRow(table,marker) {
+  const row=document.createElement("tr");
+  row.setAttribute(`data-${marker}`,"");
+  const cells=new Map();
+  keyedTableColumns(table).forEach(column=>{
+    const cell=document.createElement("td");
+    cell.dataset.column=column;
+    cells.set(column,cell);
+    row.append(cell);
+  });
+  return {row,cells};
+}
+
 function showDetail(id,returnToScanner=false) {
   if(!hasActiveAccess()) return;
 
@@ -265,8 +278,7 @@ function showDetail(id,returnToScanner=false) {
   if(suppliers.length) {
     const supplierColumns=keyedTableColumns(suppliersElement.closest("table"));
     suppliers.forEach(supplier=>{
-      const row=$("detailSupplierTemplate").content.firstElementChild.cloneNode(true);
-      const cells=new Map([...row.children].map(cell=>[cell.dataset.column,cell]));
+      const {row,cells}=createDetailTableRow(suppliersElement.closest("table"),"detail-supplier");
       cells.get("supplier").textContent=supplier.name||"—";
       cells.get("partNumber").textContent=supplier.partNumber||p.partNumber||"—";
       cells.get("price").textContent=supplier.price
@@ -321,8 +333,7 @@ function showDetail(id,returnToScanner=false) {
   if(locationRows.length) {
     const locationColumns=keyedTableColumns(locationsElement.closest("table"));
     locationRows.forEach(location=>{
-      const row=$("detailLocationTemplate").content.firstElementChild.cloneNode(true);
-      const cells=new Map([...row.children].map(cell=>[cell.dataset.column,cell]));
+      const {row,cells}=createDetailTableRow(locationsElement.closest("table"),"detail-location");
       cells.get("location").textContent=formatLocation(location)||"—";
       cells.get("qty").textContent=`${Number(location.qty)||0} ${location.unit||partUnit(p)}`;
       cells.get("date").textContent=dateText(location.stockedAt);
@@ -345,8 +356,7 @@ function showDetail(id,returnToScanner=false) {
     noWishlist.classList.toggle("hidden",requests.length>0);
     const wishlistColumns=keyedTableColumns(wishlistElement.closest("table"));
     requests.forEach(item=>{
-      const row=$("detailWishlistTemplate").content.firstElementChild.cloneNode(true);
-      const cells=new Map([...row.children].map(cell=>[cell.dataset.column,cell]));
+      const {row,cells}=createDetailTableRow(wishlistElement.closest("table"),"detail-wishlist");
       cells.get("date").textContent=dateTimeText(item.at);
       cells.get("user").textContent=item.user||"—";
       wishlistColumns.forEach(column=>{
@@ -368,8 +378,7 @@ function showDetail(id,returnToScanner=false) {
     noOrders.classList.toggle("hidden",partOrders.length>0);
     const orderColumns=keyedTableColumns(ordersElement.closest("table"));
     partOrders.forEach(order=>{
-      const row=$("detailOrderTemplate").content.firstElementChild.cloneNode(true);
-      const cells=new Map([...row.children].map(cell=>[cell.dataset.column,cell]));
+      const {row,cells}=createDetailTableRow(ordersElement.closest("table"),"detail-order");
       const naq=String(order.naq||"").replace(/\D/g,"");
       const nao=String(order.nao||"").replace(/\D/g,"");
       cells.get("naq").textContent=naq?`NAQ${naq}`:"—";

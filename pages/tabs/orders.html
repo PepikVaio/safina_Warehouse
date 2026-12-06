@@ -5,55 +5,29 @@
 </div>
 
 <section class="view hidden" id="ordersView">
-  <!-- MOBIL: jednotlivé objednávky se vykreslí jako karty. -->
-  <div class="mobile-list orders-mobile-list" id="ordersList"></div>
-  <template id="orderMobileRowTemplate">
-    <article class="user-row order-row">
-      <div class="user-row-info">
-        <strong data-order-name></strong>
-        <small data-order-status></small>
-        <small data-order-created></small>
-        <small data-order-supplier></small>
-        <small data-order-internal-card></small>
-        <small data-order-price></small>
-        <small data-order-part-note></small>
-      </div>
-      <label class="order-received"><input type="checkbox" data-order-received /> Dodáno</label>
-      <label class="field order-expected-field"><span>Očekávaný příjem</span><input type="date" data-order-expected /></label>
-      <label class="field order-note-field"><span>Poznámka k objednávce</span><textarea rows="2" data-order-note></textarea></label>
-    </article>
-  </template>
+  <!-- MOBIL: Karty jednotlivých objednávek. -->
+  <div class="mobile-list orders-list" id="ordersList"></div>
 
-  <!-- DESKTOP: tabulka se stejnými údaji a ovládáním jako mobilní karta. -->
+  <!-- DESKTOP: Tabulka objednávek. -->
   <div class="table-wrap orders-table-wrap">
     <table>
       <thead>
         <tr>
-          <th>Objednáno</th>
-          <th>Název dílu</th>
-          <th>Dodavatel</th>
-          <th>Objednací číslo</th>
-          <th>Interní karta</th>
-          <th>Cena</th>
-          <th>Očekávaný příjem</th>
-          <th>Dodáno</th>
-          <th>Poznámka</th>
+          <th data-column="codes">NAQ / NAO</th>
+          <th data-column="name">Název</th>
+          <th data-column="supplier">Dodavatel</th>
+          <th data-column="internalCard">Interní karta</th>
+          <th data-column="quantity">Množství</th>
+          <th data-column="price">Cena za kus</th>
+          <th data-column="status">Stav dodání</th>
+          <th data-column="user">Objednal</th>
+          <th data-column="created">Datum objednání</th>
+          <th data-column="expected">Datum dodání</th>
+          <th data-column="note">Poznámka</th>
         </tr>
       </thead>
+      <!-- JavaScript sem vloží řádky podle list-order-desktop. -->
       <tbody id="ordersTable"></tbody>
     </table>
   </div>
-  <template id="orderDesktopRowTemplate">
-    <tr>
-      <td><span data-order-created></span><small class="order-requester" data-order-user></small></td>
-      <td><strong data-order-name></strong><small class="order-part-note" data-order-part-note></small></td>
-      <td data-order-supplier></td>
-      <td data-order-number></td>
-      <td data-order-internal-card></td>
-      <td data-order-price></td>
-      <td><input type="date" data-order-expected aria-label="Očekávaný příjem" /></td>
-      <td><input type="checkbox" data-order-received aria-label="Dodáno" /></td>
-      <td><textarea rows="2" data-order-note aria-label="Poznámka k objednávce"></textarea></td>
-    </tr>
-  </template>
 </section>

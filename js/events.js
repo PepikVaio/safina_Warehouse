@@ -17,6 +17,25 @@ function bind() {
 
   const selectableRowSelector=".selectable-row[data-id], .selectable-row[data-history-key]";
 
+  document.addEventListener("click",event=>{
+    if(isMobileDevice()) return;
+    const cell=event.target.closest(".table-wrap td");
+    if(!cell||event.target.closest("button, input, select, textarea, a")) {
+      selectDesktopCopyCell(null);
+      return;
+    }
+    selectDesktopCopyCell(cell);
+    window.getSelection()?.removeAllRanges();
+  },true);
+
+  document.addEventListener("copy",event=>{
+    if(isMobileDevice()||!selectedDesktopCopyCell?.isConnected||window.getSelection()?.toString()) return;
+    const value=selectedDesktopCopyCell.innerText.trim();
+    if(!value) return;
+    event.clipboardData?.setData("text/plain",value);
+    event.preventDefault();
+  });
+
   const rowPartId=row=>row?.dataset.partId||row?.dataset.id||"";
 
   const selectListRow=(row,focus=true)=>{
@@ -57,11 +76,36 @@ function bind() {
       return;
     }
 
-    const tapKey=row.dataset.historyKey?`history:${row.dataset.historyKey}`:`part:${id||row.rowIndex}`;
+    const clickedCell=e.target.closest("td");
+    const cellKey=!isMobileDevice()&&clickedCell?`:cell:${clickedCell.cellIndex}`:"";
+    const tapKey=(row.dataset.historyKey?`history:${row.dataset.historyKey}`:`part:${id||row.rowIndex}`)+cellKey;
     const now=Date.now();
-    if(lastPartTap.id===tapKey&&now-lastPartTap.at<850) {
+    if(lastPartTap.id===tapKey&&now-lastPartTap.at<LIST_DOUBLE_CLICK_MS) {
       lastPartTap={id:null,at:0};
       if(id) showDetail(id);
+    } else {
+      lastPartTap={id:tapKey,at:now};
+      selectListRow(row);
+    }
+  };
+
+  const handleWishlistRowClick=e=>{
+    const row=e.target.closest(selectableRowSelector);
+    if(!row) return;
+    const id=rowPartId(row);
+    if(isMobileDevice()) {
+      selectListRow(row,false);
+      if(id) openWishlistDetail(id);
+      return;
+    }
+
+    const clickedCell=e.target.closest("td");
+    const cellKey=clickedCell?`:cell:${clickedCell.cellIndex}`:"";
+    const tapKey=`wishlist:${id||row.rowIndex}${cellKey}`;
+    const now=Date.now();
+    if(lastPartTap.id===tapKey&&now-lastPartTap.at<LIST_DOUBLE_CLICK_MS) {
+      lastPartTap={id:null,at:0};
+      if(id) openWishlistDetail(id);
     } else {
       lastPartTap={id:tapKey,at:now};
       selectListRow(row);
@@ -72,7 +116,16 @@ function bind() {
     const current=e.target.closest(selectableRowSelector);
     if(!current) return;
 
-    if(e.key==="ArrowDown"||e.key==="ArrowUp") {
+    if(!isMobileDevice()&&current.matches("tr.selectable-row")&&
+      ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) {
+      const nextCell=adjacentDesktopTableCell(current,e.key);
+      e.preventDefault();
+      if(nextCell) {
+        const nextRow=nextCell.closest("tr");
+        selectListRow(nextRow);
+        selectDesktopCopyCell(nextCell);
+      }
+    } else if(e.key==="ArrowDown"||e.key==="ArrowUp") {
       e.preventDefault();
       const container=current.closest("#partsTable, #partsList, #wishlistTable, #wishlistList, #historyTable, #historyList");
       const rows=[...container.querySelectorAll(selectableRowSelector)];
@@ -83,7 +136,10 @@ function bind() {
       e.preventDefault();
       selectListRow(current,false);
       const id=rowPartId(current);
-      if(id) showDetail(id);
+      if(id) {
+        if(current.closest("#wishlistTable, #wishlistList")) openWishlistDetail(id);
+        else showDetail(id);
+      }
     }
   };
 
@@ -202,21 +258,35 @@ function bind() {
   on("mobileTakePhotoBtn","click",openQrScanner);
   on("partsTable","click",handlePartRowClick);
   on("partsList","click",handlePartRowClick);
-  on("wishlistTable","click",handlePartRowClick);
-  on("wishlistList","click",handlePartRowClick);
+  on("wishlistTable","click",handleWishlistRowClick);
+  on("wishlistList","click",handleWishlistRowClick);
   on("historyTable","click",handlePartRowClick);
   on("historyList","click",handlePartRowClick);
-  on("ordersList","change",saveOrderField);
-  on("ordersTable","change",saveOrderField);
-
+  on("ordersList","click",handleOrderListClick);
+  on("ordersTable","click",handleOrderListClick);
+  on("ordersList","keydown",handleOrderListKeydown);
+  on("ordersTable","keydown",handleOrderListKeydown);
+  on("orderDetailForm","submit",saveOrderDetail);
+  on("deleteOrderDetail","click",deleteOrderDetail);
+  on("saveWishlistDetail","click",saveWishlistDetail);
+  on("deleteWishlistDetail","click",deleteWishlistDetail);
+  on("wishlistDetailIssue","click",()=>{
+    const partId=currentWishlistDetailPartId;
+    if(!partId||!requireMovementAccess()) return;
+    currentDetailId=partId;
+    detailReturnToScanner=false;
+    $("wishlistDetailDialog")?.close();
+    requestAnimationFrame(()=>openMovementFromDetail("out","wishlist"));
+  });
+  on("orderDetailDialog","close",()=>{currentOrderDetailKey=null;});
   document.querySelectorAll(".nav-btn[data-view]").forEach(button=>{
     button.addEventListener("click",()=>switchView(button.dataset.view));
   });
   moveMobileNavIndicator("stock");
 
   // Příjem a výdej
-  on("receiptDialog","close",()=>{movementReturnToScanner=false;});
-  on("issueDialog","close",()=>{movementReturnToScanner=false;});
+  on("receiptDialog","close",()=>{movementReturnToScanner=false;movementSource="";});
+  on("issueDialog","close",()=>{movementReturnToScanner=false;movementSource="";});
 
   ["in","out"].forEach(mode=>{
     const form=movementElement("form",mode);

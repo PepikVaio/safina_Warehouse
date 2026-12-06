@@ -1,0 +1,31 @@
+<dialog class="dialog" id="orderDetailDialog">
+  <form id="orderDetailForm">
+    <template data-dialog-header
+      data-header-eyebrow="DETAIL OBJEDNÁVKY"
+      data-header-title-id="orderDetailPartName"
+      data-header-subtitle-id="orderDetailPartId"
+      data-header-close-id="closeOrderDetail"
+      data-close-dialog="orderDetailDialog"
+    ></template>
+
+    <input id="orderDetailId" type="hidden" />
+    <div class="dialog-body">
+      <div class="form-grid order-detail-grid">
+        <div class="full" id="orderDetailLineFields" data-row-template="part-order"></div>
+      </div>
+    </div>
+
+    <template data-dialog-footer="split">
+      <div data-footer-left>
+        <button class="btn btn-remove detail-wishlist delete-part-button" id="deleteOrderDetail"
+          type="button" aria-label="Smazat objednávku">
+          Smazat
+        </button>
+      </div>
+      <div data-footer-right>
+        <button class="btn btn-light" id="cancelOrderDetail" data-close-dialog="orderDetailDialog" type="button">Zavřít</button>
+        <button class="btn btn-primary" id="saveOrderDetail" type="submit">Uložit</button>
+      </div>
+    </template>
+  </form>
+</dialog>

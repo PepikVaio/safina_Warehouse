@@ -259,6 +259,10 @@ button:disabled {
     --icon: url("../assets/icons/trash.svg");
 }
 
+.wishlist-detail-save {
+    --icon: url("../assets/icons/save.svg");
+}
+
 .catalog-list-button {
     --icon: url("../assets/icons/list.svg");
     width: auto;
@@ -271,10 +275,19 @@ button:disabled {
     --icon: url("../assets/icons/list-plus.svg");
 }
 
+.btn-icon-only,
 .catalog-list-button--icon-only {
     width: var(--app-button-height);
     min-width: var(--app-button-height);
     padding: 0;
+    justify-content: center;
+}
+
+.btn-icon-only--loading {
+    width: auto;
+    min-width: var(--app-button-height);
+    padding: 0 var(--app-button-padding-x);
+    flex: 0 0 auto;
 }
 
 .catalog-manager-edit {

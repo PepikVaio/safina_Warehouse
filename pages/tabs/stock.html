@@ -5,21 +5,8 @@
 </div>
 
 <section class="view" id="stockView">
-  <!-- MOBIL: Sem JavaScript vloží karty podle stockMobileRowTemplate. -->
+  <!-- MOBIL: Sem JavaScript vloží karty podle list-stock. -->
   <div class="stock-list mobile-only" id="partsList"></div>
-
-  <!-- ŠABLONA JEDNÉ MOBILNÍ KARTY: Název položky je stock-row-name, ID je stock-row-id. -->
-  <template id="stockMobileRowTemplate">
-    <article class="user-row stock-row selectable-row" tabindex="0">
-      <span class="stock-row-image"><img class="stock-image-placeholder" src="assets/images/no-image.svg" alt="" /></span>
-      <div class="user-row-info">
-        <strong class="stock-row-name"></strong>
-        <small class="stock-row-id"></small>
-        <small class="stock-row-location" data-permission="supervisor"></small>
-      </div>
-      <strong class="stock-row-qty qty" data-permission="supervisor"></strong>
-    </article>
-  </template>
 
   <!-- DESKTOP: Tabulka. Záhlaví níže obsahuje pouze názvy sloupců. -->
   <div class="table-wrap stock-table-wrap desktop-only">
@@ -38,23 +25,9 @@
           <th data-column="dates">Datum příjmu</th>
         </tr>
       </thead>
-      <!-- JavaScript sem vloží řádky podle stockDesktopRowTemplate. -->
+      <!-- JavaScript sem vloží řádky podle list-stock-desktop. -->
       <tbody id="partsTable"></tbody>
     </table>
   </div>
 
-  <!-- ŠABLONA JEDNOHO DESKTOPOVÉHO ŘÁDKU: JavaScript ji kopíruje pro každou položku. -->
-  <template id="stockDesktopRowTemplate">
-    <tr class="selectable-row" tabindex="0">
-      <td data-column="image"><span class="stock-table-image"><img class="stock-image-placeholder" src="assets/images/no-image.svg" alt="" /></span></td>
-      <td data-column="name"><strong class="stock-cell-name"></strong><br /><small class="stock-cell-id"></small></td>
-      <td data-column="partNumber" class="stock-cell-part-number"></td>
-      <td data-column="qty" class="stock-cell-qty"></td>
-      <td data-column="minimum" class="stock-cell-minimum"></td>
-      <td data-column="location" class="stock-cell-location"></td>
-      <td data-column="supplier" class="stock-cell-supplier"></td>
-      <td data-column="price" class="stock-cell-price"></td>
-      <td data-column="dates" class="stock-cell-dates"></td>
-    </tr>
-  </template>
 </section>

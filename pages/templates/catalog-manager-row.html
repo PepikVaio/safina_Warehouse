@@ -1,0 +1,14 @@
+<template id="catalog-manager-row">
+  <div class="catalog-manager-row">
+    <div class="user-row-info">
+      <strong data-catalog-item-name></strong>
+      <input class="catalog-manager-inline-input" data-catalog-edit-field="name" type="text" autocomplete="off" hidden />
+      <small data-catalog-item-detail></small>
+      <input class="catalog-manager-inline-input" data-catalog-edit-field="extra" type="text" autocomplete="off" hidden />
+    </div>
+    <div class="catalog-manager-actions">
+      <button class="btn btn-light btn-with-icon catalog-manager-edit" data-catalog-edit type="button" title="Upravit položku" aria-label="Upravit položku"></button>
+      <button class="btn btn-remove" data-catalog-remove type="button" title="Odebrat položku" aria-label="Odebrat položku">×</button>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,22 @@
+<template id="list-order-desktop">
+  <tr class="selectable-row order-row-desktop" tabindex="0">
+    <td data-column="codes" class="order-row-codes">
+      <span data-order-naq></span><span aria-hidden="true"> | </span><span data-order-nao></span>
+    </td>
+    <td data-column="name" data-order-name></td>
+    <td data-column="supplier" data-order-supplier></td>
+    <td data-column="internalCard" data-order-internal-card></td>
+    <td data-column="quantity" data-order-quantity></td>
+    <td data-column="price" data-order-price></td>
+    <td data-column="status">
+      <div class="order-status-line history-row-movement--out" data-order-status-line>
+        <span data-order-status></span>
+        <input class="order-status-toggle" type="checkbox" data-order-status-toggle aria-label="Označit objednávku jako dodanou" />
+      </div>
+    </td>
+    <td data-column="user" data-order-user></td>
+    <td data-column="created"><time data-order-created></time></td>
+    <td data-column="expected"><time data-order-expected></time></td>
+    <td data-column="note" data-order-note></td>
+  </tr>
+</template>

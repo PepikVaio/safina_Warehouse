@@ -113,7 +113,7 @@
         return option;
       }));
 
-      const preferred = files.find(file => file.endsWith("/detail-part.html"));
+      const preferred = files.find(file => file.endsWith("/detail-item.html"));
       if (preferred) dialogSelect.value = preferred;
       await loadSelectedDialog();
     }
@@ -321,7 +321,7 @@
         const dialog = dialogHost.querySelector("dialog");
         if (!dialog) throw new Error(`Soubor ${file} neobsahuje dialog.`);
 
-        if (file.endsWith("/detail-part.html")) fillPartDetail(dialog);
+        if (file.endsWith("/detail-item.html")) fillPartDetail(dialog);
         await fillBasicExamples(dialog, file);
 
         dialog.querySelectorAll("form").forEach(form => form.addEventListener("submit", event => event.preventDefault()));

@@ -1,0 +1,32 @@
+<template id="part-location">
+  <div class="part-location-section full" data-part-location-section>
+    <div class="section-label" data-location-section-title>Umístění</div>
+    <template data-location-row-template>
+      <div class="part-location-row">
+        <div class="part-location-fields">
+          <div class="part-location-place-section" data-location-place-section>
+            <span class="section-label hidden" data-location-place-label>Nové umístění</span>
+            <div class="part-location-place" data-location-place>
+              <div class="native-select-wrap location-rack-select-wrap">
+                <select data-location-rack aria-label="Regál (volitelné)"></select>
+                <span class="native-select-placeholder" data-location-rack-placeholder data-placeholder="Regál" aria-hidden="true">Regál</span>
+              </div>
+              <input data-location-box placeholder="Box nebo jiné umístění" aria-label="Box nebo jiné umístění" />
+              <button class="btn btn-remove part-location-remove" type="button" title="Odebrat umístění" aria-label="Odebrat umístění">×</button>
+            </div>
+          </div>
+          <div class="part-location-quantity" data-location-quantity>
+            <div class="part-location-quantity-labels hidden" data-location-quantity-labels aria-hidden="true">
+              <span>Množství</span>
+              <span>Jednotka</span>
+            </div>
+            <input data-location-qty type="number" inputmode="numeric" min="0" step="1" placeholder="Množství" aria-label="Množství" />
+            <input data-location-unit type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Jednotka" aria-label="Jednotka" />
+          </div>
+        </div>
+      </div>
+    </template>
+    <div class="part-location-list" data-location-list></div>
+    <button class="btn btn-light btn-with-icon btn-add-row full" type="button" data-add-location>Přidat umístění</button>
+  </div>
+</template>

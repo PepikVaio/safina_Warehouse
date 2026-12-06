@@ -1,0 +1,33 @@
+<template id="part-order">
+  <div class="part-order-row">
+    <input type="hidden" data-part-order-id />
+    <div class="part-info-row part-info-row--1-2 part-order-header-row">
+      <label class="field"><input data-part-order-naq type="text" inputmode="numeric" pattern="[0-9]*" placeholder="NAQ"
+          aria-label="NAQ" /></label>
+      <div class="part-order-supplier-field">
+        <label class="field">
+          <div class="native-select-wrap">
+            <select data-part-order-supplier aria-label="Dodavatel"></select>
+            <span class="native-select-placeholder" data-select-placeholder aria-hidden="true">Dodavatel</span>
+          </div>
+        </label>
+        <button class="btn btn-remove part-order-remove" type="button" title="Odebrat objednávku"
+          aria-label="Odebrat objednávku">×</button>
+      </div>
+    </div>
+    <div class="part-info-row part-info-row--1-1-1">
+      <label class="field"><input data-part-order-nao type="text" inputmode="numeric" pattern="[0-9]*" placeholder="NAO"
+          aria-label="NAO" /></label>
+      <label class="field"><input data-part-order-qty type="number" inputmode="numeric" min="1" step="1"
+          placeholder="Množství" aria-label="Množství" /></label>
+      <label class="field">
+        <div class="date-input-wrap">
+          <input class="part-order-date" data-part-order-date type="date" aria-label="Datum objednání" />
+          <span class="native-select-placeholder date-input-placeholder" data-date-placeholder
+            aria-hidden="true"></span>
+        </div>
+      </label>
+    </div>
+    <label class="field"><span>Poznámka k objednávce</span><textarea data-part-order-note rows="2"></textarea></label>
+  </div>
+</template>

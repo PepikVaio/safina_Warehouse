@@ -1,0 +1,16 @@
+<template id="part-wishlist">
+  <div class="part-wishlist-row">
+    <input type="hidden" data-part-wishlist-original />
+    <div class="date-input-wrap">
+      <input data-part-wishlist-date class="part-order-date" type="date" aria-label="Datum požadavku" />
+      <span class="native-select-placeholder date-input-placeholder" data-date-placeholder
+        aria-hidden="true"></span>
+    </div>
+    <div class="native-select-wrap">
+      <select data-part-wishlist-user aria-label="Uživatel"></select>
+      <span class="native-select-placeholder" data-select-placeholder aria-hidden="true">Uživatel</span>
+    </div>
+    <button class="btn btn-remove part-wishlist-remove" type="button" title="Odebrat požadavek"
+      aria-label="Odebrat požadavek">×</button>
+  </div>
+</template>

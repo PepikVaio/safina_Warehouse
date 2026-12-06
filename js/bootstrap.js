@@ -78,8 +78,8 @@ async function loadScreens() {
     document.getElementById("appTemplates").innerHTML = templates.join("\n");
 
     [
-      ["výběrů seznamů",mountListSelects],
       ["hledání",mountSearchFields],
+      ["těl dialogů",mountDialogBodies],
       ["hlaviček dialogů",mountDialogHeaders],
       ["filtrů",mountFilterShells],
       ["patiček dialogů",mountDialogFooters]
@@ -101,8 +101,16 @@ async function loadScreens() {
   }
 }
 
+function mountDialogBodies() {
+  document.querySelectorAll("[data-dialog-body-template]").forEach(host=>{
+    const template=$(host.dataset.dialogBodyTemplate);
+    if(!template) throw new Error(`Chybí šablona těla dialogu ${host.dataset.dialogBodyTemplate}.`);
+    host.replaceWith(template.content.cloneNode(true));
+  });
+}
+
 function mountSearchFields() {
-  const template=document.getElementById("searchFieldTemplate");
+  const template=document.getElementById("filed-search");
   if(!template) return;
 
   document.querySelectorAll("[data-search-field]").forEach(config=>{
@@ -116,24 +124,8 @@ function mountSearchFields() {
   });
 }
 
-function mountListSelects(root=document) {
-  const template=document.getElementById("listSelectTemplate");
-  if(!template) return;
-
-  root.querySelectorAll("template[data-list-select]").forEach(config=>{
-    const select=template.content.firstElementChild.cloneNode(true);
-    if(config.dataset.selectId) select.id=config.dataset.selectId;
-    if(config.dataset.selectClass) select.className=config.dataset.selectClass;
-    select.setAttribute("aria-label",config.dataset.selectLabel||"Výběr");
-    if(config.dataset.filterView) select.dataset.filterView=config.dataset.filterView;
-    if(config.dataset.permission) select.dataset.permission=config.dataset.permission;
-    config.content.querySelectorAll("option").forEach(option=>select.append(option.cloneNode(true)));
-    config.replaceWith(select);
-  });
-}
-
 function mountDialogHeaders() {
-  const template=document.getElementById("dialogHeaderTemplate");
+  const template=document.getElementById("dialog-header");
   if(!template) return;
 
   document.querySelectorAll("template[data-dialog-header]").forEach(config=>{
@@ -188,7 +180,7 @@ function mountDialogHeaders() {
 }
 
 function mountFilterShells() {
-  const template=document.getElementById("filterPopoverTemplate");
+  const template=document.getElementById("filter-popover");
   if(!template) return;
 
   document.querySelectorAll("[data-filter-shell]").forEach(config=>{
@@ -216,6 +208,13 @@ function mountFilterShells() {
       .filter(child=>child.classList.contains("field"))
       .forEach(field=>fields.append(field));
 
+    shell.querySelectorAll("select").forEach(select=>{
+      // Moving the field preserves the HTML selected option; JS tracks only
+      // the last applied choice so closing the popover can restore it.
+      const initialValue=select.value;
+      select.dataset.filterAppliedValue=initialValue;
+    });
+
     // The filter actions live inside the nested footer template's content,
     // so query that fragment directly before it is mounted into the page.
     const footerConfig=config.querySelector("template[data-dialog-footer]");
@@ -233,7 +232,7 @@ function mountFilterShells() {
 }
 
 function mountDialogFooters() {
-  const template=document.getElementById("dialogFooterTemplate");
+  const template=document.getElementById("dialog-footer");
   if(!template) return;
 
   document.querySelectorAll("template[data-dialog-footer]").forEach(config=>{

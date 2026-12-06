@@ -22,6 +22,20 @@ function movementElement(name, mode=movementMode) {
 }
 
 let movementReturnToScanner=false;
+let movementSource="";
+
+async function saveApprovedMovementWishlist(requests) {
+  const partIds=new Map();
+  requests
+    .filter(request=>request.type==="out"&&request.source==="wishlist")
+    .forEach(request=>partIds.set(String(request.partId),request.partId));
+  if(!partIds.size) return;
+
+  partIds.forEach(partId=>wishlistDeletedPartIds.add(partId));
+  wishlistItems=wishlistItems.filter(item=>!partIds.has(String(item.partId)));
+  renderWishlist();
+  await saveWishlistNow();
+}
 
 function resumeScannerAfterMovement(message) {
   const shouldReturn=movementReturnToScanner;
@@ -70,7 +84,7 @@ function wireReceiptLocationRemoveButton(row) {
 
 function addReceiptLocationRow() {
   const host=$("receiptLocationFields");
-  const row=clonePartLocationRow();
+  const row=clonePartLocationRow(host);
   if(!host||!row) return;
 
   const qtyInput=row.querySelector("[data-location-qty]");
@@ -292,6 +306,7 @@ async function saveMovement(e,mode=movementMode) {
       location:{rack:loc.rack,box:loc.box},
       qty,
       unit,
+      ...(movementSource==="wishlist"?{source:"wishlist"}:{}),
       requestedBy:`${currentUser.firstName} ${currentUser.lastName}`,
       requestedAt:new Date().toISOString()
     };
@@ -356,8 +371,8 @@ async function saveMovement(e,mode=movementMode) {
   historyItems=[...historyItems,h];
 
   let removedWishlistRequest=false;
-  if(mode==="out"&&wishlistItems.some(item=>item.partId===p.id)) {
-    wishlistItems=wishlistItems.filter(item=>item.partId!==p.id);
+  if(mode==="out"&&movementSource==="wishlist"&&wishlistItems.some(item=>String(item.partId)===String(p.id))) {
+    wishlistItems=wishlistItems.filter(item=>String(item.partId)!==String(p.id));
     wishlistDeletedPartIds.add(p.id);
     renderWishlist();
     removedWishlistRequest=true;
@@ -530,9 +545,10 @@ async function saveReceiptMovements(e) {
 // POHYB Z DETAILU DÍLU
 // =========================================================
 
-function openMovementFromDetail(mode) {
+function openMovementFromDetail(mode,source="") {
   if(!requireMovementAccess()) return;
 
+  movementSource=source;
   const id=currentDetailId;
   movementReturnToScanner=detailReturnToScanner;
   detailReturnToScanner=false;
@@ -620,6 +636,7 @@ function queueEditedRequestApprovalSave(request) {
     }));
     const historySnapshot=historyItems.map(item=>({...item}));
     await commitAllNow(partsSnapshot,historySnapshot,false);
+    await saveApprovedMovementWishlist([request]);
     await saveMovementRequestsNow(items=>items.filter(item=>item.id!==request.id),"reviewer");
     movementRequests=movementRequests.filter(item=>item.id!==request.id);
     movementRequestApprovalPending.delete(request.id);
@@ -782,6 +799,7 @@ async function saveNotifications() {
 
       const historyChanged=nextHistory.length!==historyItems.length;
       if(historyChanged) await commitAll(nextParts,nextHistory,true);
+      await saveApprovedMovementWishlist(approvedMovements);
 
       if(approvedOrders.length) {
         const knownOrderIds=new Set(orderItems.map(item=>item.id));

@@ -497,7 +497,7 @@ function renderUsers() {
       -(orderIndex.get(b.u.tokenHash)??Number.MAX_SAFE_INTEGER));
 
   if(sorted.length===0) {
-    renderListInBatches(list,[],()=>null,$("emptyUsersTemplate").content.cloneNode(true));
+    renderListInBatches(list,[],()=>null,'<p class="muted">Zatím nejsou přidáni žádní uživatelé.</p>');
   } else {
     renderListInBatches(list,sorted,(item,position)=>{
       const {u,index}=item;
@@ -509,7 +509,7 @@ function renderUsers() {
       }
 
       const active=isUserActive(u);
-      const row=$("userRowTemplate").content.firstElementChild.cloneNode(true);
+      const row=$("user-row").content.firstElementChild.cloneNode(true);
       row.dataset.index=index;
       row.querySelector(".user-row-info strong").textContent=`${u.lastName} ${u.firstName}`;
       const status=row.querySelector(".user-status");

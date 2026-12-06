@@ -5,20 +5,8 @@
 </div>
 
 <section class="view hidden" id="wishlistView">
-  <!-- MOBIL: Sem JavaScript vloží karty podle wishlistMobileRowTemplate. -->
+  <!-- MOBIL: Sem JavaScript vloží karty podle list-wishlist. -->
   <div class="mobile-list wishlist-mobile-list" id="wishlistList"></div>
-
-  <!-- ŠABLONA JEDNÉ MOBILNÍ KARTY. Práva se nastavují přímo na jednotlivých prvcích. -->
-  <template id="wishlistMobileRowTemplate">
-    <article class="user-row wishlist-row selectable-row" tabindex="0">
-      <div class="user-row-info">
-        <strong data-wishlist-name></strong>
-        <div class="wishlist-requests" data-wishlist-requests></div>
-      </div>
-      <strong class="wishlist-total" data-permission="supervisor" data-wishlist-total></strong>
-      <div class="wishlist-locations" data-permission="supervisor" data-wishlist-locations></div>
-    </article>
-  </template>
 
   <!-- DESKTOP: Tabulka. Záhlaví obsahuje popisky sloupců. -->
   <div class="table-wrap wishlist-table-wrap">
@@ -32,19 +20,9 @@
           <th data-column="user">Zadal</th>
         </tr>
       </thead>
-      <!-- JavaScript sem vloží řádky podle wishlistDesktopRowTemplate. -->
+      <!-- JavaScript sem vloží řádky podle list-wishlist-desktop. -->
       <tbody id="wishlistTable"></tbody>
     </table>
   </div>
 
-  <!-- ŠABLONA JEDNOHO DESKTOPOVÉHO ŘÁDKU. Práva jsou uvedena přímo na buňkách. -->
-  <template id="wishlistDesktopRowTemplate">
-    <tr class="selectable-row" tabindex="0">
-      <td data-column="date" data-wishlist-date></td>
-      <td data-column="name" data-wishlist-name></td>
-      <td data-column="location" data-wishlist-locations></td>
-      <td data-column="totalQty" data-wishlist-total></td>
-      <td data-column="user" data-wishlist-users></td>
-    </tr>
-  </template>
 </section>

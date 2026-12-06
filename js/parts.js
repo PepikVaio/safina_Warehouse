@@ -20,14 +20,7 @@ function syncDatePlaceholderColor(input) {
   update();
 }
 
-function addPartWishlistRow(item=null) {
-  const host=$("partWishlistRequests");
-  const template=$("partWishlistRowTemplate");
-  if(!host||!template) return;
-  const row=template.content.firstElementChild.cloneNode(true);
-  const originalInput=row.querySelector("[data-part-wishlist-original]");
-  const userSelect=row.querySelector("[data-part-wishlist-user]");
-  const selectedUser=item?.user||"";
+function populateWishlistUserSelect(userSelect,selectedUser="") {
   const availableUsers=(usersData?.users||[])
     .map(user=>({
       name:`${user.firstName||""} ${user.lastName||""}`.trim(),
@@ -54,6 +47,16 @@ function addPartWishlistRow(item=null) {
   }
   updateSelectPlaceholder(userSelect);
   userSelect.onchange=()=>updateSelectPlaceholder(userSelect);
+}
+
+function addPartWishlistRow(item=null) {
+  const host=$("partWishlistRequests");
+  const template=$(host?.dataset.rowTemplate||"");
+  if(!host||!template) return;
+  const row=template.content.firstElementChild.cloneNode(true);
+  const originalInput=row.querySelector("[data-part-wishlist-original]");
+  const selectedUser=item?.user||"";
+  populateWishlistUserSelect(row.querySelector("[data-part-wishlist-user]"),selectedUser);
   if(item) {
     originalInput.value=JSON.stringify(item);
     row.querySelector("[data-part-wishlist-date]").value=partOrderDateValue(item.at);
@@ -180,13 +183,17 @@ function updatePartCatalogPlaceholder(id) {
 function setPartMachineSelection(values,preserveLegacy=false) {
   const selected=[...new Set((values||[]).map(value=>String(value||"").trim()).filter(Boolean))];
   const allDevices=Array.isArray(catalogsData?.devices)?catalogsData.devices:[];
-  const available=allDevices;
+  const available=[...allDevices].sort((a,b)=>String(a?.name||"").localeCompare(
+    String(b?.name||""),"cs-CZ",{sensitivity:"base"}
+  ));
   const availableKeys=new Set(available.map(device=>normalizedCatalogKey(device.name)));
   const retained=selected.filter(name=>availableKeys.has(normalizedCatalogKey(name))||preserveLegacy);
   const legacy=retained
     .filter(name=>!availableKeys.has(normalizedCatalogKey(name)))
     .map(name=>({name,legacy:true}));
-  const options=[...legacy,...available];
+  const options=[...legacy,...available].sort((a,b)=>String(a?.name||"").localeCompare(
+    String(b?.name||""),"cs-CZ",{sensitivity:"base"}
+  ));
   const select=$("partMachine");
   if(!select) return;
   select.replaceChildren();
@@ -210,12 +217,15 @@ function populatePartCatalogFields(part=null) {
   const selectedCenters=Array.isArray(part?.costCenters)
     ?part.costCenters.map(value=>String(value||"").trim()).filter(Boolean)
     :String(part?.costCenter||"").split("|").map(value=>value.trim()).filter(Boolean);
-  const centerValues=[...centers];
+  const centerValues=[...centers].sort((a,b)=>String(a).localeCompare(
+    String(b),"cs-CZ",{sensitivity:"base"}
+  ));
   selectedCenters.forEach(selectedCenter=>{
     if(!centerValues.some(value=>normalizedCatalogKey(value)===normalizedCatalogKey(selectedCenter))) {
       centerValues.push(selectedCenter);
     }
   });
+  centerValues.sort((a,b)=>String(a).localeCompare(String(b),"cs-CZ",{sensitivity:"base"}));
   const selectedCenterKeys=new Set(selectedCenters.map(normalizedCatalogKey));
   centerSelect.replaceChildren(
     ...centerValues.map(value=>{
@@ -239,7 +249,10 @@ function populatePartCatalogFields(part=null) {
   const selectedType=String(part?.type||"").trim();
   const selectedCard=String(part?.internalCard||"").trim();
   const typeOptions=[];
-  types.forEach((item,index)=>{
+  types.map((item,index)=>({item,index})).sort((a,b)=>
+    String(a.item?.name||"").localeCompare(String(b.item?.name||""),"cs-CZ",{sensitivity:"base"})||
+    String(a.item?.internalCard||"").localeCompare(String(b.item?.internalCard||""),"cs-CZ",{sensitivity:"base"})
+  ).forEach(({item,index})=>{
     const name=String(item.name||"").trim();
     const card=String(item.internalCard||"").trim();
     if(!name) return;
@@ -267,6 +280,11 @@ function populatePartCatalogFields(part=null) {
   } else {
     typeSelect.selectedIndex=-1;
   }
+  const selectedTypeOption=typeSelect.value;
+  typeSelect.replaceChildren(...[...typeSelect.options].sort((a,b)=>
+    a.textContent.localeCompare(b.textContent,"cs-CZ",{sensitivity:"base"})
+  ));
+  if(selectedTypeOption) typeSelect.value=selectedTypeOption;
   updatePartCatalogPlaceholder("partType");
 }
 
@@ -293,10 +311,12 @@ function updateSelectPlaceholder(select) {
 function populateSupplierNameSelect(select,selectedName="") {
   if(!select) return;
   const suppliers=matchingCatalogSuppliers();
-  const names=[...new Set(suppliers.map(supplier=>String(supplier.name||"").trim()).filter(Boolean))];
+  const names=[...new Set(suppliers.map(supplier=>String(supplier.name||"").trim()).filter(Boolean))]
+    .sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
   if(selectedName&&!names.some(name=>normalizedCatalogKey(name)===normalizedCatalogKey(selectedName))) {
-    names.unshift(selectedName);
+    names.push(selectedName);
   }
+  names.sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
   select.replaceChildren(...names.map(name=>new Option(name,name)));
   if(selectedName) select.value=names.find(name=>normalizedCatalogKey(name)===normalizedCatalogKey(selectedName))||"";
   if(!selectedName||!select.value) select.selectedIndex=-1;
@@ -337,8 +357,9 @@ function partSupplierNames() {
 }
 
 function updatePartOrderSupplierSelect(select,selectedValue=select.value) {
-  const names=partSupplierNames();
-  if(selectedValue&&!names.includes(selectedValue)) names.unshift(selectedValue);
+  const names=partSupplierNames().sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
+  if(selectedValue&&!names.includes(selectedValue)) names.push(selectedValue);
+  names.sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
   select.replaceChildren(...names.map(name=>new Option(name,name)));
   if(selectedValue) select.value=selectedValue;
   else select.selectedIndex=-1;
@@ -394,7 +415,7 @@ function partOrderCodeDigits(value) {
 
 function addPartOrderRow(order=null) {
   const host=$("partOrders");
-  const template=$("partOrderRowTemplate");
+  const template=$(host.dataset.rowTemplate);
   if(!host||!template) return;
   const row=template.content.firstElementChild.cloneNode(true);
   row.querySelector("[data-part-order-id]").value=order?.id||"";
@@ -504,10 +525,6 @@ function wirePartLocationRow(row) {
   };
 }
 
-function getPartLocationRowTemplate() {
-  return $("partLocationRowTemplate");
-}
-
 function updatePartLocationRackPlaceholder(select) {
   const placeholder=select?.parentElement?.querySelector("[data-location-rack-placeholder]");
   if(!select||!placeholder) return;
@@ -519,8 +536,12 @@ function updatePartLocationRackPlaceholder(select) {
 function populatePartLocationRackSelect(select,selectedValue="") {
   if(!select) return;
   const racks=Array.isArray(catalogsData?.racks)?catalogsData.racks:[];
-  const values=racks.map(rack=>typeof rack==="string"?rack:String(rack?.name||"")).map(value=>value.trim()).filter(Boolean);
+  const values=racks.map(rack=>typeof rack==="string"?rack:String(rack?.name||""))
+    .map(value=>value.trim())
+    .filter(Boolean)
+    .sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
   if(selectedValue&&!values.includes(selectedValue)) values.push(selectedValue);
+  values.sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
   select.replaceChildren(...values.map(value=>new Option(value,value)));
   if(selectedValue) select.value=selectedValue;
   else select.selectedIndex=-1;
@@ -528,8 +549,10 @@ function populatePartLocationRackSelect(select,selectedValue="") {
   updatePartLocationRackPlaceholder(select);
 }
 
-function clonePartLocationRow() {
-  const row=getPartLocationRowTemplate()?.content?.firstElementChild?.cloneNode(true);
+function clonePartLocationRow(list) {
+  const rowTemplate=list?.closest("[data-part-location-section]")
+    ?.querySelector("template[data-location-row-template]");
+  const row=rowTemplate?.content?.firstElementChild?.cloneNode(true);
   if(!row) return null;
   populatePartLocationRackSelect(row.querySelector("[data-location-rack]"));
   return row;
@@ -559,7 +582,7 @@ function mountPartLocationSection() {
 
 function addPartLocationRow(location=null) {
   const locationList=$("partLocations");
-  const row=clonePartLocationRow();
+  const row=clonePartLocationRow(locationList);
   if(!row) {
     toast("Šablonu řádku umístění se nepodařilo načíst.");
     return;

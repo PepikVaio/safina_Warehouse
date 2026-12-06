@@ -1,0 +1,28 @@
+<dialog class="dialog" id="wishlistDetailDialog">
+  <template data-dialog-header
+    data-header-eyebrow="DETAIL WISHLISTU"
+    data-header-title-id="wishlistDetailTitle"
+    data-header-subtitle-id="wishlistDetailPartId"
+    data-header-close-id="closeWishlistDetail"
+    data-close-dialog="wishlistDetailDialog"
+  ></template>
+
+  <div class="dialog-body">
+    <div class="form-grid order-detail-grid">
+      <div class="full part-wishlist-list" id="wishlistDetailRequests" data-row-template="part-wishlist"></div>
+    </div>
+  </div>
+
+  <template data-dialog-footer="split">
+    <div data-footer-left>
+      <button class="btn btn-remove btn-with-icon delete-part-button btn-icon-only" id="deleteWishlistDetail"
+        type="button" aria-label="Smazat položku Wishlistu" title="Smazat položku Wishlistu"></button>
+      <button class="btn btn-light btn-with-icon wishlist-detail-save btn-icon-only" id="saveWishlistDetail"
+        type="button" aria-label="Uložit změny Wishlistu" title="Uložit změny Wishlistu"></button>
+    </div>
+    <div data-footer-right>
+      <button class="btn btn-light" id="closeWishlistDetailFooter" data-close-dialog="wishlistDetailDialog" type="button">Zavřít</button>
+      <button class="btn btn-primary" id="wishlistDetailIssue" type="button">Výdej</button>
+    </div>
+  </template>
+</dialog>

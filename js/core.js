@@ -2,7 +2,35 @@
 const PROFILE_KEY = "sklad-profile-v1";
 const REPO_OWNER = "PepikVaio";
 const REPO_NAME = "safina_Warehouse_Data";
+const LIST_DOUBLE_CLICK_MS = 1100;
 const $ = id => document.getElementById(id);
+let selectedDesktopCopyCell = null;
+
+function selectDesktopCopyCell(cell) {
+  if(selectedDesktopCopyCell&&selectedDesktopCopyCell!==cell) {
+    selectedDesktopCopyCell.classList.remove("copy-cell-selected");
+  }
+  selectedDesktopCopyCell=cell?.isConnected?cell:null;
+  selectedDesktopCopyCell?.classList.add("copy-cell-selected");
+}
+
+function adjacentDesktopTableCell(row,key) {
+  if(!row||row.tagName!=="TR") return null;
+  const activeCell=row.querySelector("td.copy-cell-selected")||
+    (selectedDesktopCopyCell?.parentElement===row?selectedDesktopCopyCell:null)||
+    row.cells[0];
+  if(!activeCell) return null;
+
+  const column=activeCell.cellIndex;
+  if(key==="ArrowLeft") return row.cells[column-1]||null;
+  if(key==="ArrowRight") return row.cells[column+1]||null;
+  if(key!=="ArrowUp"&&key!=="ArrowDown") return null;
+
+  const rows=[...row.parentElement.querySelectorAll(":scope > tr")]
+    .filter(candidate=>candidate.matches(".selectable-row")&&candidate.cells?.length);
+  const nextRow=rows[rows.indexOf(row)+(key==="ArrowDown"?1:-1)];
+  return nextRow?.cells[Math.min(column,nextRow.cells.length-1)]||null;
+}
 
 function closeDialog(dialogOrId,action="") {
   const dialog=typeof dialogOrId==="string"?$(dialogOrId):dialogOrId;
@@ -47,12 +75,6 @@ let currentAccessStatus = "";
 let accountResolved = false;
 let stockLoadMessage = "";
 let stockSearchTimer = null;
-let stockAvailabilitySelection = "all";
-let stockTagSelection = "all";
-let historyPeriodSelection = "all";
-let historyMovementSelection = "all";
-let ordersPeriodSelection = "all";
-let ordersDeliverySelection = "all";
 let notificationPollTimer = null;
 
 let qrScannerStream = null;
@@ -186,8 +208,10 @@ async function withButtonLoading(button, loadingText, action, textTarget=button)
     ?loadingText[originalText.trim()]||loadingText.default||originalText
     :loadingText;
   const wasDisabled=button.disabled;
+  const expandsIconButton=target===button&&button.classList.contains("btn-icon-only");
 
   button.disabled=true;
+  if(expandsIconButton) button.classList.add("btn-icon-only--loading");
   target.textContent=resolvedLoadingText;
 
   try {
@@ -195,6 +219,7 @@ async function withButtonLoading(button, loadingText, action, textTarget=button)
   } finally {
     button.disabled=wasDisabled;
     target.textContent=originalText;
+    if(expandsIconButton) button.classList.remove("btn-icon-only--loading");
   }
 }
 

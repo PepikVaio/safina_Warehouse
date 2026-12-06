@@ -6,12 +6,7 @@
       data-close-dialog="listUsersDialog"
     ></template>
 
-    <div class="dialog-body">
-    <div id="usersList" class="users-list">
-      <p class="muted">Načítání uživatelů…</p>
-    </div>
-
-    <template id="userRowTemplate">
+    <template id="user-row">
       <div class="user-row">
         <div class="user-row-info">
           <strong></strong>
@@ -32,7 +27,12 @@
         </div>
       </div>
     </template>
-    <template id="emptyUsersTemplate"><p class="muted">Zatím nejsou přidáni žádní uživatelé.</p></template>
+
+    <div class="dialog-body">
+    <div id="usersList" class="users-list">
+      <p class="muted">Načítání uživatelů…</p>
+    </div>
+
     </div>
 
     <template data-dialog-footer="split">

@@ -463,7 +463,7 @@ async function loadAll() {
     devices:Array.isArray(c.value.devices)?c.value.devices:[],
     types:Array.isArray(c.value.types)?c.value.types:[],
     suppliers:Array.isArray(c.value.suppliers)?c.value.suppliers:[],
-    racks:Array.isArray(c.value.racks)&&c.value.racks.length
+    racks:Array.isArray(c.value.racks)
       ?c.value.racks
       :Array.isArray(localCatalogs.racks)?localCatalogs.racks:[]
   };

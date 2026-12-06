@@ -324,8 +324,8 @@ function matchesListSearch(query,...records) {
 
 function render() {
   const q=$("searchInput").value;
-  const availability=stockAvailabilitySelection;
-  const selectedTag=stockTagSelection;
+  const availability=appliedFilterValue("stockFilter");
+  const selectedTag=appliedFilterValue("stockTagFilter");
 
   const filtered=parts.filter(p=>{
     const matchesSearch=matchesListSearch(q,p);
@@ -371,7 +371,7 @@ function render() {
               .map(location=>formatLocation(location))
               .filter(Boolean)
               .join(" | ");
-            const row=$("stockMobileRowTemplate").content.firstElementChild.cloneNode(true);
+            const row=$("list-stock").content.firstElementChild.cloneNode(true);
             row.dataset.id=part.id;
             row.classList.toggle("selected",selectedPartId===part.id);
             row.classList.toggle("below-minimum",minimum>0&&qty<minimum);
@@ -422,7 +422,7 @@ function render() {
         const locationText=locationEntries.map(location=>location.text).join(" | ");
         const supplier=part.suppliers?.[0]||{};
 
-        const desktopRow=$("stockDesktopRowTemplate").content.firstElementChild.cloneNode(true);
+        const desktopRow=$("list-stock-desktop").content.firstElementChild.cloneNode(true);
           desktopRow.dataset.id=part.id;
           desktopRow.classList.toggle("selected",selectedPartId===part.id);
           desktopRow.classList.toggle("below-minimum",minimum>0&&qty<minimum);
@@ -527,8 +527,10 @@ function renderHistory() {
     }))
     .filter(h=>{
       const part=partsById.get(h.partId);
-      return (historyMovementSelection==="all"||h.type===historyMovementSelection)&&
-        historyDateMatches(h.at,historyPeriodSelection,now)&&
+      const movement=appliedFilterValue("historyFilter");
+      const period=appliedFilterValue("historyPeriodFilter");
+      return (movement==="all"||h.type===movement)&&
+        historyDateMatches(h.at,period,now)&&
         matchesListSearch(q,h,part);
     })
     .slice()
@@ -544,7 +546,7 @@ function renderHistory() {
       const movement=h.type==="in"?"Naskladnění":"Vyskladnění";
       const sign=h.type==="in"?"+":"−";
       const selected=selectedHistoryKey===h._selectionKey;
-      const row=$("historyMobileRowTemplate").content.firstElementChild.cloneNode(true);
+      const row=$("list-history").content.firstElementChild.cloneNode(true);
       row.classList.toggle("movement-pending",h.status==="pending");
       row.classList.toggle("selected",selected);
       row.dataset.historyKey=h._selectionKey;
@@ -569,7 +571,7 @@ function renderHistory() {
     renderListInBatches(historyTable,rows,h=>{
       const sign=h.type==="in"?"+":"−";
       const selected=selectedHistoryKey===h._selectionKey;
-      const row=$("historyDesktopRowTemplate").content.firstElementChild.cloneNode(true);
+      const row=$("list-history-desktop").content.firstElementChild.cloneNode(true);
       row.classList.toggle("movement-pending",h.status==="pending");
       row.classList.toggle("selected",selected);
       row.dataset.historyKey=h._selectionKey;
@@ -643,35 +645,41 @@ function listFilterConfig(view) {
   if(view==="stock") {
     return {
       controls:["stockFilter","stockTagFilter"],
-      values:()=>[stockAvailabilitySelection,stockTagSelection],
-      save:values=>[stockAvailabilitySelection,stockTagSelection]=values,
       render
     };
   }
   if(view==="history") {
     return {
       controls:["historyPeriodFilter","historyFilter"],
-      values:()=>[historyPeriodSelection,historyMovementSelection],
-      save:values=>[historyPeriodSelection,historyMovementSelection]=values,
       render:renderHistory
     };
   }
   if(view==="orders") {
     return {
       controls:["ordersPeriodFilter","ordersDeliveryFilter"],
-      values:()=>[ordersPeriodSelection,ordersDeliverySelection],
-      save:values=>[ordersPeriodSelection,ordersDeliverySelection]=values,
       render:renderOrders
     };
   }
   return null;
 }
 
+function appliedFilterValue(id) {
+  return $(id)?.dataset.filterAppliedValue??$(id)?.value??"";
+}
+
+function htmlSelectedFilterValue(select) {
+  if(!select) return "";
+  return [...select.options].find(option=>option.defaultSelected)?.value??select.options[0]?.value??"";
+}
+
 function updateListFilterCount(view) {
   const config=listFilterConfig(view);
   const badge=$(`${view}FilterCount`);
   if(!config||!badge) return;
-  const count=config.values().filter(value=>value!=="all").length;
+  const count=config.controls.filter(id=>{
+    const select=$(id);
+    return select&&appliedFilterValue(id)!==htmlSelectedFilterValue(select);
+  }).length;
   badge.textContent=String(count);
   badge.classList.toggle("hidden",count===0);
 }
@@ -698,9 +706,9 @@ function toggleListFilter(view) {
     return;
   }
   closeAllListFilters(view);
-  config.controls.forEach((id,index)=>{
+  config.controls.forEach(id=>{
     const control=$(id);
-    if(control) control.value=config.values()[index];
+    if(control) control.value=appliedFilterValue(id);
   });
   popover.classList.remove("hidden");
   $(`${view}FilterToggle`)?.setAttribute("aria-expanded","true");
@@ -709,7 +717,10 @@ function toggleListFilter(view) {
 function applyListFilter(view) {
   const config=listFilterConfig(view);
   if(!config) return;
-  config.save(config.controls.map(id=>$(id)?.value||"all"));
+  config.controls.forEach(id=>{
+    const control=$(id);
+    if(control) control.dataset.filterAppliedValue=control.value;
+  });
   updateListFilterCount(view);
   closeListFilter(view);
   config.render();
@@ -718,10 +729,13 @@ function applyListFilter(view) {
 function clearListFilter(view) {
   const config=listFilterConfig(view);
   if(!config) return;
-  config.save(config.controls.map(()=>"all"));
   config.controls.forEach(id=>{
     const control=$(id);
-    if(control) control.value="all";
+    if(control) {
+      const defaultValue=htmlSelectedFilterValue(control);
+      control.value=defaultValue;
+      control.dataset.filterAppliedValue=defaultValue;
+    }
   });
   updateListFilterCount(view);
   closeListFilter(view);
@@ -733,82 +747,409 @@ function clearListFilter(view) {
 // WISHLIST
 // =========================================================
 
+let currentOrderDetailKey=null;
+
+function orderKey(item,index=orderItems.indexOf(item)) {
+  return item?.id?`id:${item.id}`:`legacy:${index}`;
+}
+
+function orderFromKey(key) {
+  if(String(key||"").startsWith("id:")) {
+    const id=String(key).slice(3);
+    return orderItems.find(item=>String(item.id)===id)||null;
+  }
+  const index=Number(String(key||"").slice(7));
+  return Number.isInteger(index)?orderItems[index]||null:null;
+}
+
+function orderDateLabel(value) {
+  if(!value) return "—";
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?"—":date.toLocaleDateString("cs-CZ");
+}
+
+function setOrderRowStatus(row,item) {
+  const checkbox=row.querySelector("[data-order-status-toggle]");
+  if(!checkbox) return;
+  const delivered=Boolean(item.received);
+  checkbox.checked=delivered;
+  checkbox.setAttribute("aria-label",delivered?"Objednávka dodána. Zrušit označení dodání.":"Označit objednávku jako dodanou");
+  const statusLine=checkbox.closest("[data-order-status-line]");
+  statusLine.classList.toggle("history-row-movement--in",delivered);
+  statusLine.classList.toggle("history-row-movement--out",!delivered);
+  row.querySelector("[data-order-status]").textContent=delivered?"Dodáno":"Čeká na dodání";
+  const deliveryDate=row.querySelector("[data-order-expected]");
+  if(deliveryDate) deliveryDate.textContent=orderDateLabel(delivered?item.deliveredAt:item.expectedAt);
+}
+
 function renderOrders() {
-  const list=$("ordersList");
-  const table=$("ordersTable");
-  if(!list||!table) return;
+  const mobile=isMobileDevice();
+  const list=$(mobile?"ordersList":"ordersTable");
+  const inactiveList=$(mobile?"ordersTable":"ordersList");
+  const template=$(mobile?"list-order":"list-order-desktop");
+  if(!list||!template) return;
+  clearBatchedList(inactiveList);
 
   const query=$("searchInput").value;
   const now=new Date();
   const partsById=new Map(parts.map(part=>[String(part.id),part]));
+  const ordersPeriod=appliedFilterValue("ordersPeriodFilter");
+  const ordersDelivery=appliedFilterValue("ordersDeliveryFilter");
   const items=orderItems
-    .slice()
-    .sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")))
-    .filter(item=>matchesListSearch(query,item,partsById.get(String(item.partId))))
-    .filter(item=>
-      historyDateMatches(item.at,ordersPeriodSelection,now)&&
-      (ordersDeliverySelection==="all"||
-        (ordersDeliverySelection==="delivered"?Boolean(item.received):!item.received))
+    .map((item,index)=>({item,index}))
+    .sort((a,b)=>String(b.item.at||"").localeCompare(String(a.item.at||"")))
+    .filter(({item})=>matchesListSearch(query,item,partsById.get(String(item.partId))))
+    .filter(({item})=>historyDateMatches(item.at,ordersPeriod,now)&&
+      (ordersDelivery==="all"||(ordersDelivery==="delivered"?Boolean(item.received):!item.received))
     );
 
-  const mobileDevice=isMobileDevice();
-  if(mobileDevice) {
-    clearBatchedList(table);
-    renderListInBatches(list,items,item=>{
-      const row=$("orderMobileRowTemplate").content.firstElementChild.cloneNode(true);
-      row.dataset.orderId=item.id;
-      row.querySelector("[data-order-name]").textContent=item.partName||item.partId||"—";
-      row.querySelector("[data-order-status]").textContent=item.received?"Dodáno":"Čeká na dodání";
-      row.querySelector("[data-order-created]").textContent=`Objednáno ${dateTimeText(item.at)} · ${item.user||"—"}`;
-      row.querySelector("[data-order-supplier]").textContent=`${item.supplier||"Bez dodavatele"} · ${item.partNumber||"Bez objednacího čísla"}`;
-      row.querySelector("[data-order-internal-card]").textContent=`Interní karta: ${item.internalCard||"—"}`;
-      row.querySelector("[data-order-price]").textContent=`Cena: ${[item.price,item.currency].filter(Boolean).join(" ")||"—"}`;
-      const partNote=row.querySelector("[data-order-part-note]");
-      partNote.textContent=item.partNote?`Poznámka z karty: ${item.partNote}`:"";
-      partNote.classList.toggle("hidden",!item.partNote);
-      row.querySelector("[data-order-received]").checked=Boolean(item.received);
-      row.querySelector("[data-order-expected]").value=item.expectedAt||"";
-      row.querySelector("[data-order-note]").value=item.note||"";
-      return row;
-    },'<p class="table-message">Objednávky jsou prázdné.</p>');
-  } else {
-    clearBatchedList(list);
-    renderListInBatches(table,items,item=>{
-      const row=$("orderDesktopRowTemplate").content.firstElementChild.cloneNode(true);
-      row.dataset.orderId=item.id;
-      row.querySelector("[data-order-created]").textContent=dateTimeText(item.at);
-      row.querySelector("[data-order-user]").textContent=item.user||"—";
-      row.querySelector("[data-order-name]").textContent=item.partName||item.partId||"—";
-      const partNote=row.querySelector("[data-order-part-note]");
-      partNote.textContent=item.partNote||"";
-      partNote.classList.toggle("hidden",!item.partNote);
-      row.querySelector("[data-order-supplier]").textContent=item.supplier||"—";
-      row.querySelector("[data-order-number]").textContent=item.partNumber||"—";
-      row.querySelector("[data-order-internal-card]").textContent=item.internalCard||"—";
-      row.querySelector("[data-order-price]").textContent=[item.price,item.currency].filter(Boolean).join(" ")||"—";
-      row.querySelector("[data-order-expected]").value=item.expectedAt||"";
-      row.querySelector("[data-order-received]").checked=Boolean(item.received);
-      row.querySelector("[data-order-note]").value=item.note||"";
-      return row;
-    },'<tr><td colspan="9">Objednávky jsou prázdné.</td></tr>');
+  renderListInBatches(list,items,({item,index})=>{
+    const row=template.content.firstElementChild.cloneNode(true);
+    row.dataset.orderKey=orderKey(item,index);
+    row.dataset.id=String(item.partId||"");
+    const part=partsById.get(String(item.partId));
+    const unit=item.unit||part?.unit||partUnit(part);
+    row.querySelector("[data-order-naq]").textContent=item.naq?`NAQ${item.naq}`:"NAQ —";
+    row.querySelector("[data-order-nao]").textContent=item.nao?`NAO${item.nao}`:"NAO —";
+    row.querySelector("[data-order-name]").textContent=item.partName||part?.name||item.partId||"—";
+    row.querySelector("[data-order-supplier]").textContent=item.supplier||"—";
+    row.querySelector("[data-order-internal-card]").textContent=item.internalCard||part?.internalCard||"—";
+    row.querySelector("[data-order-quantity]").textContent=item.qty?`${item.qty} ${unit}`:"—";
+    row.querySelector("[data-order-price]").textContent=item.price!==""&&item.price!==null&&item.price!==undefined
+      ?`${[item.price,item.currency].filter(Boolean).join(" ")} / ks`
+      :"Cena/ks —";
+    row.querySelector("[data-order-user]").textContent=item.user||"—";
+    row.querySelector("[data-order-created]").textContent=orderDateLabel(item.at);
+    const note=String(item.note||"").trim();
+    const noteElement=row.querySelector("[data-order-note]");
+    if(noteElement) noteElement.textContent=note;
+    row.querySelector("[data-order-note-divider]")?.classList.toggle("hidden",!note);
+    row.querySelector("[data-order-note-section]")?.classList.toggle("hidden",!note);
+    setOrderRowStatus(row,item);
+    return row;
+  },mobile
+    ?'<p class="table-message">Objednávky jsou prázdné.</p>'
+    :'<tr><td colspan="11">Objednávky jsou prázdné.</td></tr>');
+}
+
+let lastOrderListTap={key:null,at:0};
+
+function handleOrderListClick(event) {
+  const statusCheckbox=event.target.closest("[data-order-status-toggle]");
+  if(statusCheckbox) {
+    event.stopPropagation();
+    const row=statusCheckbox.closest("[data-order-key]");
+    const item=orderFromKey(row?.dataset.orderKey);
+    if(!item) return;
+    item.received=statusCheckbox.checked;
+    item.deliveredAt=item.received?new Date().toISOString():"";
+    setOrderRowStatus(row,item);
+    queueOrderSave();
+    if(appliedFilterValue("ordersDeliveryFilter")!=="all") renderOrders();
+    return;
+  }
+  const row=event.target.closest("[data-order-key]");
+  if(row) {
+    if(isMobileDevice()) {
+      openOrderDetail(row.dataset.orderKey);
+      return;
+    }
+    selectOrderRow(row);
+    const clickedCell=event.target.closest("td");
+    const key=`${row.dataset.orderKey}:cell:${clickedCell?.cellIndex??-1}`;
+    const now=Date.now();
+    if(lastOrderListTap.key===key&&now-lastOrderListTap.at<LIST_DOUBLE_CLICK_MS) {
+      lastOrderListTap={key:null,at:0};
+      openOrderDetail(row.dataset.orderKey);
+    } else {
+      lastOrderListTap={key,at:now};
+    }
   }
 }
 
-function saveOrderField(event) {
-  const input=event.target.closest("[data-order-received], [data-order-expected], [data-order-note]");
-  const row=input?.closest("[data-order-id]");
-  if(!input||!row) return;
-  const item=orderItems.find(order=>String(order.id)===row.dataset.orderId);
-  if(!item) return;
+function handleOrderListKeydown(event) {
+  if(!["Enter"," ","ArrowLeft","ArrowRight","ArrowDown","ArrowUp"].includes(event.key)) return;
+  const row=event.target.closest(".order-row[data-order-key], .order-row-desktop[data-order-key]");
+  if(!row||event.target.closest("button, [data-order-status-toggle]")) return;
+  if(!isMobileDevice()&&row.matches("tr.order-row-desktop")&&
+    ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) {
+    const nextCell=adjacentDesktopTableCell(row,event.key);
+    event.preventDefault();
+    if(nextCell) {
+      selectOrderRow(nextCell.closest("tr"));
+      selectDesktopCopyCell(nextCell);
+    }
+    return;
+  }
+  event.preventDefault();
+  if(event.key==="ArrowDown"||event.key==="ArrowUp") {
+    const container=row.parentElement;
+    const rows=[...container.querySelectorAll("[data-order-key]")];
+    const next=rows[rows.indexOf(row)+(event.key==="ArrowDown"?1:-1)];
+    if(next) selectOrderRow(next);
+    return;
+  }
+  openOrderDetail(row.dataset.orderKey);
+}
 
-  if(input.hasAttribute("data-order-received")) item.received=input.checked;
-  else if(input.hasAttribute("data-order-expected")) item.expectedAt=input.value;
-  else item.note=input.value;
-  const status=row.querySelector("[data-order-status]");
-  if(status) status.textContent=item.received?"Dodáno":"Čeká na dodání";
-  queueOrderSave();
-  if(input.hasAttribute("data-order-received")&&ordersDeliverySelection!=="all") {
+function selectOrderRow(row) {
+  if(!row) return;
+  document.querySelectorAll(".order-row.selected, .order-row-desktop.selected")
+    .forEach(selected=>selected.classList.remove("selected"));
+  row.classList.add("selected");
+  row.focus({preventScroll:true});
+}
+
+function renderOrderDetailLineFields(item) {
+  const host=$("orderDetailLineFields");
+  const template=$(host?.dataset.rowTemplate||"");
+  const sourcePart=parts.find(part=>String(part.id)===String(item.partId));
+  const row=template?.content?.firstElementChild?.cloneNode(true);
+  if(!host||!row) return null;
+
+  host.replaceChildren(row);
+  row.querySelector("[data-part-order-id]").value=item.id||"";
+  row.querySelector("[data-part-order-naq]").value=partOrderCodeDigits(item.naq);
+  row.querySelector("[data-part-order-nao]").value=partOrderCodeDigits(item.nao);
+  row.querySelector("[data-part-order-qty]").value=item.qty??"";
+  row.querySelector("[data-part-order-date]").value=partOrderDateValue(item.at);
+  row.querySelector("[data-part-order-note]").value=item.note||"";
+
+  const supplierSelect=row.querySelector("[data-part-order-supplier]");
+  const supplierNames=(sourcePart?.suppliers||[])
+    .map(supplier=>String(supplier.name||"").trim())
+    .filter(Boolean);
+  if(item.supplier&&!supplierNames.includes(item.supplier)) supplierNames.push(item.supplier);
+  supplierNames.sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
+  supplierSelect.replaceChildren(...supplierNames.map(name=>new Option(name,name)));
+  supplierSelect.value=item.supplier||"";
+  if(!supplierSelect.value) supplierSelect.selectedIndex=-1;
+  updateSelectPlaceholder(supplierSelect);
+  supplierSelect.onchange=()=>updateSelectPlaceholder(supplierSelect);
+
+  row.querySelector(".part-order-remove")?.classList.add("hidden");
+  row.querySelectorAll("[data-part-order-naq], [data-part-order-nao]").forEach(input=>{
+    input.oninput=()=>{
+      const digits=partOrderCodeDigits(input.value);
+      if(input.value!==digits) input.value=digits;
+    };
+  });
+  syncDatePlaceholderColor(row.querySelector("[data-part-order-date]"));
+  const note=row.querySelector("[data-part-order-note]");
+  note.addEventListener("input",()=>fitTextareaToContent(note));
+  requestAnimationFrame(()=>fitTextareaToContent(note));
+  return row;
+}
+
+function openOrderDetail(key) {
+  const item=orderFromKey(key);
+  if(!item) return;
+  currentOrderDetailKey=key;
+  $("orderDetailId").value=String(item.id||"");
+  $("orderDetailPartId").textContent=item.partId||"";
+  $("orderDetailPartName").textContent=item.partName||parts.find(part=>String(part.id)===String(item.partId))?.name||"";
+  renderOrderDetailLineFields(item);
+  openDialog($("orderDetailDialog"));
+}
+
+async function saveOrderDetail(event) {
+  event.preventDefault();
+  const item=orderFromKey(currentOrderDetailKey);
+  if(!item) return;
+  const line=$("orderDetailLineFields").firstElementChild;
+  if(!line) return;
+  const qtyValue=line.querySelector("[data-part-order-qty]").value.trim();
+  if(qtyValue&&(!Number.isInteger(Number(qtyValue))||Number(qtyValue)<1)) {
+    toast("Počet kusů musí být celé kladné číslo.");
+    return;
+  }
+
+  const previous=JSON.parse(JSON.stringify(item));
+  const date=line.querySelector("[data-part-order-date]").value;
+  const supplierName=line.querySelector("[data-part-order-supplier]").value.trim();
+  const supplierChanged=supplierName!==String(item.supplier||"").trim();
+  const sourcePart=parts.find(part=>String(part.id)===String(item.partId));
+  const selectedSupplier=(sourcePart?.suppliers||[])
+    .find(supplier=>String(supplier.name||"").trim()===supplierName);
+  Object.assign(item,{
+    naq:partOrderCodeDigits(line.querySelector("[data-part-order-naq]").value),
+    nao:partOrderCodeDigits(line.querySelector("[data-part-order-nao]").value),
+    supplier:supplierName,
+    ...(supplierChanged?{
+      price:selectedSupplier?.price||"",
+      currency:selectedSupplier?.currency||""
+    }:{}),
+    qty:qtyValue?Number(qtyValue):"",
+    at:date?new Date(`${date}T12:00:00`).toISOString():item.at,
+    note:line.querySelector("[data-part-order-note]").value.trim()
+  });
+
+  try {
+    await withButtonLoading($("saveOrderDetail"),"Ukládám…",async()=>{
+      await enqueueCommit(saveOrdersNow);
+      renderOrders();
+      $("orderDetailDialog").close();
+      currentOrderDetailKey=null;
+      toast("Objednávka byla uložena.");
+    });
+  } catch(error) {
+    Object.assign(item,previous);
+    toast(`Objednávku se nepodařilo uložit. ${error.message}`);
+  }
+}
+
+async function deleteOrderDetail() {
+  const item=orderFromKey(currentOrderDetailKey);
+  if(!item) return;
+  const previousIndex=orderItems.indexOf(item);
+  const legacyKey=legacyOrderDeleteKey(item);
+  if(item.id) orderDeletedIds.add(item.id);
+  else orderDeletedLegacyKeys.add(legacyKey);
+  orderItems=orderItems.filter(order=>order!==item);
+  renderOrders();
+
+  try {
+    await withButtonLoading($("deleteOrderDetail"),"Mažu…",async()=>{
+      await enqueueCommit(saveOrdersNow);
+      $("orderDetailDialog").close();
+      currentOrderDetailKey=null;
+      toast("Objednávka byla smazána.");
+    });
+  } catch(error) {
+    orderItems.splice(Math.max(0,previousIndex),0,item);
+    if(item.id) orderDeletedIds.delete(item.id);
+    else orderDeletedLegacyKeys.delete(legacyKey);
     renderOrders();
+    toast(`Objednávku se nepodařilo smazat. ${error.message}`);
+  }
+}
+
+let currentWishlistDetailPartId=null;
+let wishlistDetailOriginalItems=[];
+
+function openWishlistDetail(partId) {
+  const dialog=$("wishlistDetailDialog");
+  const host=$("wishlistDetailRequests");
+  const template=$(host?.dataset.rowTemplate||"");
+  if(!dialog||!host||!template) return;
+
+  const requests=wishlistItems
+    .filter(item=>String(item.partId)===String(partId))
+    .slice()
+    .sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
+  if(!requests.length) return;
+
+  const part=parts.find(item=>String(item.id)===String(partId));
+  currentWishlistDetailPartId=String(partId);
+  wishlistDetailOriginalItems=requests.map(item=>({...item}));
+  $("wishlistDetailTitle").textContent=part?.name||requests[0].partName||"Wishlist";
+  $("wishlistDetailPartId").textContent=String(part?.id||partId||"");
+  host.replaceChildren();
+
+  requests.forEach(request=>{
+    const row=template.content.firstElementChild.cloneNode(true);
+    const dateInput=row.querySelector("[data-part-wishlist-date]");
+    const userSelect=row.querySelector("[data-part-wishlist-user]");
+    row.querySelector("[data-part-wishlist-original]").value=JSON.stringify(request);
+    row.querySelector(".part-wishlist-remove")?.remove();
+    dateInput.value=partOrderDateValue(request.at);
+    syncDatePlaceholderColor(dateInput);
+
+    const user=String(request.user||"—");
+    populateWishlistUserSelect(userSelect,user);
+    host.append(row);
+  });
+
+  openDialog(dialog,dialog);
+}
+
+async function saveWishlistDetail() {
+  const host=$("wishlistDetailRequests");
+  const partId=currentWishlistDetailPartId;
+  if(!host||!partId) return;
+
+  const part=parts.find(item=>String(item.id)===partId);
+  const next=[];
+  const nextKeys=new Set();
+  for(const row of host.children) {
+    const date=row.querySelector("[data-part-wishlist-date]").value;
+    const user=row.querySelector("[data-part-wishlist-user]").value.trim();
+    if(!user) {
+      toast("U každého požadavku Wishlistu vyber uživatele.");
+      return;
+    }
+    let original=null;
+    try { original=JSON.parse(row.querySelector("[data-part-wishlist-original]").value||"null"); } catch {}
+    const item={
+      ...(original||{}),
+      id:original?.id||crypto.randomUUID?.()||`W-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      at:date?new Date(`${date}T12:00:00`).toISOString():original?.at||new Date().toISOString(),
+      user,
+      partId,
+      partName:part?.name||original?.partName||"",
+      ...(part?{
+        totalQty:total(part),
+        locations:(part.locations||[]).map(location=>({
+          rack:location.rack||"",box:location.box||"",qty:Number(location.qty)||0
+        }))
+      }:{})
+    };
+    const key=wishlistEventKey(item);
+    if(nextKeys.has(key)) {
+      toast("Stejný uživatel už má pro toto datum požadavek zadaný.");
+      return;
+    }
+    nextKeys.add(key);
+    next.push(item);
+  }
+
+  const previousItems=wishlistItems;
+  const previousDeletedEvents=new Set(wishlistDeletedEventKeys);
+  wishlistDetailOriginalItems.forEach(item=>{
+    if(!nextKeys.has(wishlistEventKey(item))) wishlistDeletedEventKeys.add(wishlistEventKey(item));
+  });
+  wishlistItems=[...wishlistItems.filter(item=>String(item.partId)!==partId),...next];
+  renderWishlist();
+
+  try {
+    await withButtonLoading($("saveWishlistDetail"),"Ukládám…",async()=>{
+      await enqueueCommit(saveWishlistNow);
+      $("wishlistDetailDialog").close();
+      currentWishlistDetailPartId=null;
+      wishlistDetailOriginalItems=[];
+      toast("Wishlist byl uložen.");
+    });
+  } catch(error) {
+    wishlistItems=previousItems;
+    wishlistDeletedEventKeys=previousDeletedEvents;
+    renderWishlist();
+    toast(`Wishlist se nepodařilo uložit. ${error.message}`);
+  }
+}
+
+async function deleteWishlistDetail() {
+  const partId=currentWishlistDetailPartId;
+  const button=$("deleteWishlistDetail");
+  if(!partId||!button) return;
+
+  const previousItems=wishlistItems;
+  const previousDeletedParts=new Set(wishlistDeletedPartIds);
+  wishlistDeletedPartIds.add(partId);
+  wishlistItems=wishlistItems.filter(item=>String(item.partId)!==partId);
+  renderWishlist();
+  try {
+    await withButtonLoading(button,"Mažu…",async()=>{
+      await enqueueCommit(saveWishlistNow);
+      $("wishlistDetailDialog")?.close();
+      currentWishlistDetailPartId=null;
+      wishlistDetailOriginalItems=[];
+      toast("Položka byla z Wishlistu smazána.");
+    });
+  } catch(error) {
+    wishlistItems=previousItems;
+    wishlistDeletedPartIds=previousDeletedParts;
+    renderWishlist();
+    toast(`Položku se nepodařilo smazat. ${error.message}`);
   }
 }
 
@@ -864,7 +1205,7 @@ function renderWishlist() {
     renderListInBatches(list,groups,group=>{
       const part=partsById.get(group.partId);
       const quantity=part?total(part):group.totalQty;
-      const row=$("wishlistMobileRowTemplate").content.firstElementChild.cloneNode(true);
+      const row=$("list-wishlist").content.firstElementChild.cloneNode(true);
       row.dataset.id=group.partId||"";
       row.classList.toggle("selected",selectedPartId===group.partId);
       row.setAttribute("aria-label",`Otevřít detail ${part?.name||group.partName||""}`);
@@ -904,7 +1245,7 @@ function renderWishlist() {
     renderListInBatches(table,groups,group=>{
       const part=partsById.get(group.partId);
       const totalQty=part?total(part):group.totalQty;
-      const row=$("wishlistDesktopRowTemplate").content.firstElementChild.cloneNode(true);
+      const row=$("list-wishlist-desktop").content.firstElementChild.cloneNode(true);
       const cellsByColumn=new Map(
         [...row.children].map(cell=>[cell.dataset.column,cell])
       );

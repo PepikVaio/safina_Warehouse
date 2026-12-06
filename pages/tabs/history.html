@@ -5,29 +5,8 @@
 </div>
 
 <section class="view hidden" id="historyView">
-  <!-- MOBIL: Sem JavaScript vloží karty podle historyMobileRowTemplate. -->
+  <!-- MOBIL: Sem JavaScript vloží karty podle list-history. -->
   <div class="mobile-list history-mobile-list" id="historyList"></div>
-
-  <!-- ŠABLONA JEDNÉ MOBILNÍ KARTY HISTORIE. -->
-  <template id="historyMobileRowTemplate">
-    <article class="user-row history-row selectable-row" tabindex="0">
-      <div class="history-row-main">
-        <div class="history-row-identity">
-          <time class="history-row-date" data-history-date></time>
-          <strong class="history-row-name" data-history-name></strong>
-        </div>
-        <span class="history-row-movement" data-history-movement>
-          <span class="history-row-movement-label" data-history-type></span>
-          <small data-history-user></small>
-          <small class="hidden" data-history-approval></small>
-        </span>
-        <span class="history-row-location" data-history-location>
-          <span data-history-location-label></span>
-          <strong data-history-quantity></strong>
-        </span>
-      </div>
-    </article>
-  </template>
 
   <!-- DESKTOP: Tabulka. Záhlaví obsahuje popisky sloupců. -->
   <div class="table-wrap history-table-wrap">
@@ -42,29 +21,11 @@
           <th data-column="qty">Množství</th>
         </tr>
       </thead>
-      <!-- JavaScript sem vloží řádky podle historyDesktopRowTemplate. -->
+      <!-- JavaScript sem vloží řádky podle list-history-desktop. -->
       <tbody id="historyTable"></tbody>
     </table>
   </div>
 
-  <!-- ŠABLONA JEDNOHO DESKTOPOVÉHO ŘÁDKU HISTORIE. -->
-  <template id="historyDesktopRowTemplate">
-    <tr class="selectable-row" tabindex="0">
-      <td data-column="date" data-history-date></td>
-      <td data-column="user">
-        <span data-history-user></span>
-        <br class="hidden" data-history-approval-break />
-        <small class="hidden" data-history-approval></small>
-      </td>
-      <td data-column="part">
-        <span data-history-name></span>
-        <small data-history-part-id></small>
-      </td>
-      <td data-column="movement" data-history-type></td>
-      <td data-column="location" data-history-location></td>
-      <td data-column="qty"><span class="qty" data-history-quantity></span></td>
-    </tr>
-  </template>
 </section>
 
 
