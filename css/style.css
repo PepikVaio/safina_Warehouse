@@ -209,6 +209,7 @@ body[data-role="write"] [data-permission="admin"] {
 
 .toast {
     position: fixed;
+    z-index: 2147483647;
     bottom: 22px;
     left: 50%;
     transform: translate(-50%, 20px);

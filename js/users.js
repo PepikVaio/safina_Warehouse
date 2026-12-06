@@ -625,10 +625,8 @@ function renderUsers() {
         return;
       }
 
-      remove.disabled=true;
-      const rowToggle=remove.closest(".user-row")?.querySelector(".user-toggle");
       try {
-        await withButtonLoading(rowToggle,"Odstraňuji…",async()=>{
+        await withButtonLoading(remove,"Mažu…",async()=>{
           await persistUserChange(u.tokenHash,(nextData,nextUser,nextUserIndex)=>{
             nextData.users.splice(nextUserIndex,1);
           });

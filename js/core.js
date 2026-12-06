@@ -5,6 +5,19 @@ const REPO_NAME = "safina_Warehouse_Data";
 const LIST_DOUBLE_CLICK_MS = 1100;
 const $ = id => document.getElementById(id);
 let selectedDesktopCopyCell = null;
+let toastDialogStack = [];
+
+function placeToastOnTopLayer() {
+  const toastElement=$("toast");
+  if(!toastElement) return;
+
+  while(toastDialogStack.length&&!toastDialogStack.at(-1).open) {
+    toastDialogStack.pop();
+  }
+
+  const topDialog=toastDialogStack.at(-1)||[...document.querySelectorAll("dialog[open]")].at(-1);
+  (topDialog||document.body).append(toastElement);
+}
 
 function selectDesktopCopyCell(cell) {
   if(selectedDesktopCopyCell&&selectedDesktopCopyCell!==cell) {
@@ -233,6 +246,13 @@ async function withButtonLoading(button, loadingText, action, textTarget=button)
 function openDialog(dialog, focusTarget=null) {
   if(!dialog) return;
   dialog.showModal();
+  toastDialogStack=toastDialogStack.filter(openDialog=>openDialog!==dialog);
+  toastDialogStack.push(dialog);
+  dialog.addEventListener("close",()=>{
+    toastDialogStack=toastDialogStack.filter(openDialog=>openDialog!==dialog);
+    if($("toast")?.classList.contains("show")) placeToastOnTopLayer();
+  },{once:true});
+  if($("toast")?.classList.contains("show")) placeToastOnTopLayer();
   requestAnimationFrame(()=>{
     if(!dialog.open) return;
     const firstTextField=dialog.querySelector(
@@ -371,13 +391,7 @@ function toast(s,duration=2800) {
     return;
   }
 
-  const dialog=document.querySelector("dialog[open]");
-
-  if(dialog) {
-    dialog.append(t);
-  } else {
-    document.body.append(t);
-  }
+  placeToastOnTopLayer();
 
   t.textContent=s;
   t.classList.add("show");
