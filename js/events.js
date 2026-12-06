@@ -59,7 +59,7 @@ function bind() {
       if(imageRow) {
         e.preventDefault();
         e.stopPropagation();
-        void openStockImage(imageRow.dataset.id);
+        if(canOpenListRow(imageRow)) void openStockImage(imageRow.dataset.id);
       }
       return;
     }
@@ -72,7 +72,7 @@ function bind() {
     if(mobileDetailItem) {
       lastPartTap={id:null,at:0};
       selectListRow(row,false);
-      if(id) showDetail(id);
+      if(id&&canOpenListRow(row)) showDetail(id);
       return;
     }
 
@@ -82,7 +82,7 @@ function bind() {
     const now=Date.now();
     if(lastPartTap.id===tapKey&&now-lastPartTap.at<LIST_DOUBLE_CLICK_MS) {
       lastPartTap={id:null,at:0};
-      if(id) showDetail(id);
+      if(id&&canOpenListRow(row)) showDetail(id);
     } else {
       lastPartTap={id:tapKey,at:now};
       selectListRow(row);
@@ -95,7 +95,7 @@ function bind() {
     const id=rowPartId(row);
     if(isMobileDevice()) {
       selectListRow(row,false);
-      if(id) openWishlistDetail(id);
+      if(id&&canOpenListRow(row)) openWishlistDetail(id);
       return;
     }
 
@@ -105,7 +105,7 @@ function bind() {
     const now=Date.now();
     if(lastPartTap.id===tapKey&&now-lastPartTap.at<LIST_DOUBLE_CLICK_MS) {
       lastPartTap={id:null,at:0};
-      if(id) openWishlistDetail(id);
+      if(id&&canOpenListRow(row)) openWishlistDetail(id);
     } else {
       lastPartTap={id:tapKey,at:now};
       selectListRow(row);
@@ -134,6 +134,7 @@ function bind() {
       if(next) selectListRow(next);
     } else if(e.key==="Enter"||e.key===" ") {
       e.preventDefault();
+      if(!canOpenListRow(current)) return;
       selectListRow(current,false);
       const id=rowPartId(current);
       if(id) {
@@ -267,7 +268,9 @@ function bind() {
   on("ordersList","keydown",handleOrderListKeydown);
   on("ordersTable","keydown",handleOrderListKeydown);
   on("orderDetailForm","submit",saveOrderDetail);
+  on("saveOrderDetail","click",saveOrderDetail);
   on("deleteOrderDetail","click",deleteOrderDetail);
+  on("orderDetailReceive","click",()=>openMovementFromDetail("in","order"));
   on("saveWishlistDetail","click",saveWishlistDetail);
   on("deleteWishlistDetail","click",deleteWishlistDetail);
   on("wishlistDetailIssue","click",()=>{
@@ -285,8 +288,8 @@ function bind() {
   moveMobileNavIndicator("stock");
 
   // Příjem a výdej
-  on("receiptDialog","close",()=>{movementReturnToScanner=false;movementSource="";});
-  on("issueDialog","close",()=>{movementReturnToScanner=false;movementSource="";});
+  on("receiptDialog","close",()=>{movementReturnToScanner=false;movementSource="";movementOrderRef="";});
+  on("issueDialog","close",()=>{movementReturnToScanner=false;movementSource="";movementOrderRef="";});
 
   ["in","out"].forEach(mode=>{
     const form=movementElement("form",mode);

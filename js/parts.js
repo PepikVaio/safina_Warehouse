@@ -465,6 +465,7 @@ function collectPartOrderRows(part) {
     const note=row.querySelector("[data-part-order-note]").value.trim();
     const naq=partOrderCodeDigits(row.querySelector("[data-part-order-naq]").value);
     const nao=partOrderCodeDigits(row.querySelector("[data-part-order-nao]").value);
+    const startsDeliveryTerm=Boolean(naq)&&(!partOrderCodeDigits(previous?.naq)||!previous?.expectedAt);
     if(!previous&&!supplierName&&!qtyValue&&!naq&&!nao&&!date&&!note) return null;
     if(qtyValue&&(!Number.isInteger(Number(qtyValue))||Number(qtyValue)<1)) {
       throw new Error("Množství objednávky musí být celé kladné číslo.");
@@ -485,7 +486,7 @@ function collectPartOrderRows(part) {
       unit:part.unit||partUnit(part),
       price:previous?.price||supplier.price||"",
       currency:previous?.currency||supplier.currency||"",
-      expectedAt:previous?.expectedAt||"",
+      expectedAt:startsDeliveryTerm?dateOneMonthAfter(new Date()):previous?.expectedAt||"",
       received:Boolean(previous?.received),
       partNote:part.note||"",
       internalCard:part.internalCard||"",
@@ -965,30 +966,28 @@ async function deletePartFromForm() {
   if(!confirm(`Opravdu smazat kartu „${part.name}“ (${part.id}) ze skladu?`)) return;
 
   const button=$("deletePartButton");
-  if(button) button.disabled=true;
-
   try {
-    setState("Mažu kartu ze skladu na GitHubu…");
-    await enqueueCommit(async()=>{
-      const nextParts=parts.filter(item=>item.id!==id);
-      fileState.data=await writeFile(
-        "data.json",
-        JSON.stringify({parts:nextParts},null,2),
-        fileState.data
-      );
-      parts=nextParts;
-    });
+    await withButtonLoading(button,"Mažu…",async()=>{
+      setState("Mažu kartu ze skladu na GitHubu…");
+      await enqueueCommit(async()=>{
+        const nextParts=parts.filter(item=>item.id!==id);
+        fileState.data=await writeFile(
+          "data.json",
+          JSON.stringify({parts:nextParts},null,2),
+          fileState.data
+        );
+        parts=nextParts;
+      });
 
-    render();
-    updateUserSettings();
-    setState(`GitHub · ${roleLabel(currentRole)}`);
-    $("partDialog").close();
-    toast("Karta byla smazána ze skladu.");
+      render();
+      updateUserSettings();
+      setState(`GitHub · ${roleLabel(currentRole)}`);
+      $("partDialog").close();
+      toast("Karta byla smazána ze skladu.");
+    });
   } catch(error) {
     setState("Uložení selhalo");
     toast(`Kartu se nepodařilo smazat ze skladu. ${error.message}`);
-  } finally {
-    if(button) button.disabled=false;
   }
 }
 

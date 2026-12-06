@@ -91,7 +91,7 @@
             požadavek</button>
         </div>
 
-        <div class="part-order-section full" data-permission="supervisor">
+        <div class="part-order-section full">
           <hr class="form-section-divider" />
           <div class="section-label">Objednávky</div>
           <!-- Šablona objednávky: pages/templates/part-order.html. -->
@@ -107,10 +107,8 @@
       <div data-footer-left>
         <button class="btn btn-light btn-with-icon catalog-list-button" id="partCatalogsBtn" type="button"
           aria-label="Přidat položku">Přidat položku</button>
-        <button class="btn btn-remove detail-wishlist delete-part-button hidden" id="deletePartButton"
-          data-permission="admin" type="button">
-          Smazat
-        </button>
+        <button class="btn btn-remove btn-with-icon delete-part-button btn-icon-only hidden" id="deletePartButton"
+          type="button" aria-label="Smazat kartu" title="Smazat kartu"></button>
       </div>
       <div data-footer-right>
         <button class="btn btn-light" id="cancelPart" data-close-dialog="partDialog" type="button">Zrušit</button>

@@ -17,14 +17,14 @@
 
     <template data-dialog-footer="split">
       <div data-footer-left>
-        <button class="btn btn-remove detail-wishlist delete-part-button" id="deleteOrderDetail"
-          type="button" aria-label="Smazat objednávku">
-          Smazat
-        </button>
-      </div>
+        <button data-permission="write" class="btn btn-light btn-with-icon order-detail-save btn-icon-only" id="saveOrderDetail"
+          type="button" aria-label="Uložit změny objednávky" title="Uložit změny objednávky"></button>
+          <button data-permission="admin" class="btn btn-remove btn-with-icon delete-part-button btn-icon-only" id="deleteOrderDetail"
+          type="button" aria-label="Smazat polozku objednávky" title="Smazat položku objednávky"></button>
+        </div>
       <div data-footer-right>
-        <button class="btn btn-light" id="cancelOrderDetail" data-close-dialog="orderDetailDialog" type="button">Zavřít</button>
-        <button class="btn btn-primary" id="saveOrderDetail" type="submit">Uložit</button>
+        <button class="btn btn-light" id="cancelOrderDetail" data-close-dialog="orderDetailDialog" type="button">Zrušit</button>
+        <button class="btn btn-primary" id="orderDetailReceive" type="button">Příjem</button>
       </div>
     </template>
   </form>

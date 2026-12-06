@@ -237,19 +237,6 @@ tbody > tr.list-load-sentinel > td {
     font-weight: 600;
 }
 
-.order-status-toggle {
-    box-sizing: border-box;
-    width: 16px;
-    height: 16px;
-    min-width: 16px;
-    min-height: 16px;
-    margin: 0;
-    padding: 0;
-    accent-color: #f47b20;
-    cursor: pointer;
-    flex: 0 0 16px;
-}
-
 .order-status-line {
     display: flex;
     align-items: center;
@@ -260,6 +247,10 @@ tbody > tr.list-load-sentinel > td {
     font-weight: 700;
     line-height: 1.35;
     text-align: right;
+}
+
+.order-status-line--partial {
+    color: #9d6900;
 }
 
 .order-row-bottom {

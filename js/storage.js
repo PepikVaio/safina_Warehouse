@@ -540,6 +540,22 @@ function applyPermissions() {
   if(hasActiveAccess()) document.body.dataset.role=currentRole;
   else delete document.body.dataset.role;
 
+  const ordersDeliveryFilter=$("ordersDeliveryFilter");
+  const filterRole=hasActiveAccess()?currentRole:"read";
+  if(ordersDeliveryFilter&&ordersDeliveryFilter.dataset.defaultRole!==filterRole) {
+    const defaultValue=hasRoleAtLeast("supervisor")
+      ?ordersDeliveryFilter.dataset.defaultSupervisor
+      :ordersDeliveryFilter.dataset.defaultLower;
+    if(defaultValue&&[...ordersDeliveryFilter.options].some(option=>option.value===defaultValue)) {
+      [...ordersDeliveryFilter.options].forEach(option=>{
+        option.defaultSelected=option.value===defaultValue;
+      });
+      ordersDeliveryFilter.value=defaultValue;
+      ordersDeliveryFilter.dataset.filterAppliedValue=defaultValue;
+    }
+    ordersDeliveryFilter.dataset.defaultRole=filterRole;
+  }
+
   const activeView=document.querySelector(".mobile-bottom-nav .nav-btn.active[data-view]")?.dataset.view||"stock";
   if(typeof moveMobileNavIndicator==="function") moveMobileNavIndicator(activeView);
 

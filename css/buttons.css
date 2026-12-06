@@ -263,6 +263,10 @@ button:disabled {
     --icon: url("../assets/icons/save.svg");
 }
 
+.order-detail-save {
+    --icon: url("../assets/icons/save.svg");
+}
+
 .catalog-list-button {
     --icon: url("../assets/icons/list.svg");
     width: auto;

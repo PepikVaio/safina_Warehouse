@@ -9,6 +9,7 @@
   ></template>
 
   <div class="dialog-body" id="detailContent">
+
     <div class="detail-top">
       <img class="detail-image hidden" id="detailImage" alt="" />
 
@@ -28,6 +29,7 @@
         <div class="detail-note-text" id="detailNoteText">Žádná poznámka.</div>
       </div>
     </section>
+
     <section id="detailTagsSection">
       <div class="detail-note-content">
         <strong>Štítky</strong>
@@ -36,6 +38,7 @@
         </div>
       </div>
     </section>
+
     <hr class="form-section-divider" />
 
     <section id="detailSuppliersSection">
@@ -113,18 +116,18 @@
       </div>
     </section>
 
-    <div class="detail-stock-actions">
+    <div class="detail-stock-actions" data-permission="supervisor">
       <div class="detail-stock-movements">
-        <button class="btn btn-light btn-with-icon detail-order-add" id="detailAddToOrders" data-permission="supervisor" type="button" title="Přidat do objednávek">Košík</button>
-        <button class="btn btn-light" id="detailStockIn" data-permission="supervisor">Příjem</button>
-        <button class="btn btn-light" id="detailStockOut" data-permission="supervisor">Výdej</button>
-        <button class="btn btn-light" id="detailPrint" data-permission="supervisor">QR kód</button>
+        <button class="btn btn-light" id="detailStockIn">Příjem</button>
+        <button class="btn btn-light" id="detailStockOut">Výdej</button>
+        <button class="btn btn-light" id="detailPrint">QR kód</button>
       </div>
     </div>
   </div>
 
   <template data-dialog-footer="part-detail">
     <div data-footer-left>
+      <button class="btn btn-light btn-with-icon detail-order-add btn-icon-only" id="detailAddToOrders" data-permission="write" type="button" aria-label="Přidat do objednávek" title="Přidat do objednávek"></button>
       <button class="btn btn-remove detail-wishlist" id="detailWishlist" type="button">Wishlist</button>
     </div>
 

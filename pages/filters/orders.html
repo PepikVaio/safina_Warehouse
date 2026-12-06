@@ -20,10 +20,15 @@
   </label>
   <label class="field">
     <span>Stav dodání</span>
-    <select id="ordersDeliveryFilter">
-      <option value="all" selected>Všechny stavy</option>
+    <select
+      id="ordersDeliveryFilter"
+      data-default-supervisor="pending"
+      data-default-lower="delivered"
+    >
+      <option value="pending" data-permission="supervisor" selected>Nedodáno</option>
       <option value="delivered">Dodáno</option>
-      <option value="pending">Nedodáno</option>
+      <option value="overdue" data-permission="supervisor">Po termínu</option>
+      <option value="all" data-permission="supervisor">Všechny stavy</option>
     </select>
   </label>
   <template data-dialog-footer="split">

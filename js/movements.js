@@ -23,6 +23,7 @@ function movementElement(name, mode=movementMode) {
 
 let movementReturnToScanner=false;
 let movementSource="";
+let movementOrderRef="";
 
 async function saveApprovedMovementWishlist(requests) {
   const partIds=new Map();
@@ -472,6 +473,20 @@ async function saveReceiptMovements(e) {
     return;
   }
 
+  const receiptTotal=entries.reduce((sum,entry)=>sum+entry.qty,0);
+  if(movementSource==="order") {
+    const linkedOrder=orderFromReceiptReference(movementOrderRef);
+    const remaining=orderReceiptRemaining(linkedOrder);
+    if(!linkedOrder||remaining<1) {
+      error.textContent="Objednávka už není dostupná nebo nemá platné množství.";
+      return;
+    }
+    if(receiptTotal>remaining) {
+      error.textContent=`Naskladnit lze nejvýše zbývajících ${remaining} ${linkedOrder.unit||partUnit(part)}.`;
+      return;
+    }
+  }
+
   if(isSupervisor()) {
     const requestedAt=new Date().toISOString();
     const requests=entries.map(entry=>({
@@ -483,6 +498,7 @@ async function saveReceiptMovements(e) {
       location:{rack:entry.location.rack||"",box:entry.location.box||""},
       qty:entry.qty,
       unit:entry.unit,
+      ...(movementSource==="order"&&movementOrderRef?{source:"order",orderReceiptRef:movementOrderRef}:{}),
       requestedBy:`${currentUser.firstName} ${currentUser.lastName}`,
       requestedAt
     }));
@@ -532,6 +548,10 @@ async function saveReceiptMovements(e) {
 
   parts=parts.map(item=>item.id===part.id?{...item,locations:nextLocations}:item);
   historyItems=[...historyItems,...newHistory];
+  if(movementSource==="order"&&recordOrderReceipts([{
+    source:"order",orderReceiptRef:movementOrderRef,qty:receiptTotal,
+    unit:entries[0]?.unit||partUnit(part),at
+  }])) queueOrderSave();
   render();
   updateUserSettings();
   movementElement("dialog","in").close();
@@ -548,12 +568,23 @@ async function saveReceiptMovements(e) {
 function openMovementFromDetail(mode,source="") {
   if(!requireMovementAccess()) return;
 
+  const linkedOrder=source==="order"?orderFromKey(currentOrderDetailKey):null;
+  if(source==="order"&&!linkedOrder) {
+    toast("Objednávka už není dostupná.");
+    return;
+  }
   movementSource=source;
-  const id=currentDetailId;
-  movementReturnToScanner=detailReturnToScanner;
+  const id=linkedOrder?linkedOrder.partId:currentDetailId;
+  movementOrderRef=linkedOrder?orderReceiptReference(linkedOrder):"";
+  movementReturnToScanner=source==="order"?false:detailReturnToScanner;
   detailReturnToScanner=false;
 
-  $("detailDialog").close();
+  if(linkedOrder) {
+    $("orderDetailDialog")?.close();
+    currentOrderDetailKey=null;
+  } else {
+    $("detailDialog").close();
+  }
 
   selectedPartId=id;
   movementMode=mode;
@@ -636,6 +667,10 @@ function queueEditedRequestApprovalSave(request) {
     }));
     const historySnapshot=historyItems.map(item=>({...item}));
     await commitAllNow(partsSnapshot,historySnapshot,false);
+    if(request.source==="order") {
+      recordOrderReceipts([request]);
+      await saveOrdersNow();
+    }
     await saveApprovedMovementWishlist([request]);
     await saveMovementRequestsNow(items=>items.filter(item=>item.id!==request.id),"reviewer");
     movementRequests=movementRequests.filter(item=>item.id!==request.id);
@@ -752,6 +787,7 @@ async function saveNotifications() {
       const nextParts=parts.map(part=>({...part,locations:(part.locations||[]).map(location=>({...location}))}));
       const nextHistory=historyItems.map(item=>({...item}));
       const reviewer=`${currentUser.firstName} ${currentUser.lastName}`;
+      const appliedOrderReceipts=[];
 
       for(const request of approvedMovements) {
         if(nextHistory.some(item=>item.requestId===request.id)) continue;
@@ -795,10 +831,15 @@ async function saveNotifications() {
           qty,
           unit:request.unit||partUnit(part)
         });
+        if(request.source==="order") appliedOrderReceipts.push(request);
       }
 
       const historyChanged=nextHistory.length!==historyItems.length;
       if(historyChanged) await commitAll(nextParts,nextHistory,true);
+      if(appliedOrderReceipts.length) {
+        recordOrderReceipts(appliedOrderReceipts);
+        await enqueueCommit(saveOrdersNow);
+      }
       await saveApprovedMovementWishlist(approvedMovements);
 
       if(approvedOrders.length) {

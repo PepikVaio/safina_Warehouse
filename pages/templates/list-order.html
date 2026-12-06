@@ -1,30 +1,29 @@
 <template id="list-order">
-  <article class="user-row order-row selectable-row" tabindex="0" aria-label="Objednávka">
+  <article class="user-row order-row selectable-row" tabindex="0" aria-label="Objednávka" data-permission-click="supervisor">
     <div class="history-row-main order-row-main">
       <div class="order-row-information">
         <small class="order-row-detail" data-order-supplier></small>
         <small class="order-row-detail" data-order-internal-card></small>
         <strong class="history-row-name order-row-name" data-order-name></strong>
-        <small class="order-row-codes">
+        <small class="order-row-codes" data-permission="supervisor">
           <span data-order-naq></span><span aria-hidden="true"> | </span><span data-order-nao></span>
         </small>
-        <div class="order-row-amount">
+        <div class="order-row-amount" data-permission="supervisor">
           <span data-order-quantity></span><span aria-hidden="true"> | </span><span data-order-price></span>
         </div>
       </div>
       <div class="order-row-dates">
         <div class="order-status-line history-row-movement--out" data-order-status-line>
           <span data-order-status></span>
-          <input class="order-status-toggle" type="checkbox" data-order-status-toggle aria-label="Označit objednávku jako dodanou" />
         </div>
-        <time data-order-created></time>
+        <time data-order-created data-permission="supervisor"></time>
         <small data-order-user></small>
       </div>
     </div>
 
-    <hr class="form-section-divider order-row-divider hidden" data-order-note-divider />
+    <hr class="form-section-divider order-row-divider hidden" data-order-note-divider data-permission="supervisor"/>
 
-    <div class="order-row-bottom hidden" data-order-note-section>
+    <div class="order-row-bottom hidden" data-order-note-section data-permission="supervisor">
       <div class="order-row-note">
         <span data-order-note></span>
       </div>

@@ -94,7 +94,7 @@ input:placeholder-shown {
     padding-bottom: 9px;
 }
 
-#partForm .field input.part-order-date {
+.part-order-row .field input.part-order-date {
     appearance: none;
     -webkit-appearance: none;
     box-sizing: border-box;
@@ -109,7 +109,7 @@ input:placeholder-shown {
     line-height: 20px;
 }
 
-#partForm .field input.part-order-date::-webkit-date-and-time-value {
+.part-order-row .field input.part-order-date::-webkit-date-and-time-value {
     height: 1.5em;
     line-height: 1.5em;
 }

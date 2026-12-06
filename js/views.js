@@ -762,22 +762,118 @@ function orderFromKey(key) {
   return Number.isInteger(index)?orderItems[index]||null:null;
 }
 
+function orderReceiptReference(item) {
+  return item?.id?`id:${item.id}`:`legacy:${legacyOrderDeleteKey(item)}`;
+}
+
+function orderFromReceiptReference(reference) {
+  const value=String(reference||"");
+  if(value.startsWith("id:")) {
+    const id=value.slice(3);
+    return orderItems.find(item=>String(item.id)===id)||null;
+  }
+  if(value.startsWith("legacy:")) {
+    const key=value.slice(7);
+    return orderItems.find(item=>!item.id&&legacyOrderDeleteKey(item)===key)||null;
+  }
+  return null;
+}
+
+function orderReceiptRemaining(item) {
+  const ordered=Number(item?.qty);
+  if(!Number.isInteger(ordered)||ordered<1) return 0;
+  return Math.max(0,ordered-(Number(item.receivedQty)||0));
+}
+
+function recordOrderReceipts(receipts) {
+  const totals=new Map();
+  receipts.filter(receipt=>receipt.source==="order"&&receipt.orderReceiptRef)
+    .forEach(receipt=>{
+      const reference=String(receipt.orderReceiptRef);
+      const entry=totals.get(reference)||{
+        qty:0,unit:receipt.unit||"ks",at:receipt.requestedAt||receipt.at||new Date().toISOString()
+      };
+      entry.qty+=Number(receipt.qty)||0;
+      if(receipt.requestedAt||receipt.at) entry.at=receipt.requestedAt||receipt.at;
+      totals.set(reference,entry);
+    });
+  if(!totals.size) return false;
+
+  totals.forEach((received,reference)=>{
+    const order=orderFromReceiptReference(reference);
+    if(!order) return;
+    const ordered=Number(order.qty)||0;
+    const totalReceived=(Number(order.receivedQty)||0)+received.qty;
+    order.receivedQty=totalReceived;
+    if(totalReceived>=ordered) {
+      order.received=true;
+      order.deliveredAt=received.at;
+      return;
+    }
+
+    const date=new Date(received.at);
+    const dateLabel=Number.isNaN(date.getTime())?today():date.toLocaleDateString("cs-CZ");
+    const receiptNote=`${dateLabel}: naskladněno ${received.qty} ${received.unit}`;
+    order.note=[String(order.note||"").trim(),receiptNote].filter(Boolean).join("\n");
+  });
+  renderOrders();
+  return true;
+}
+
 function orderDateLabel(value) {
   if(!value) return "—";
   const date=new Date(value);
   return Number.isNaN(date.getTime())?"—":date.toLocaleDateString("cs-CZ");
 }
 
+function dateOneMonthAfter(value=new Date()) {
+  const date=value instanceof Date
+    ?new Date(value.getTime())
+    :new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(value||""))?`${value}T12:00:00`:value||Date.now());
+  if(Number.isNaN(date.getTime())) return dateOneMonthAfter(new Date());
+  const year=date.getFullYear();
+  const month=date.getMonth()+1;
+  const day=date.getDate();
+  const target=new Date(year,month,1);
+  target.setDate(Math.min(day,new Date(target.getFullYear(),target.getMonth()+1,0).getDate()));
+  return `${target.getFullYear()}-${String(target.getMonth()+1).padStart(2,"0")}-${String(target.getDate()).padStart(2,"0")}`;
+}
+
+function orderIsOverdue(item,now=new Date()) {
+  if(item.received) return false;
+  const expected=String(item.expectedAt||"").slice(0,10);
+  const match=expected.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!match) return false;
+  const due=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return due<today;
+}
+
+function orderPartiallyReceived(item) {
+  const ordered=Number(item.qty);
+  const received=Number(item.receivedQty)||0;
+  return !item.received&&Number.isFinite(ordered)&&ordered>0&&received>0&&received<ordered;
+}
+
+function orderStatusLabel(item) {
+  if(item.received) return "Dodáno";
+  if(orderPartiallyReceived(item)) return "Částečné dodání…!";
+  const hasNaq=Boolean(partOrderCodeDigits(item.naq));
+  const hasQuantity=Number.isFinite(Number(item.qty))&&Number(item.qty)>0;
+  if(!hasNaq||!hasQuantity) return "Čeká se na poptávku…";
+  if(!partOrderCodeDigits(item.nao)) return "Čeká se na objednávku…";
+  return "Čeká se na dodání…";
+}
+
 function setOrderRowStatus(row,item) {
-  const checkbox=row.querySelector("[data-order-status-toggle]");
-  if(!checkbox) return;
   const delivered=Boolean(item.received);
-  checkbox.checked=delivered;
-  checkbox.setAttribute("aria-label",delivered?"Objednávka dodána. Zrušit označení dodání.":"Označit objednávku jako dodanou");
-  const statusLine=checkbox.closest("[data-order-status-line]");
-  statusLine.classList.toggle("history-row-movement--in",delivered);
-  statusLine.classList.toggle("history-row-movement--out",!delivered);
-  row.querySelector("[data-order-status]").textContent=delivered?"Dodáno":"Čeká na dodání";
+  const partial=orderPartiallyReceived(item);
+  const statusLine=row.querySelector("[data-order-status-line]");
+  statusLine?.classList.toggle("history-row-movement--in",delivered);
+  statusLine?.classList.toggle("history-row-movement--out",!delivered&&!partial);
+  statusLine?.classList.toggle("order-status-line--partial",partial);
+  const status=row.querySelector("[data-order-status]");
+  if(status) status.textContent=orderStatusLabel(item);
   const deliveryDate=row.querySelector("[data-order-expected]");
   if(deliveryDate) deliveryDate.textContent=orderDateLabel(delivered?item.deliveredAt:item.expectedAt);
 }
@@ -795,13 +891,18 @@ function renderOrders() {
   const partsById=new Map(parts.map(part=>[String(part.id),part]));
   const ordersPeriod=appliedFilterValue("ordersPeriodFilter");
   const ordersDelivery=appliedFilterValue("ordersDeliveryFilter");
+  const deliveryMatches=item=>{
+    if(ordersDelivery==="all") return true;
+    if(ordersDelivery==="delivered") return Boolean(item.received);
+    if(ordersDelivery==="pending") return !item.received;
+    if(ordersDelivery==="overdue") return orderIsOverdue(item,now);
+    return true;
+  };
   const items=orderItems
     .map((item,index)=>({item,index}))
     .sort((a,b)=>String(b.item.at||"").localeCompare(String(a.item.at||"")))
     .filter(({item})=>matchesListSearch(query,item,partsById.get(String(item.partId))))
-    .filter(({item})=>historyDateMatches(item.at,ordersPeriod,now)&&
-      (ordersDelivery==="all"||(ordersDelivery==="delivered"?Boolean(item.received):!item.received))
-    );
+    .filter(({item})=>historyDateMatches(item.at,ordersPeriod,now)&&deliveryMatches(item));
 
   renderListInBatches(list,items,({item,index})=>{
     const row=template.content.firstElementChild.cloneNode(true);
@@ -835,23 +936,10 @@ function renderOrders() {
 let lastOrderListTap={key:null,at:0};
 
 function handleOrderListClick(event) {
-  const statusCheckbox=event.target.closest("[data-order-status-toggle]");
-  if(statusCheckbox) {
-    event.stopPropagation();
-    const row=statusCheckbox.closest("[data-order-key]");
-    const item=orderFromKey(row?.dataset.orderKey);
-    if(!item) return;
-    item.received=statusCheckbox.checked;
-    item.deliveredAt=item.received?new Date().toISOString():"";
-    setOrderRowStatus(row,item);
-    queueOrderSave();
-    if(appliedFilterValue("ordersDeliveryFilter")!=="all") renderOrders();
-    return;
-  }
   const row=event.target.closest("[data-order-key]");
   if(row) {
     if(isMobileDevice()) {
-      openOrderDetail(row.dataset.orderKey);
+      if(canOpenListRow(row)) openOrderDetail(row.dataset.orderKey);
       return;
     }
     selectOrderRow(row);
@@ -860,7 +948,7 @@ function handleOrderListClick(event) {
     const now=Date.now();
     if(lastOrderListTap.key===key&&now-lastOrderListTap.at<LIST_DOUBLE_CLICK_MS) {
       lastOrderListTap={key:null,at:0};
-      openOrderDetail(row.dataset.orderKey);
+      if(canOpenListRow(row)) openOrderDetail(row.dataset.orderKey);
     } else {
       lastOrderListTap={key,at:now};
     }
@@ -870,7 +958,7 @@ function handleOrderListClick(event) {
 function handleOrderListKeydown(event) {
   if(!["Enter"," ","ArrowLeft","ArrowRight","ArrowDown","ArrowUp"].includes(event.key)) return;
   const row=event.target.closest(".order-row[data-order-key], .order-row-desktop[data-order-key]");
-  if(!row||event.target.closest("button, [data-order-status-toggle]")) return;
+  if(!row||event.target.closest("button")) return;
   if(!isMobileDevice()&&row.matches("tr.order-row-desktop")&&
     ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) {
     const nextCell=adjacentDesktopTableCell(row,event.key);
@@ -889,7 +977,7 @@ function handleOrderListKeydown(event) {
     if(next) selectOrderRow(next);
     return;
   }
-  openOrderDetail(row.dataset.orderKey);
+  if(canOpenListRow(row)) openOrderDetail(row.dataset.orderKey);
 }
 
 function selectOrderRow(row) {
@@ -967,12 +1055,15 @@ async function saveOrderDetail(event) {
   const previous=JSON.parse(JSON.stringify(item));
   const date=line.querySelector("[data-part-order-date]").value;
   const supplierName=line.querySelector("[data-part-order-supplier]").value.trim();
+  const nextNaq=partOrderCodeDigits(line.querySelector("[data-part-order-naq]").value);
+  const startsDeliveryTerm=Boolean(nextNaq)&&(!partOrderCodeDigits(item.naq)||!item.expectedAt);
   const supplierChanged=supplierName!==String(item.supplier||"").trim();
+  const orderAt=date?new Date(`${date}T12:00:00`).toISOString():item.at;
   const sourcePart=parts.find(part=>String(part.id)===String(item.partId));
   const selectedSupplier=(sourcePart?.suppliers||[])
     .find(supplier=>String(supplier.name||"").trim()===supplierName);
   Object.assign(item,{
-    naq:partOrderCodeDigits(line.querySelector("[data-part-order-naq]").value),
+    naq:nextNaq,
     nao:partOrderCodeDigits(line.querySelector("[data-part-order-nao]").value),
     supplier:supplierName,
     ...(supplierChanged?{
@@ -980,7 +1071,8 @@ async function saveOrderDetail(event) {
       currency:selectedSupplier?.currency||""
     }:{}),
     qty:qtyValue?Number(qtyValue):"",
-    at:date?new Date(`${date}T12:00:00`).toISOString():item.at,
+    at:orderAt,
+    expectedAt:startsDeliveryTerm?dateOneMonthAfter(new Date()):item.expectedAt||"",
     note:line.querySelector("[data-part-order-note]").value.trim()
   });
 
@@ -1001,6 +1093,8 @@ async function saveOrderDetail(event) {
 async function deleteOrderDetail() {
   const item=orderFromKey(currentOrderDetailKey);
   if(!item) return;
+  const partName=item.partName||parts.find(part=>String(part.id)===String(item.partId))?.name||"objednávku";
+  if(!confirm(`Opravdu smazat objednávku „${partName}“?`)) return;
   const previousIndex=orderItems.indexOf(item);
   const legacyKey=legacyOrderDeleteKey(item);
   if(item.id) orderDeletedIds.add(item.id);
@@ -1131,6 +1225,9 @@ async function deleteWishlistDetail() {
   const partId=currentWishlistDetailPartId;
   const button=$("deleteWishlistDetail");
   if(!partId||!button) return;
+  const part=parts.find(item=>String(item.id)===partId);
+  const partName=part?.name||$("wishlistDetailTitle")?.textContent||"položku";
+  if(!confirm(`Opravdu smazat „${partName}“ z Wishlistu?`)) return;
 
   const previousItems=wishlistItems;
   const previousDeletedParts=new Set(wishlistDeletedPartIds);

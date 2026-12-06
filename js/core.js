@@ -161,6 +161,11 @@ function hasRoleAtLeast(requiredRole) {
   return userRank!==-1&&requiredRank!==-1&&userRank<=requiredRank;
 }
 
+function canOpenListRow(row) {
+  const requiredRole=row?.dataset.permissionClick;
+  return !requiredRole||hasRoleAtLeast(requiredRole);
+}
+
 function hasPermission(permission) {
   if(!hasActiveAccess()) return false;
   switch(permission) {

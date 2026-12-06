@@ -15,10 +15,10 @@
 
   <template data-dialog-footer="split">
     <div data-footer-left>
-      <button class="btn btn-remove btn-with-icon delete-part-button btn-icon-only" id="deleteWishlistDetail"
-        type="button" aria-label="Smazat položku Wishlistu" title="Smazat položku Wishlistu"></button>
-      <button class="btn btn-light btn-with-icon wishlist-detail-save btn-icon-only" id="saveWishlistDetail"
-        type="button" aria-label="Uložit změny Wishlistu" title="Uložit změny Wishlistu"></button>
+      <button data-permission="write" class="btn btn-light btn-with-icon wishlist-detail-save btn-icon-only" id="saveWishlistDetail"
+        type="button" aria-label="Uložit změny wishlistu" title="Uložit změny wishlistu"></button>
+      <button data-permission="admin" class="btn btn-remove btn-with-icon delete-part-button btn-icon-only" id="deleteWishlistDetail"
+        type="button" aria-label="Smazat položku wishlistu" title="Smazat položku wishlistu"></button>
     </div>
     <div data-footer-right>
       <button class="btn btn-light" id="closeWishlistDetailFooter" data-close-dialog="wishlistDetailDialog" type="button">Zavřít</button>

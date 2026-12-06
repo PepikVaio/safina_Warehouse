@@ -516,12 +516,6 @@ function addToOrders() {
   }
 
   const now=new Date();
-  const monthAfter=new Date(now.getFullYear(),now.getMonth()+1,1);
-  monthAfter.setDate(Math.min(
-    now.getDate(),
-    new Date(monthAfter.getFullYear(),monthAfter.getMonth()+1,0).getDate()
-  ));
-  const expectedAt=`${monthAfter.getFullYear()}-${String(monthAfter.getMonth()+1).padStart(2,"0")}-${String(monthAfter.getDate()).padStart(2,"0")}`;
   const user=`${currentUser.firstName} ${currentUser.lastName}`;
   const id=crypto.randomUUID?.()||"O-"+Date.now()+"-"+Math.random().toString(16).slice(2);
   const suppliers=(part.suppliers||[]).map(supplier=>({...supplier}));
@@ -541,7 +535,7 @@ function addToOrders() {
     internalCard:part.internalCard||"",
     price:firstSupplier.price||"",
     currency:firstSupplier.currency||"",
-    expectedAt,
+    expectedAt:"",
     received:false,
     note:""
   };
