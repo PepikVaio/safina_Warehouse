@@ -86,13 +86,11 @@
     overscroll-behavior: contain;
 }
 
-#issueForm,
-#receiptForm {
+#movementForm {
     gap: 16px;
 }
 
-#issueForm > .dialog-footer,
-#receiptForm > .dialog-footer {
+#movementForm > .dialog-footer {
     margin-top: 0;
 }
 

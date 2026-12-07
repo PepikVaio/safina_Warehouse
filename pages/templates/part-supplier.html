@@ -16,7 +16,11 @@
       <input data-supplier-part-number placeholder="Objednací číslo" aria-label="Objednací číslo" />
       <input data-supplier-price type="number" inputmode="decimal" min="0" step="any" placeholder="Cena"
         aria-label="Cena" />
-      <input data-supplier-currency type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Měna" aria-label="Měna" />
+      <div class="native-select-wrap supplier-currency-select-wrap">
+        <select data-supplier-currency aria-label="Měna"></select>
+        <span class="native-select-placeholder" data-select-placeholder data-placeholder="Měna"
+          aria-hidden="true">Měna</span>
+      </div>
     </div>
     <input data-supplier-website type="url" inputmode="url" placeholder="https://…"
       aria-label="Internetová stránka dodavatele" />

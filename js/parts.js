@@ -285,6 +285,7 @@ function populatePartCatalogFields(part=null) {
     a.textContent.localeCompare(b.textContent,"cs-CZ",{sensitivity:"base"})
   ));
   if(selectedTypeOption) typeSelect.value=selectedTypeOption;
+  else typeSelect.selectedIndex=-1;
   updatePartCatalogPlaceholder("partType");
 }
 
@@ -323,6 +324,42 @@ function populateSupplierNameSelect(select,selectedName="") {
   updateSelectPlaceholder(select);
 }
 
+function populateSupplierCurrencySelect(select,selectedCurrency="") {
+  if(!select) return;
+  const currencies=Array.isArray(catalogsData?.currencies)?catalogsData.currencies:[];
+  const values=[...new Set(currencies.map(currency=>
+    typeof currency==="string"?currency.trim():String(currency?.name||"").trim()
+  ).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
+  if(selectedCurrency&&!values.includes(selectedCurrency)) values.push(selectedCurrency);
+  values.sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
+  select.replaceChildren(...values.map(value=>new Option(value,value)));
+  if(selectedCurrency) select.value=selectedCurrency;
+  if(!selectedCurrency||!select.value) select.selectedIndex=-1;
+  updateSelectPlaceholder(select);
+  select.onchange=()=>updateSelectPlaceholder(select);
+}
+
+function populatePartUnitSelect(select,selectedUnit="") {
+  if(!select) return;
+  const units=Array.isArray(catalogsData?.units)?catalogsData.units:[];
+  const values=[...new Set(units.map(unit=>
+    typeof unit==="string"?unit.trim():String(unit?.name||"").trim()
+  ).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
+  if(selectedUnit&&!values.includes(selectedUnit)) values.push(selectedUnit);
+  values.sort((a,b)=>a.localeCompare(b,"cs-CZ",{sensitivity:"base"}));
+  select.replaceChildren(...values.map(value=>new Option(value,value)));
+  if(selectedUnit) select.value=selectedUnit;
+  if(!selectedUnit||!select.value) select.selectedIndex=-1;
+  updateSelectPlaceholder(select);
+  select.onchange=()=>{
+    updateSelectPlaceholder(select);
+    $("partLocations")?.querySelectorAll("[data-location-unit]").forEach(otherSelect=>{
+      if(otherSelect===select) return;
+      populatePartUnitSelect(otherSelect,select.value);
+    });
+  };
+}
+
 function catalogSupplierContact(name) {
   const supplier=supplierCatalogEntries().find(item=>normalizedCatalogKey(item.name)===normalizedCatalogKey(name));
   if(!supplier) return "";
@@ -339,6 +376,7 @@ function normalizeSupplierWebsite(value) {
 
 function fillSupplierRow(row,s={}) {
   populateSupplierNameSelect(row.querySelector("[data-supplier-name]"),s.name||"");
+  populateSupplierCurrencySelect(row.querySelector("[data-supplier-currency]"),s.currency||"");
   row.querySelector("[data-supplier-contact]").value=String(s.contact||catalogSupplierContact(s.name||""))
     .split(",")
     .map(contact=>contact.trim())
@@ -346,7 +384,6 @@ function fillSupplierRow(row,s={}) {
     .join(", ");
   row.querySelector("[data-supplier-part-number]").value=s.partNumber||"";
   row.querySelector("[data-supplier-price]").value=s.price||"";
-  row.querySelector("[data-supplier-currency]").value=s.currency||"";
   row.querySelector("[data-supplier-website]").value=s.website||"";
 }
 
@@ -509,16 +546,16 @@ function fillPartLocationRow(row,location={}) {
   }
   if(box) box.value=location.box||"";
   if(qty) qty.value=location.qty??"";
-  if(unit) unit.value=location.unit||"";
+  if(unit) populatePartUnitSelect(unit,location.unit||"");
 }
 
 function wirePartLocationRow(row) {
   const remove=row.querySelector(".part-location-remove");
-  const unitInput=row.querySelector("[data-location-unit]");
-  if(unitInput) unitInput.oninput=event=>{
-    const unit=event.currentTarget.value;
-    $("partLocations").querySelectorAll("[data-location-unit]").forEach(input=>{
-      if(input!==event.currentTarget) input.value=unit;
+  const unitSelect=row.querySelector("[data-location-unit]");
+  if(unitSelect) unitSelect.onchange=()=>{
+    updateSelectPlaceholder(unitSelect);
+    $("partLocations").querySelectorAll("[data-location-unit]").forEach(otherSelect=>{
+      if(otherSelect!==unitSelect) populatePartUnitSelect(otherSelect,unitSelect.value);
     });
   };
   if(remove) remove.onclick=()=>{
@@ -556,6 +593,7 @@ function clonePartLocationRow(list) {
   const row=rowTemplate?.content?.firstElementChild?.cloneNode(true);
   if(!row) return null;
   populatePartLocationRackSelect(row.querySelector("[data-location-rack]"));
+  populatePartUnitSelect(row.querySelector("[data-location-unit]"));
   return row;
 }
 

@@ -288,33 +288,15 @@ function bind() {
   moveMobileNavIndicator("stock");
 
   // Příjem a výdej
-  on("receiptDialog","close",()=>{movementReturnToScanner=false;movementSource="";movementOrderRef="";});
-  on("issueDialog","close",()=>{movementReturnToScanner=false;movementSource="";movementOrderRef="";});
-
-  ["in","out"].forEach(mode=>{
-    const form=movementElement("form",mode);
-    const part=movementElement("part",mode);
-    const location=movementElement("location",mode);
-
-    if(form) {
-      form.addEventListener("submit",e=>saveMovement(e,mode));
-    }
-
-    if(part) {
-      part.addEventListener("change",()=>{
-        if(mode==="in") {
-          $("receiptQty").value="";
-          $("receiptNewLocationSectionHost")?.replaceChildren();
-          $("receiptNewLocationSectionHost")?.classList.add("hidden");
-        }
-        updateMovementLocations(mode);
-      });
-    }
-
-    if(location) {
-      location.addEventListener("change",()=>updateMovementEntryFields(mode));
-    }
+  on("movementDialog","close",()=>{movementReturnToScanner=false;movementSource="";movementOrderRef="";});
+  on("movementForm","submit",e=>saveMovement(e,movementMode));
+  on("movementPart","change",()=>{
+    $("movementQty").value="";
+    $("movementNewLocationSectionHost")?.replaceChildren();
+    $("movementNewLocationSectionHost")?.classList.add("hidden");
+    updateMovementLocations(movementMode);
   });
+  on("movementLocation","change",()=>updateMovementEntryFields(movementMode));
 
   // Detail dílu
   on("detailDialog","close",reopenNotificationsAfterDetail);

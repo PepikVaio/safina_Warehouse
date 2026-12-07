@@ -14,7 +14,9 @@ const CATALOG_MANAGER_CATEGORIES={
   devices:{label:"Zařízení",kind:"device"},
   types:{label:"Typy",kind:"type"},
   suppliers:{label:"Dodavatelé",kind:"supplier"},
-  racks:{label:"Regály",kind:"text"}
+  racks:{label:"Regály",kind:"text"},
+  currencies:{label:"Měny",kind:"text"},
+  units:{label:"Jednotky",kind:"text"}
 };
 
 function catalogManagerCategory() {
@@ -327,12 +329,14 @@ function buildCatalogReferenceChanges() {
     costCenters:new Map(),
     devices:new Map(),
     racks:new Map(),
+    currencies:new Map(),
+    units:new Map(),
     supplierNames:new Map(),
     supplierContacts:new Map(),
     types:[]
   };
 
-  for(const key of ["costCenters","devices","racks"]) {
+  for(const key of ["costCenters","devices","racks","currencies","units"]) {
     const original=catalogsData[key]||[];
     const entries=catalogManagerDraft[key]||[];
     const sources=catalogManagerSourceIndexes?.[key]||[];
@@ -458,7 +462,7 @@ function buildCatalogReferenceChanges() {
 }
 
 function addRestoredCatalogReferenceChanges(changes) {
-  for(const key of ["costCenters","devices","racks"]) {
+  for(const key of ["costCenters","devices","racks","currencies","units"]) {
     (catalogManagerDraft?.[key]||[]).forEach(entry=>{
       const name=catalogManagerName(entry,key);
       if(name) changes[key].set(normalizedCatalogKey(markedDeletedCatalogValue(name)),name);
@@ -556,6 +560,9 @@ function updateDelimitedCatalogField(part,arrayKey,textKey,map) {
 
 function updateSupplierReference(supplier,changes) {
   let changed=false;
+  const oldCurrency=String(supplier.currency||"").trim();
+  const newCurrency=catalogValueAfterChange(oldCurrency,changes.currencies);
+  if(newCurrency!==oldCurrency) { supplier.currency=newCurrency; changed=true; }
   const oldName=String(supplier.name||"").trim();
   const newName=catalogValueAfterChange(oldName,changes.supplierNames);
   if(newName!==oldName) { supplier.name=newName; changed=true; }
@@ -597,6 +604,9 @@ function updatePartFromCatalogChanges(part,changes) {
   let changed=false;
   changed=updateDelimitedCatalogField(part,"costCenters","costCenter",changes.costCenters)||changed;
   changed=updateDelimitedCatalogField(part,"machines","machine",changes.devices)||changed;
+  const oldUnit=String(part.unit||"").trim();
+  const newUnit=catalogValueAfterChange(oldUnit,changes.units);
+  if(newUnit!==oldUnit) { part.unit=newUnit; changed=true; }
 
   const updatedType=updatedTypeReference(part.type,part.internalCard,changes);
   if(updatedType.type!==String(part.type||"").trim()) { part.type=updatedType.type; changed=true; }
@@ -615,6 +625,9 @@ function updatePartFromCatalogChanges(part,changes) {
       const oldRack=String(location.rack||"").trim();
       const newRack=catalogRackValueAfterChange(oldRack,changes.racks);
       if(newRack!==oldRack) { location.rack=newRack; changed=true; }
+      const oldUnit=String(location.unit||"").trim();
+      const newUnit=catalogValueAfterChange(oldUnit,changes.units);
+      if(newUnit!==oldUnit) { location.unit=newUnit; changed=true; }
     });
   }
   return changed;
@@ -623,6 +636,8 @@ function updatePartFromCatalogChanges(part,changes) {
 function updateOrderReference(item,changes,oldParts,nextParts) {
   const next=JSON.parse(JSON.stringify(item));
   if(typeof next.supplier==="string") next.supplier=catalogValueAfterChange(next.supplier,changes.supplierNames);
+  if(typeof next.currency==="string") next.currency=catalogValueAfterChange(next.currency,changes.currencies);
+  if(typeof next.unit==="string") next.unit=catalogValueAfterChange(next.unit,changes.units);
   if(Array.isArray(next.suppliers)) next.suppliers.forEach(supplier=>updateSupplierReference(supplier,changes));
   const oldPart=oldParts.find(part=>part.id===next.partId);
   const updatedPart=nextParts.find(part=>part.id===next.partId);
@@ -634,8 +649,11 @@ function updateOrderReference(item,changes,oldParts,nextParts) {
 
 function updateMovementRequestReference(request,changes,oldParts,nextParts) {
   const next=JSON.parse(JSON.stringify(request));
+  if(typeof next.currency==="string") next.currency=catalogValueAfterChange(next.currency,changes.currencies);
+  if(typeof next.unit==="string") next.unit=catalogValueAfterChange(next.unit,changes.units);
   if(next.location&&typeof next.location==="object") {
     next.location.rack=catalogRackValueAfterChange(next.location.rack||"",changes.racks);
+    if(typeof next.location.unit==="string") next.location.unit=catalogValueAfterChange(next.location.unit,changes.units);
   }
   if(typeof next.supplier==="string") next.supplier=catalogValueAfterChange(next.supplier,changes.supplierNames);
   if(Array.isArray(next.suppliers)) next.suppliers.forEach(supplier=>updateSupplierReference(supplier,changes));
@@ -659,9 +677,12 @@ function updateHistoryLocationText(value,rackChanges) {
 
 function updateHistoryReference(item,changes) {
   const next=JSON.parse(JSON.stringify(item));
+  if(typeof next.currency==="string") next.currency=catalogValueAfterChange(next.currency,changes.currencies);
+  if(typeof next.unit==="string") next.unit=catalogValueAfterChange(next.unit,changes.units);
   if(typeof next.location==="string") next.location=updateHistoryLocationText(next.location,changes.racks);
   else if(next.location&&typeof next.location==="object") {
     next.location.rack=catalogValueAfterChange(next.location.rack||"",changes.racks);
+    if(typeof next.location.unit==="string") next.location.unit=catalogValueAfterChange(next.location.unit,changes.units);
   }
   return next;
 }
@@ -697,10 +718,21 @@ function refreshPartCatalogSelects(changes=null) {
       populateSupplierNameSelect(select,supplier.name);
       const contactInput=row?.querySelector("[data-supplier-contact]");
       if(contactInput) contactInput.value=supplier.contact;
+      const currencySelect=row?.querySelector("[data-supplier-currency]");
+      if(currencySelect) {
+        const currency=changes
+          ?catalogValueAfterChange(currencySelect.value,changes.currencies)
+          :currencySelect.value;
+        populateSupplierCurrencySelect(currencySelect,currency);
+      }
     });
     document.querySelectorAll("#partLocations [data-location-rack]").forEach(select=>{
       const rack=changes?catalogValueAfterChange(select.value,changes.racks):select.value;
       populatePartLocationRackSelect(select,rack);
+    });
+    document.querySelectorAll("#partLocations [data-location-unit]").forEach(select=>{
+      const unit=changes?catalogValueAfterChange(select.value,changes.units):select.value;
+      populatePartUnitSelect(select,unit);
     });
     refreshPartOrderSupplierOptions();
   }
@@ -721,9 +753,11 @@ async function saveCatalogManager() {
   nextParts.forEach(part=>updatePartFromCatalogChanges(part,changes));
   const partsChanged=JSON.stringify(nextParts)!==JSON.stringify(parts);
   const hasSupplierReferences=changes.supplierNames.size||changes.supplierContacts.size;
-  const hasOrderReferences=hasSupplierReferences||changes.types.some(change=>change.oldCard!==change.newCard);
+  const hasCurrencyReferences=changes.currencies.size>0;
+  const hasUnitReferences=changes.units.size>0;
+  const hasOrderReferences=hasSupplierReferences||hasCurrencyReferences||hasUnitReferences||changes.types.some(change=>change.oldCard!==change.newCard);
   const hasRequestReferences=hasOrderReferences||changes.racks.size>0;
-  const nextHistory=changes.racks.size
+  const nextHistory=changes.racks.size||hasCurrencyReferences||hasUnitReferences
     ?historyItems.map(item=>updateHistoryReference(item,changes))
     :historyItems;
   const historyChanged=JSON.stringify(nextHistory)!==JSON.stringify(historyItems);

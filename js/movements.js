@@ -1,24 +1,17 @@
 function movementElement(name, mode=movementMode) {
-  const prefix = mode === "in" ? "receipt" : "issue";
-
-  const suffix = {
-    dialog: "Dialog",
-    form: "Form",
-    part: "Part",
-    partId: "PartId",
-    location: "Location",
-    newLocationFields: "NewLocationFields",
-    rack: "NewRack",
-    box: "NewBox",
-    qty: "Qty",
-    unit: "Unit",
-    error: "Error",
-    cancel: "Cancel",
-    submit: "Submit"
+  const ids={
+    dialog:"movementDialog",
+    form:"movementForm",
+    part:"movementPart",
+    partId:"movementPartId",
+    location:"movementLocation",
+    qty:"movementQty",
+    unit:"movementUnit",
+    error:"movementError",
+    cancel:"movementCancel",
+    submit:"movementSubmit"
   };
-
-  const ending = suffix[name];
-  return ending ? $(`${prefix}${ending}`) : null;
+  return ids[name]?$(ids[name]):null;
 }
 
 let movementReturnToScanner=false;
@@ -45,19 +38,20 @@ function resumeScannerAfterMovement(message) {
 }
 
 function updateReceiptLocationRemoveButtons() {
-  const rows=[...($("receiptLocationFields")?.children||[])];
+  const rows=[...($("movementLocationFields")?.children||[])];
   rows.forEach(row=>{
     const button=row.querySelector(".part-location-remove");
     if(!button) return;
     const hideButton=rows.length<=1;
     button.classList.toggle("hidden",hideButton);
+    row.querySelector("[data-location-place]")?.classList.toggle("has-hidden-remove",hideButton);
     button.disabled=hideButton;
     button.tabIndex=hideButton?-1:0;
   });
 }
 
 function mountReceiptNewLocationSection() {
-  const host=$("receiptNewLocationSectionHost");
+  const host=$("movementNewLocationSectionHost");
   if(!host||host.firstElementChild) return;
 
   const sectionTemplate=$(host.dataset.sectionTemplate);
@@ -65,10 +59,10 @@ function mountReceiptNewLocationSection() {
   if(!section) throw new Error("Chybí šablona nového umístění.");
   section.querySelector("[data-location-section-title]").textContent="Nové umístění";
   const list=section.querySelector("[data-location-list]");
-  list.id="receiptLocationFields";
+  list.id="movementLocationFields";
   list.classList.add("receipt-location-fields");
   const addButton=section.querySelector("[data-add-location]");
-  addButton.id="receiptAddLocation";
+  addButton.id="movementAddLocation";
   addButton.addEventListener("click",addReceiptLocationRow);
   host.append(section);
   addReceiptLocationRow();
@@ -84,7 +78,7 @@ function wireReceiptLocationRemoveButton(row) {
 }
 
 function addReceiptLocationRow() {
-  const host=$("receiptLocationFields");
+  const host=$("movementLocationFields");
   const row=clonePartLocationRow(host);
   if(!host||!row) return;
 
@@ -98,7 +92,7 @@ function addReceiptLocationRow() {
   qtyInput.required=true;
   unitInput.required=true;
   const selectedPart=parts.find(part=>part.id===movementElement("part","in").value);
-  unitInput.value=selectedPart?partUnit(selectedPart):"";
+  populatePartUnitSelect(unitInput,selectedPart?partUnit(selectedPart):"");
   row.querySelector("[data-location-place-label]")?.classList.add("hidden");
 
   rackInput.required=false;
@@ -121,12 +115,12 @@ function updateMovementEntryFields(mode=movementMode) {
   const unitInput=movementElement("unit",mode);
 
   if(mode==="in") {
-    const existingHost=$("receiptExistingQuantityHost");
-    const newLocationHost=$("receiptNewLocationSectionHost");
+    const existingHost=$("movementExistingQuantityHost");
+    const newLocationHost=$("movementNewLocationSectionHost");
     const hasExistingSelection=!!locationSelect?.value&&locationSelect.value!=="new";
 
     existingHost?.classList.toggle("hidden",isNewLocation||!hasExistingSelection);
-    existingHost?.querySelectorAll("input").forEach(input=>{
+    existingHost?.querySelectorAll("input, select").forEach(input=>{
       input.required=hasExistingSelection;
     });
     if(isNewLocation) {
@@ -136,13 +130,20 @@ function updateMovementEntryFields(mode=movementMode) {
       newLocationHost?.replaceChildren();
       newLocationHost?.classList.add("hidden");
     }
+  } else {
+    $("movementExistingQuantityHost")?.classList.remove("hidden");
+    $("movementExistingQuantityHost")?.querySelectorAll("input, select").forEach(input=>{
+      input.required=true;
+    });
+    $("movementNewLocationSectionHost")?.replaceChildren();
+    $("movementNewLocationSectionHost")?.classList.add("hidden");
   }
 
-  if(unitInput&&mode==="in"&&!isNewLocation) {
-    const location=!isNewLocation&&p&&locationSelect?.value!==""
+  if(unitInput&&!isNewLocation) {
+    const location=p&&locationSelect?.value!==""
       ?p.locations?.[Number(locationSelect.value)]
       :null;
-    unitInput.value=p?(location?.unit||partUnit(p)):"";
+    populatePartUnitSelect(unitInput,p?(location?.unit||partUnit(p)):"");
   }
 }
 
@@ -194,8 +195,8 @@ function updateMovementLocations(mode=movementMode) {
 
   if(mode==="in") {
     const defaultUnit=partUnit(p);
-    $("receiptLocationFields")?.querySelectorAll("[data-location-unit]")
-      .forEach(input=>{input.value=defaultUnit;});
+    $("movementLocationFields")?.querySelectorAll("[data-location-unit]")
+      .forEach(select=>populatePartUnitSelect(select,defaultUnit));
   }
 
   updateMovementEntryFields(mode);
@@ -413,7 +414,7 @@ async function saveReceiptMovements(e) {
   const error=movementElement("error","in");
   const button=movementElement("submit","in");
   const isNewLocation=locationSelect.value==="new";
-  const rows=isNewLocation?[...($("receiptLocationFields")?.children||[])]:[];
+  const rows=isNewLocation?[...($("movementLocationFields")?.children||[])]:[];
   error.textContent="";
 
   if(!part) {
@@ -424,8 +425,8 @@ async function saveReceiptMovements(e) {
   const entries=[];
   if(!isNewLocation) {
     const location=part.locations?.[Number(locationSelect.value)];
-    const qty=Number($("receiptQty").value);
-    const unit=$("receiptUnit").value.trim();
+    const qty=Number($("movementQty").value);
+    const unit=$("movementUnit").value.trim();
     if(!location) {
       error.textContent="Vyber platné umístění.";
       return;
@@ -590,10 +591,8 @@ function openMovementFromDetail(mode,source="") {
   movementMode=mode;
 
   const form=movementElement("form",mode);
-  if(mode==="in") {
-    $("receiptNewLocationSectionHost")?.replaceChildren();
-    $("receiptNewLocationSectionHost")?.classList.add("hidden");
-  }
+  $("movementNewLocationSectionHost")?.replaceChildren();
+  $("movementNewLocationSectionHost")?.classList.add("hidden");
   form.reset();
 
   movementElement("part",mode).innerHTML=
@@ -604,9 +603,12 @@ function openMovementFromDetail(mode,source="") {
 
   movementElement("part",mode).value=id;
   movementElement("error",mode).textContent="";
+  const dialog=movementElement("dialog",mode);
+  dialog.querySelector(".dialog-header .eyebrow").textContent=dialog.dataset[mode==="in"?"eyebrowIn":"eyebrowOut"]||"";
+  dialog.querySelector(".dialog-header h2").textContent=dialog.dataset[mode==="in"?"titleIn":"titleOut"]||"";
 
   updateMovementLocations(mode);
-  openDialog(movementElement("dialog",mode));
+  openDialog(dialog);
 }
 
 async function refreshMovementRequests() {

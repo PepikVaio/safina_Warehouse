@@ -1,0 +1,53 @@
+<dialog class="dialog" id="movementDialog"
+  data-eyebrow-in="PŘÍJEM MATERIÁLU"
+  data-title-in="Příjem"
+  data-eyebrow-out="VÝDEJ MATERIÁLU"
+  data-title-out="Výdej"
+>
+  <template data-dialog-header
+    data-header-eyebrow="PŘÍJEM MATERIÁLU"
+    data-header-title="Příjem"
+    data-header-subtitle-id="movementPartId"
+    data-header-close-id="closeMovementDialog"
+    data-close-dialog="movementDialog"
+  ></template>
+
+  <form id="movementForm">
+    <div class="dialog-body form-grid">
+      <label class="field full">
+        <span>Náhradní díl</span>
+        <select id="movementPart" required></select>
+      </label>
+
+      <label class="field full">
+        <span>Umístění</span>
+        <select id="movementLocation" required></select>
+      </label>
+
+      <div class="full" id="movementExistingQuantityHost">
+        <div class="part-location-quantity">
+          <div class="part-location-quantity-labels" aria-hidden="true">
+            <span>Množství *</span>
+            <span>Jednotka</span>
+          </div>
+          <input id="movementQty" type="number" inputmode="numeric" min="1" step="1" value="" placeholder="Množství" required />
+          <div class="native-select-wrap location-unit-select-wrap">
+            <select id="movementUnit" aria-label="Jednotka" required></select>
+            <span class="native-select-placeholder" data-select-placeholder aria-hidden="true">Jednotka</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Jen příjem umožňuje zadat nové umístění; používá společnou šablonu. -->
+      <div class="full hidden" id="movementNewLocationSectionHost" data-section-template="part-location"></div>
+      <p class="inline-error full" id="movementError"></p>
+    </div>
+
+    <template data-dialog-footer="right" data-footer-class="full">
+      <div data-footer-right>
+        <button class="btn btn-light" id="movementCancel" data-close-dialog="movementDialog" type="button">Zrušit</button>
+        <button class="btn btn-primary" id="movementSubmit" type="submit">Uložit</button>
+      </div>
+    </template>
+  </form>
+</dialog>

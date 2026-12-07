@@ -175,24 +175,15 @@
         if (image) image.src = "assets/images/no-image.svg";
       }
 
-      if (file.endsWith("/issue.html") || file.endsWith("/receipt.html")) {
-        const partSelect = dialog.querySelector("#issuePart, #receiptPart");
+      if (file.endsWith("/movement-stock.html")) {
+        const partSelect = dialog.querySelector("#movementPart");
         if (partSelect) partSelect.add(new Option(samplePart.name, samplePart.id, true, true));
-        const locationSelect = dialog.querySelector("#issueLocation, #receiptLocation");
+        const locationSelect = dialog.querySelector("#movementLocation");
         if (locationSelect) locationSelect.add(new Option("Regál 1B15", "location-1", true, true));
-        const quantity = dialog.querySelector("#issueQty");
+        const quantity = dialog.querySelector("#movementQty");
         if (quantity) quantity.value = "2";
-        if (file.endsWith("/receipt.html")) {
-          const templates = await getLocationTemplateContent();
-          const quantityTemplate = templates.querySelector("#partLocationQuantityTemplate");
-          const host = dialog.querySelector("#receiptLocationFields");
-          if (quantityTemplate && host) {
-            const quantityFields = quantityTemplate.content.firstElementChild.cloneNode(true);
-            quantityFields.querySelector("[data-location-qty]").value = "2";
-            quantityFields.querySelector("[data-location-unit]").value = "ks";
-            host.append(quantityFields);
-          }
-        }
+        const unit = dialog.querySelector("#movementUnit");
+        if (unit) unit.add(new Option("ks", "ks", true, true));
       }
 
       if (file.endsWith("/send-invite.html")) {

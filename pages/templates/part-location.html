@@ -21,7 +21,10 @@
               <span>Jednotka</span>
             </div>
             <input data-location-qty type="number" inputmode="numeric" min="0" step="1" placeholder="Množství" aria-label="Množství" />
-            <input data-location-unit type="text" pattern="[A-Za-zÁ-ž\s]+" placeholder="Jednotka" aria-label="Jednotka" />
+            <div class="native-select-wrap location-unit-select-wrap">
+              <select data-location-unit aria-label="Jednotka"></select>
+              <span class="native-select-placeholder" data-select-placeholder aria-hidden="true">Jednotka</span>
+            </div>
           </div>
         </div>
       </div>

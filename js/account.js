@@ -229,14 +229,14 @@ async function readJson(path,fallback) {
 
 async function localCatalogFallback() {
   if(!["localhost","127.0.0.1"].includes(location.hostname)) {
-    return {costCenters:[],devices:[],types:[],suppliers:[],racks:[]};
+    return {costCenters:[],devices:[],types:[],suppliers:[],racks:[],currencies:[],units:[]};
   }
   try {
     const response=await fetch(`catalogs.json?v=${Date.now()}`,{cache:"no-store"});
-    if(!response.ok) return {costCenters:[],devices:[],types:[],suppliers:[],racks:[]};
+    if(!response.ok) return {costCenters:[],devices:[],types:[],suppliers:[],racks:[],currencies:[],units:[]};
     return await response.json();
   } catch {
-    return {costCenters:[],devices:[],types:[],suppliers:[],racks:[]};
+    return {costCenters:[],devices:[],types:[],suppliers:[],racks:[],currencies:[],units:[]};
   }
 }
 
@@ -465,7 +465,13 @@ async function loadAll() {
     suppliers:Array.isArray(c.value.suppliers)?c.value.suppliers:[],
     racks:Array.isArray(c.value.racks)
       ?c.value.racks
-      :Array.isArray(localCatalogs.racks)?localCatalogs.racks:[]
+      :Array.isArray(localCatalogs.racks)?localCatalogs.racks:[],
+    currencies:Array.isArray(c.value.currencies)
+      ?c.value.currencies
+      :Array.isArray(localCatalogs.currencies)?localCatalogs.currencies:[],
+    units:Array.isArray(c.value.units)
+      ?c.value.units
+      :Array.isArray(localCatalogs.units)?localCatalogs.units:[]
   };
 
   if(isSupervisor()) {

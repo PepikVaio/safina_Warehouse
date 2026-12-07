@@ -23,6 +23,7 @@
 .supplier-row select,
 .part-location-fields input,
 .part-location-quantity input,
+.part-location-quantity select,
 .part-location-fields select,
 .location-row input {
     border: 1px solid #dfe5ed;
@@ -64,6 +65,7 @@ input:placeholder-shown {
 .supplier-row select,
 .part-location-fields input,
 .part-location-quantity input,
+.part-location-quantity select,
 .part-location-fields select,
 .location-row input,
 .new-location-inputs input,
@@ -84,6 +86,7 @@ input:placeholder-shown {
 .supplier-row select,
 .part-location-fields input,
 .part-location-quantity input,
+.part-location-quantity select,
 .part-location-fields select,
 .location-row input,
 .new-location-inputs input,
@@ -295,11 +298,13 @@ textarea:focus {
     color: #172033 !important;
 }
 
-.supplier-name-select-wrap .native-select-placeholder {
+.supplier-name-select-wrap .native-select-placeholder,
+.supplier-currency-select-wrap .native-select-placeholder {
     font-size: 13px !important;
 }
 
-html.mobile-device .supplier-name-select-wrap .native-select-placeholder {
+html.mobile-device .supplier-name-select-wrap .native-select-placeholder,
+html.mobile-device .supplier-currency-select-wrap .native-select-placeholder {
     font-size: 16px !important;
 }
 
@@ -307,7 +312,15 @@ html.mobile-device .supplier-name-select-wrap .native-select-placeholder {
     font-size: 13px !important;
 }
 
+.location-unit-select-wrap .native-select-placeholder {
+    font-size: 13px !important;
+}
+
 html.mobile-device .location-rack-select-wrap .native-select-placeholder {
+    font-size: 16px !important;
+}
+
+html.mobile-device .location-unit-select-wrap .native-select-placeholder {
     font-size: 16px !important;
 }
 
@@ -537,6 +550,10 @@ html.mobile-device .date-input-placeholder {
     width: 100%;
 }
 
+.part-location-place.has-hidden-remove {
+    grid-template-columns: minmax(0, calc(33.333333% - 2.666667px)) minmax(0, 1fr);
+}
+
 .part-location-quantity {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -566,6 +583,7 @@ html.mobile-device .date-input-placeholder {
 
 .part-location-fields input,
 .part-location-quantity input,
+.part-location-quantity select,
 .part-location-fields select {
     width: 100%;
     box-sizing: border-box;
