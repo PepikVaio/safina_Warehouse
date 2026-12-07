@@ -3,8 +3,6 @@
 
 let movementSavePending=false;
 let movementSaveRunning=false;
-let wishlistSavePending=false;
-let wishlistSaveRunning=false;
 let orderSavePending=false;
 let orderSaveRunning=false;
 let orderSaveTimer=null;
@@ -175,31 +173,6 @@ async function flushMovementSaves() {
   if(!movementSavePending) {
     setState(`GitHub · ${roleLabel(currentRole)}`);
   }
-}
-
-function queueWishlistSave() {
-  wishlistSavePending=true;
-  if(wishlistSaveRunning) return;
-  void flushWishlistSaves();
-}
-
-async function flushWishlistSaves() {
-  if(wishlistSaveRunning||!wishlistSavePending) return;
-
-  wishlistSaveRunning=true;
-  try {
-    while(wishlistSavePending) {
-      wishlistSavePending=false;
-      await enqueueCommit(saveWishlistNow);
-    }
-  } catch(error) {
-    wishlistSavePending=false;
-    toast(`Požadavek je v tomto zařízení, ale nepodařilo se ho uložit do sdíleného wishlistu. ${error.message}`);
-  } finally {
-    wishlistSaveRunning=false;
-  }
-
-  if(wishlistSavePending) void flushWishlistSaves();
 }
 
 async function saveWishlistNow() {
@@ -390,29 +363,44 @@ function orderItemFromRequest(request,approvedBy="") {
   return item;
 }
 
-async function saveMovementRequestsNow(change,actorRole) {
-  if(!hasActiveAccess()) throw new Error("Uživatel už nemá aktivní přístup.");
-  if(actorRole==="supervisor"&&currentMovementWorkflow()!=="approval") throw new Error("Neplatný původ požadavku.");
-  if(actorRole==="reviewer"&&!canReviewMovementRequests()) throw new Error("Uživatel nemůže tento požadavek vyřídit.");
+function syncNotificationCollections(items,sha=fileState.notifications) {
+  notificationItems=Array.isArray(items)?items:[];
+  movementRequests=notificationItems
+    .filter(isMovementNotification)
+    .map(item=>item.kind?item:{...item,kind:"movement"});
+  wishlistNotifications=notificationItems.filter(item=>item.kind==="wishlist");
+  movementRequestsRevision++;
+  fileState.notifications=sha||null;
+  updateNotificationBadge();
+}
+
+async function readNotificationFile() {
+  const current=await readJson("notifications.json",{items:[]});
+  return {
+    ...current,
+    value:{items:Array.isArray(current.value.items)?current.value.items:[]}
+  };
+}
+
+async function saveNotificationItemsNow(change,message="Aktualizace oznámení") {
   if(!hasActiveAccess()) throw new Error("Uživatel už nemá aktivní přístup.");
 
-  for(let attempt=0;attempt<4;attempt++) {
-    const current=await readJson("movement-requests.json",{items:[]});
+  for(let attempt=0;attempt<5;attempt++) {
+    const current=await readNotificationFile();
     const items=Array.isArray(current.value.items)?current.value.items:[];
     const next=change(items);
     if(JSON.stringify(next)===JSON.stringify(items)) {
-      movementRequests=items;
-      fileState.movementRequests=current.sha;
+      syncNotificationCollections(items,current.sha);
       return next;
     }
     const body={
-      message:"Aktualizace požadavků na skladový pohyb",
+      message,
       content:encodeContent(JSON.stringify({items:next},null,2)),
       branch:profile().branch||"main"
     };
     if(current.sha) body.sha=current.sha;
 
-    const response=await fetch(apiUrl("movement-requests.json",REPO_NAME),{
+    const response=await fetch(apiUrl("notifications.json",REPO_NAME),{
       method:"PUT",
       headers:apiHeaders(),
       body:JSON.stringify(body)
@@ -425,13 +413,103 @@ async function saveMovementRequestsNow(change,actorRole) {
         : result.message||`GitHub API: ${response.status}`;
       throw new Error(reason);
     }
-    movementRequests=next;
-    movementRequestsRevision++;
-    fileState.movementRequests=result.content?.sha||null;
-    updateNotificationBadge();
+    syncNotificationCollections(next,result.content?.sha||null);
     return next;
   }
-  throw new Error("Seznam požadavků mezitím změnil někdo další. Obnov stránku a zkus to znovu.");
+  throw new Error("Soubor oznámení mezitím změnil někdo další. Obnov stránku a zkus to znovu.");
+}
+
+async function saveMovementRequestsNow(change,actorRole) {
+  if(!hasActiveAccess()) throw new Error("Uživatel už nemá aktivní přístup.");
+  if(actorRole==="supervisor"&&currentRole!=="supervisor") throw new Error("Neplatný původ požadavku.");
+  if(actorRole==="reviewer"&&!canReviewMovementRequests()) throw new Error("Uživatel nemůže tento požadavek vyřídit.");
+
+  return saveNotificationItemsNow(items=>{
+    const other=items.filter(item=>!isMovementNotification(item));
+    const current=items.filter(isMovementNotification).map(item=>item.kind?item:{...item,kind:"movement"});
+    const next=change(current).map(item=>({...item,kind:item.kind||"movement"}));
+    return [...other,...next];
+  },"Aktualizace oznámení o pohybu");
+}
+
+function saveWishlistNotification(notification) {
+  return saveNotificationItemsNow(items=>[
+    ...items.filter(item=>item.id!==notification.id),
+    notification
+  ],"Nový požadavek ve Wishlistu");
+}
+
+function removeWishlistNotificationsForItems(itemsToRemove) {
+  const ids=new Set((itemsToRemove||[]).map(item=>String(item.id||"")));
+  if(!ids.size) return Promise.resolve();
+  return saveNotificationItemsNow(items=>items.filter(item=>
+    item.kind!=="wishlist"||!ids.has(String(item.wishlistItemId||""))
+  ),"Vyřízení oznámení Wishlistu");
+}
+
+async function saveSupervisorStockChanges(requests) {
+  if(!hasActiveAccess()||currentRole!=="supervisor") {
+    throw new Error("Přímý zápis pohybu je dostupný pouze supervisorovi.");
+  }
+  if(!Array.isArray(requests)||!requests.length) return;
+
+  for(let attempt=0;attempt<5;attempt++) {
+    const current=await readJson("data.json",{parts:[]});
+    const nextParts=(Array.isArray(current.value.parts)?current.value.parts:[]).map(part=>({
+      ...part,
+      locations:(part.locations||[]).map(location=>({...location}))
+    }));
+
+    for(const request of requests) {
+      const part=nextParts.find(item=>String(item.id)===String(request.partId));
+      if(!part) throw new Error(`Karta ${request.partId} už ve skladu není.`);
+      const rack=String(request.location?.rack||"");
+      const box=String(request.location?.box||"");
+      let location=part.locations.find(item=>
+        String(item.rack||"").toLocaleLowerCase("cs-CZ")===rack.toLocaleLowerCase("cs-CZ")&&
+        String(item.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
+      );
+      if(!location&&request.type==="in") {
+        location={rack,box,qty:0,unit:request.unit||partUnit(part),stockedAt:""};
+        part.locations.push(location);
+      }
+      if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
+      const qty=Number(request.qty)||0;
+      if(!Number.isInteger(qty)||qty<1) throw new Error("Požadavek obsahuje neplatné množství.");
+      if(request.type==="out"&&Number(location.qty||0)<qty) {
+        throw new Error(`Na umístění ${formatLocation(location)} už není dost kusů pro výdej ${part.name}.`);
+      }
+      location.qty=Number(location.qty||0)+(request.type==="in"?qty:-qty);
+      location.unit=request.unit||location.unit||partUnit(part);
+      if(request.type==="in") location.stockedAt=today();
+    }
+
+    const body={
+      message:"Přímý skladový pohyb supervisora",
+      content:encodeContent(JSON.stringify({parts:nextParts},null,2)),
+      branch:profile().branch||"main"
+    };
+    if(current.sha) body.sha=current.sha;
+    const response=await fetch(apiUrl("data.json",REPO_NAME),{
+      method:"PUT",
+      headers:apiHeaders(),
+      body:JSON.stringify(body)
+    });
+    const result=await response.json();
+    if(response.status===409||response.status===422) continue;
+    if(!response.ok) {
+      const reason=response.status===403
+        ? "GitHub token tohoto účtu musí mít oprávnění zapisovat do skladu."
+        : result.message||`GitHub API: ${response.status}`;
+      throw new Error(reason);
+    }
+    parts=nextParts;
+    fileState.data=result.content?.sha||null;
+    render();
+    updateUserSettings();
+    return;
+  }
+  throw new Error("Sklad mezitím změnil někdo další. Obnov data a pohyb zopakuj.");
 }
 
 async function savePushSubscriptionRecord(subscription,remove=false) {

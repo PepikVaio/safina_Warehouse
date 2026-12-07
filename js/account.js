@@ -371,11 +371,13 @@ async function loadAll() {
     wishlistItems=[];
     orderItems=[];
     movementRequests=[];
+    wishlistNotifications=[];
+    notificationItems=[];
     pushSubscriptionItems=[];
     stockLoadMessage=currentAccessStatus==="deactive"
       ? "Přístup uživatele je deaktivovaný."
       : "Přístup do skladu není aktivní.";
-    fileState={data:null,history:null,wishlist:null,orders:null,movementRequests:null,pushSubscriptions:null,catalogs:null};
+    fileState={data:null,history:null,wishlist:null,orders:null,notifications:null,pushSubscriptions:null,catalogs:null};
 
     setState(
       currentAccessStatus==="deactive"
@@ -399,12 +401,12 @@ async function loadAll() {
   render();
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
 
-  let m,ps;
+  let n,ps;
   try {
     toast("Načítám notifikace z GitHubu…",0);
-    [m,ps]=await Promise.all([
-      (canReviewMovementRequests()||isSupervisor())
-        ? readJson("movement-requests.json",{items:[]})
+    [n,ps]=await Promise.all([
+      canReviewMovementRequests()
+        ? readJson("notifications.json",{items:[]})
         : Promise.resolve({value:{items:[]},sha:null}),
       canReviewMovementRequests()
         ? readJson("push-subscriptions.json",{subscriptions:[]})
@@ -417,9 +419,8 @@ async function loadAll() {
     throw error;
   }
 
-  movementRequests=m.value.items||[];
+  syncNotificationCollections(n.value.items||[],n.sha);
   pushSubscriptionItems=Array.isArray(ps.value.subscriptions)?ps.value.subscriptions:[];
-  fileState.movementRequests=m.sha;
   fileState.pushSubscriptions=ps.sha;
   updateNotificationBadge();
   await updatePushNotificationButton();
@@ -455,7 +456,7 @@ async function loadAll() {
     }))
   }));
 
-  historyItems=h.value.items||[];
+  historyItems=(h.value.items||[]).filter(item=>item.status!=="pending");
   wishlistItems=w.value.items||[];
   orderItems=Array.isArray(o.value.items)?o.value.items:[];
   catalogsData={
@@ -474,40 +475,12 @@ async function loadAll() {
       :Array.isArray(localCatalogs.units)?localCatalogs.units:[]
   };
 
-  if(isSupervisor()) {
-    const ownName=`${currentUser.firstName} ${currentUser.lastName}`;
-    const knownRequestIds=new Set(historyItems.map(item=>item.requestId).filter(Boolean));
-    movementRequests
-      .filter(request=>request.status==="pending"&&request.type==="out"&&request.requestedBy===ownName&&!knownRequestIds.has(request.id))
-      .forEach(request=>{
-        const part=parts.find(item=>item.id===request.partId);
-        const location=part?.locations.find(item=>
-          String(item.rack||"").toLocaleLowerCase("cs-CZ")===String(request.location?.rack||"").toLocaleLowerCase("cs-CZ")&&
-          String(item.box||"").toLocaleLowerCase("cs-CZ")===String(request.location?.box||"").toLocaleLowerCase("cs-CZ")
-        );
-        if(!part||!location) return;
-        location.qty=Math.max(0,Number(location.qty||0)-(Number(request.qty)||0));
-        historyItems.push({
-          requestId:request.id,
-          status:"pending",
-          at:request.requestedAt,
-          user:request.requestedBy,
-          type:"out",
-          partId:part.id,
-          partName:part.name,
-          location:formatLocation(location),
-          qty:request.qty
-        });
-        knownRequestIds.add(request.id);
-      });
-  }
-
   fileState={
     data:d.sha,
     history:h.sha,
     wishlist:w.sha,
     orders:o.sha,
-    movementRequests:m.sha,
+    notifications:n.sha,
     pushSubscriptions:ps.sha,
     catalogs:c.sha
   };
@@ -520,6 +493,7 @@ async function loadAll() {
   hideToast();
   render();
   renderWishlist();
+  updateNotificationBadge();
   updateUserSettings();
 
   return true;

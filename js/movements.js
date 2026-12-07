@@ -26,9 +26,11 @@ async function saveApprovedMovementWishlist(requests) {
   if(!partIds.size) return;
 
   partIds.forEach(partId=>wishlistDeletedPartIds.add(partId));
+  const removedWishlistItems=wishlistItems.filter(item=>partIds.has(String(item.partId)));
   wishlistItems=wishlistItems.filter(item=>!partIds.has(String(item.partId)));
   renderWishlist();
   await saveWishlistNow();
+  await removeWishlistNotificationsForItems(removedWishlistItems);
 }
 
 function resumeScannerAfterMovement(message) {
@@ -301,6 +303,7 @@ async function saveMovement(e,mode=movementMode) {
   if(isSupervisor()) {
     const request={
       id:crypto.randomUUID?.()||`M-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      kind:"movement",
       status:"pending",
       type:mode,
       partId:p.id,
@@ -315,21 +318,9 @@ async function saveMovement(e,mode=movementMode) {
     const submitButton=movementElement("submit",mode);
     try {
       await withButtonLoading(submitButton,"Ukládám…",async()=>{
+      await enqueueCommit(()=>saveSupervisorStockChanges([request]));
       await saveMovementRequest(request);
       if(mode==="out") {
-        loc.qty=Number(loc.qty||0)-qty;
-        historyItems=[...historyItems,{
-          requestId:request.id,
-          status:"pending",
-          at:request.requestedAt,
-          user:request.requestedBy,
-          type:"out",
-          partId:p.id,
-          partName:p.name,
-          location:formatLocation(loc),
-          qty,
-          unit
-        }];
         render();
         updateUserSettings();
         if(!$("historyView")?.classList.contains("hidden")) renderHistory();
@@ -340,8 +331,8 @@ async function saveMovement(e,mode=movementMode) {
       if(rackInput) rackInput.value="";
       if(boxInput) boxInput.value="";
       movementElement("dialog",mode).close();
-      toast("Požadavek byl odeslán ke schválení.");
-      resumeScannerAfterMovement("Požadavek odeslán ke schválení. Namiř kameru na další QR kód.");
+      toast("Pohyb je zapsaný ve skladu a čeká na schválení historie.");
+      resumeScannerAfterMovement("Pohyb je zapsaný. Namiř kameru na další QR kód.");
       });
     } catch(error) {
       movementElement("error",mode).textContent=`Požadavek se nepodařilo uložit: ${error.message}`;
@@ -373,7 +364,9 @@ async function saveMovement(e,mode=movementMode) {
   historyItems=[...historyItems,h];
 
   let removedWishlistRequest=false;
+  let removedWishlistItems=[];
   if(mode==="out"&&movementSource==="wishlist"&&wishlistItems.some(item=>String(item.partId)===String(p.id))) {
+    removedWishlistItems=wishlistItems.filter(item=>String(item.partId)===String(p.id));
     wishlistItems=wishlistItems.filter(item=>String(item.partId)!==String(p.id));
     wishlistDeletedPartIds.add(p.id);
     renderWishlist();
@@ -395,7 +388,12 @@ async function saveMovement(e,mode=movementMode) {
   renderWishlist();
   toast(mode==="in"?"Příjem zaznamenán, ukládám na GitHub…":"Výdej zaznamenán, ukládám na GitHub…");
   queueMovementSave();
-  if(removedWishlistRequest) queueWishlistSave();
+  if(removedWishlistRequest) {
+    void enqueueCommit(async()=>{
+      await saveWishlistNow();
+      await removeWishlistNotificationsForItems(removedWishlistItems);
+    }).catch(error=>toast(`Wishlist se nepodařilo aktualizovat: ${error.message}`));
+  }
   resumeScannerAfterMovement(mode==="in"
     ?"Příjem uložen. Namiř kameru na další QR kód."
     :"Výdej uložen. Namiř kameru na další QR kód.");
@@ -492,6 +490,7 @@ async function saveReceiptMovements(e) {
     const requestedAt=new Date().toISOString();
     const requests=entries.map(entry=>({
       id:crypto.randomUUID?.()||`M-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      kind:"movement",
       status:"pending",
       type:"in",
       partId:part.id,
@@ -506,12 +505,15 @@ async function saveReceiptMovements(e) {
 
     try {
       await withButtonLoading(button,"Ukládám…",async()=>{
-        await enqueueCommit(()=>saveMovementRequestsNow(items=>[...items,...requests],"supervisor"));
+        await enqueueCommit(async()=>{
+          await saveSupervisorStockChanges(requests);
+          await saveMovementRequestsNow(items=>[...items,...requests],"supervisor");
+        });
         movementElement("dialog","in").close();
         toast(requests.length===1
-          ?"Požadavek byl odeslán ke schválení."
-          :`Odesláno ke schválení: ${requests.length} příjmů.`);
-        resumeScannerAfterMovement("Požadavek odeslán ke schválení. Namiř kameru na další QR kód.");
+          ?"Příjem je zapsaný ve skladu a čeká na schválení historie."
+          :`Příjem je zapsaný (${requests.length} umístění) a čeká na schválení historie.`);
+        resumeScannerAfterMovement("Příjem je zapsaný. Namiř kameru na další QR kód.");
       });
     } catch(saveError) {
       error.textContent=`Požadavek se nepodařilo uložit: ${saveError.message}`;
@@ -612,14 +614,12 @@ function openMovementFromDetail(mode,source="") {
 }
 
 async function refreshMovementRequests() {
-  if(!canReviewMovementRequests()&&!isSupervisor()) return;
+  if(!canReviewMovementRequests()) return;
   const revision=movementRequestsRevision;
-  const latest=await readJson("movement-requests.json",{items:[]});
+  const latest=await readNotificationFile();
   // Ignore an older poll that finished after a successful local save.
   if(revision!==movementRequestsRevision) return movementRequests;
-  movementRequests=Array.isArray(latest.value.items)?latest.value.items:[];
-  fileState.movementRequests=latest.sha;
-  updateNotificationBadge();
+  syncNotificationCollections(Array.isArray(latest.value.items)?latest.value.items:[],latest.sha);
   return movementRequests;
 }
 
@@ -634,7 +634,7 @@ async function openNotifications() {
   }
   if(!dialog.open) openDialog(dialog);
   const list=$("notificationsList");
-  if(list) list.innerHTML='<p class="muted">Načítání požadavků…</p>';
+  if(list) list.innerHTML='<p class="muted">Načítání oznámení…</p>';
   beginPushNotificationDraft();
   updatePushNotificationButton();
   try {
@@ -659,40 +659,7 @@ function discardNotificationChanges() {
   discardPushNotificationDraft();
 }
 
-function queueEditedRequestApprovalSave(request) {
-  movementRequestApprovalPending.add(request.id);
-  setState("Ukládám pohyb na GitHub…");
-  void enqueueCommit(async()=>{
-    const partsSnapshot=parts.map(part=>({
-      ...part,
-      locations:(part.locations||[]).map(location=>({...location}))
-    }));
-    const historySnapshot=historyItems.map(item=>({...item}));
-    await commitAllNow(partsSnapshot,historySnapshot,false);
-    if(request.source==="order") {
-      recordOrderReceipts([request]);
-      await saveOrdersNow();
-    }
-    await saveApprovedMovementWishlist([request]);
-    await saveMovementRequestsNow(items=>items.filter(item=>item.id!==request.id),"reviewer");
-    movementRequests=movementRequests.filter(item=>item.id!==request.id);
-    movementRequestApprovalPending.delete(request.id);
-    updateNotificationBadge();
-    renderNotifications();
-    setState(`GitHub · ${roleLabel(currentRole)}`);
-  }).catch(error=>{
-    movementRequestApprovalPending.delete(request.id);
-    if(!movementRequests.some(item=>item.id===request.id)) {
-      movementRequests.push(request);
-    }
-    updateNotificationBadge();
-    renderNotifications();
-    setState("Uložení selhalo");
-    toast(`Pohyb se projevil pouze v aplikaci, na GitHub se nepodařilo uložit. ${error.message}`);
-  });
-}
-
-function approveEditedMovementRequest(requestId,nextParts) {
+async function approveEditedMovementRequest(requestId,nextParts) {
   if(!canReviewMovementRequests()) return;
   const request=movementRequests.find(item=>item.id===requestId&&item.status==="pending");
   if(!request) throw new Error("Tento požadavek už není čekající. Obnov notifikace.");
@@ -705,32 +672,9 @@ function approveEditedMovementRequest(requestId,nextParts) {
   if(!nextHistory.some(item=>item.requestId===request.id)) {
     const part=updatedParts.find(item=>item.id===request.partId);
     if(!part) throw new Error(`Karta ${request.partId} už ve skladu není.`);
-    const appliedIds=Array.isArray(part.appliedMovementRequestIds)
-      ?part.appliedMovementRequestIds
-      :[];
-    const alreadyApplied=appliedIds.includes(request.id);
-    const rack=String(request.location?.rack||"");
-    const box=String(request.location?.box||"");
-    let location=part.locations.find(item=>
-      String(item.rack||"").toLocaleLowerCase("cs-CZ")===rack.toLocaleLowerCase("cs-CZ")&&
-      String(item.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
-    );
-    if(!location&&request.type==="in") {
-      location={rack,box,qty:0,unit:request.unit||partUnit(part),stockedAt:""};
-      part.locations.push(location);
-    }
-    if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
     const qty=Number(request.qty)||0;
     if(!Number.isInteger(qty)||qty<1) throw new Error("Požadavek obsahuje neplatné množství.");
     if(request.type!=="in"&&request.type!=="out") throw new Error("Požadavek obsahuje neznámý typ pohybu.");
-    if(!alreadyApplied&&request.type==="out"&&Number(location.qty||0)<qty) {
-      throw new Error(`Na umístění ${formatLocation({rack,box})} už není dost kusů pro výdej ${request.partName}.`);
-    }
-    if(!alreadyApplied) {
-      location.qty=Number(location.qty||0)+(request.type==="in"?qty:-qty);
-      if(request.type==="in") location.stockedAt=today();
-      part.appliedMovementRequestIds=[...appliedIds,request.id];
-    }
     nextHistory.push({
       requestId:request.id,
       at:request.requestedAt||new Date().toISOString(),
@@ -741,20 +685,41 @@ function approveEditedMovementRequest(requestId,nextParts) {
       type:request.type,
       partId:part.id,
       partName:part.name,
-      location:formatLocation(location),
+      location:formatLocation(request.location),
       qty,
       unit:request.unit||partUnit(part)
     });
   }
 
-  parts=updatedParts;
-  historyItems=nextHistory;
-  movementRequests=movementRequests.filter(item=>item.id!==request.id);
-  render();
-  renderWishlist();
-  updateUserSettings();
-  renderNotifications();
-  queueEditedRequestApprovalSave(request);
+  movementRequestApprovalPending.add(request.id);
+  let historyCommitted=false;
+  try {
+    await enqueueCommit(async()=>{
+      await saveMovementRequestsNow(items=>items.map(item=>
+        item.id===request.id?{...item,status:"approving"}:item
+      ),"reviewer");
+      await commitAllNow(updatedParts,nextHistory,true);
+      historyCommitted=true;
+      if(request.source==="order") {
+        recordOrderReceipts([request]);
+        await saveOrdersNow();
+      }
+      await saveApprovedMovementWishlist([request]);
+      await saveMovementRequestsNow(items=>items.filter(item=>item.id!==request.id),"reviewer");
+    });
+    movementRequestApprovalPending.delete(request.id);
+    render();
+    renderNotifications();
+    updateUserSettings();
+  } catch(error) {
+    movementRequestApprovalPending.delete(request.id);
+    try {
+      await saveMovementRequestsNow(items=>historyCommitted
+        ?items.filter(item=>item.id!==request.id)
+        :items.map(item=>item.id===request.id&&item.status==="approving"?{...item,status:"pending"}:item),"reviewer");
+    } catch {}
+    throw error;
+  }
 }
 
 async function saveNotifications() {
@@ -775,6 +740,8 @@ async function saveNotifications() {
     return;
   }
 
+  let approvalStarted=false;
+  const completedApprovalIds=new Set();
   try {
     const approvedSomething=await withButtonLoading(button,"Schvaluji…",async()=>{
       await loadAll();
@@ -791,34 +758,18 @@ async function saveNotifications() {
       const reviewer=`${currentUser.firstName} ${currentUser.lastName}`;
       const appliedOrderReceipts=[];
 
+      await saveMovementRequestsNow(items=>items.map(item=>
+        batchIds.has(item.id)&&item.status==="pending"?{...item,status:"approving"}:item
+      ),"reviewer");
+      approvalStarted=true;
+
       for(const request of approvedMovements) {
         if(nextHistory.some(item=>item.requestId===request.id)) continue;
         const part=nextParts.find(item=>item.id===request.partId);
         if(!part) throw new Error(`Karta ${request.partId} už ve skladu není.`);
-        const appliedIds=Array.isArray(part.appliedMovementRequestIds)?part.appliedMovementRequestIds:[];
-        const alreadyApplied=appliedIds.includes(request.id);
-        const rack=String(request.location?.rack||"");
-        const box=String(request.location?.box||"");
-        let location=part.locations.find(item=>
-          String(item.rack||"").toLocaleLowerCase("cs-CZ")===rack.toLocaleLowerCase("cs-CZ")&&
-          String(item.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
-        );
-        if(!location&&request.type==="in") {
-          location={rack,box,qty:0,unit:request.unit||partUnit(part),stockedAt:""};
-          part.locations.push(location);
-        }
-        if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
         const qty=Number(request.qty)||0;
         if(!Number.isInteger(qty)||qty<1) throw new Error("Požadavek obsahuje neplatné množství.");
         if(request.type!=="in"&&request.type!=="out") throw new Error("Požadavek obsahuje neznámý typ pohybu.");
-        if(!alreadyApplied&&request.type==="out"&&Number(location.qty||0)<qty) {
-          throw new Error(`Na umístění ${formatLocation({rack,box})} už není dost kusů pro výdej ${request.partName}.`);
-        }
-        if(!alreadyApplied) {
-          location.qty=Number(location.qty||0)+(request.type==="in"?qty:-qty);
-          if(request.type==="in") location.stockedAt=today();
-          part.appliedMovementRequestIds=[...appliedIds,request.id];
-        }
         nextHistory.push({
           requestId:request.id,
           at:request.requestedAt||new Date().toISOString(),
@@ -829,7 +780,7 @@ async function saveNotifications() {
           type:request.type,
           partId:part.id,
           partName:part.name,
-          location:formatLocation(location),
+          location:formatLocation(request.location),
           qty,
           unit:request.unit||partUnit(part)
         });
@@ -838,6 +789,7 @@ async function saveNotifications() {
 
       const historyChanged=nextHistory.length!==historyItems.length;
       if(historyChanged) await commitAll(nextParts,nextHistory,true);
+      approvedMovements.forEach(request=>completedApprovalIds.add(request.id));
       if(appliedOrderReceipts.length) {
         recordOrderReceipts(appliedOrderReceipts);
         await enqueueCommit(saveOrdersNow);
@@ -853,6 +805,7 @@ async function saveNotifications() {
             .map(request=>orderItemFromRequest(request,reviewer))
         ];
         await enqueueCommit(saveOrdersNow);
+        approvedOrders.forEach(request=>completedApprovalIds.add(request.id));
       }
 
       const handledIds=new Set(batch.map(request=>request.id));
@@ -873,6 +826,16 @@ async function saveNotifications() {
     });
     if(!approvedSomething) closeDialog("notificationsDialog","discard-notifications");
   } catch(error) {
+    if(approvalStarted) {
+      try {
+        await saveMovementRequestsNow(items=>items.flatMap(item=>{
+          if(completedApprovalIds.has(item.id)) return [];
+          if(batchIds.has(item.id)&&item.status==="approving") return [{...item,status:"pending"}];
+          return [item];
+        }),"reviewer");
+        await refreshMovementRequests();
+      } catch {}
+    }
     const status=$("notificationsStatus");
     if(status) status.textContent=`Uložení se nezdařilo: ${error.message}`;
     toast(`Notifikace se nepodařilo uložit: ${error.message}`);
@@ -882,18 +845,10 @@ async function saveNotifications() {
 function startNotificationPolling() {
   if(notificationPollTimer) clearInterval(notificationPollTimer);
   notificationPollTimer=null;
-  if(!canReviewMovementRequests()&&!isSupervisor()) return;
+  if(!canReviewMovementRequests()) return;
   notificationPollTimer=setInterval(async()=>{
     try {
-      const ownName=`${currentUser.firstName} ${currentUser.lastName}`;
-      const oldOwnIds=isSupervisor()
-        ? new Set(movementRequests.filter(request=>request.status==="pending"&&request.requestedBy===ownName).map(request=>request.id))
-        : new Set();
       await refreshMovementRequests();
-      if(isSupervisor()&&[...oldOwnIds].some(id=>!movementRequests.some(request=>request.id===id))) {
-        await loadAll();
-        return;
-      }
       if($("notificationsDialog")?.open) renderNotifications();
       if(!$("historyView")?.classList.contains("hidden")) renderHistory();
     } catch(error) {
@@ -919,31 +874,8 @@ async function reviewMovementRequest(requestId,action) {
     if(!nextHistory.some(item=>item.requestId===request.id)) {
       const part=nextParts.find(item=>item.id===request.partId);
       if(!part) throw new Error(`Karta ${request.partId} už ve skladu není.`);
-      const appliedIds=Array.isArray(part.appliedMovementRequestIds)
-        ? part.appliedMovementRequestIds
-        : [];
-      const alreadyApplied=appliedIds.includes(request.id);
-      const rack=String(request.location?.rack||"");
-      const box=String(request.location?.box||"");
-      let location=part.locations.find(item=>
-        String(item.rack||"").toLocaleLowerCase("cs-CZ")===rack.toLocaleLowerCase("cs-CZ")&&
-        String(item.box||"").toLocaleLowerCase("cs-CZ")===box.toLocaleLowerCase("cs-CZ")
-      );
-      if(!location&&request.type==="in") {
-        location={rack,box,qty:0,unit:request.unit||partUnit(part),stockedAt:""};
-        part.locations.push(location);
-      }
-      if(!location) throw new Error(`Umístění ${formatLocation({rack,box})} už ve skladu není.`);
       const qty=Number(request.qty)||0;
       if(!Number.isInteger(qty)||qty<1) throw new Error("Požadavek obsahuje neplatné množství.");
-      if(!alreadyApplied&&request.type==="out"&&Number(location.qty||0)<qty) {
-        throw new Error("Na tomto místě už není dost kusů pro schválení výdeje.");
-      }
-      if(!alreadyApplied) {
-        location.qty=Number(location.qty||0)+(request.type==="in"?qty:-qty);
-        if(request.type==="in") location.stockedAt=today();
-        part.appliedMovementRequestIds=[...appliedIds,request.id];
-      }
       nextHistory.push({
         requestId:request.id,
         at:request.requestedAt||new Date().toISOString(),
@@ -954,17 +886,32 @@ async function reviewMovementRequest(requestId,action) {
         type:request.type,
         partId:part.id,
         partName:part.name,
-        location:formatLocation(location),
+        location:formatLocation(request.location),
         qty,
         unit:request.unit||partUnit(part)
       });
-      await commitAll(nextParts,nextHistory,true);
+      await saveMovementRequestsNow(items=>items.map(item=>
+        item.id===request.id?{...item,status:"approving"}:item
+      ),"reviewer");
+      try {
+        await commitAll(nextParts,nextHistory,true);
+      } catch(error) {
+        await saveMovementRequestsNow(items=>items.map(item=>
+          item.id===request.id&&item.status==="approving"?{...item,status:"pending"}:item
+        ),"reviewer");
+        throw error;
+      }
     }
   } else if(action!=="reject") {
     throw new Error("Neznámá akce požadavku.");
   }
 
   await removeMovementRequest(request.id);
+  if(request.source==="order") {
+    recordOrderReceipts([request]);
+    await enqueueCommit(saveOrdersNow);
+  }
+  if(request.type==="out") await saveApprovedMovementWishlist([request]);
   await refreshMovementRequests();
   renderNotifications();
   if(!$("historyView")?.classList.contains("hidden")) renderHistory();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send pending movement alerts directly to browser push endpoints."""
+"""Send active warehouse notifications directly to browser push endpoints."""
 
 import hashlib
 import json
@@ -86,12 +86,24 @@ def main():
     private_key = required_env("SAFINA_VAPID_PRIVATE_KEY")
     app_repo = required_env("GITHUB_REPOSITORY")
 
-    requests_data = read_private_json("movement-requests.json", {"items": []})
+    notifications_data = read_private_json("notifications.json", {"items": []})
+    wishlist_data = read_private_json("wishlist.json", {"items": []})
     subscriptions_data = read_private_json("push-subscriptions.json", {"subscriptions": []})
     users_data = read_private_json("users.json", {"users": []})
-    requests = [
-        item for item in requests_data.get("items", [])
-        if isinstance(item, dict) and item.get("status") == "pending" and item.get("id")
+    active_wishlist_ids = {
+        str(item.get("id")) for item in wishlist_data.get("items", [])
+        if isinstance(item, dict) and item.get("id")
+    }
+    notifications = [
+        item for item in notifications_data.get("items", [])
+        if isinstance(item, dict)
+        and item.get("id")
+        and (
+            (item.get("kind") == "wishlist"
+             and item.get("status") == "active"
+             and str(item.get("wishlistItemId", "")) in active_wishlist_ids)
+            or (item.get("kind") != "wishlist" and item.get("status") == "pending")
+        )
     ]
     allowed_hashes = active_reviewer_hashes(users_data)
     subscriptions = [
@@ -108,18 +120,13 @@ def main():
         unique_endpoints[subscription["endpoint"]] = subscription
     subscriptions = list(unique_endpoints.values())
 
-    if not requests or not subscriptions:
-        print(f"No pending deliveries ({len(requests)} pending requests, {len(subscriptions)} active reviewer devices).")
+    if not notifications or not subscriptions:
+        print(f"No pending deliveries ({len(notifications)} notifications, {len(subscriptions)} active reviewer devices).")
         return
 
     state = read_state()
     attempted = state["attempted"]
     now = datetime.now(timezone.utc)
-    payload = json.dumps({
-        "title": "",
-        "body": "Čeká nový požadavek ke schválení.",
-        "url": app_url,
-    }, ensure_ascii=False)
     delivery_count = 0
 
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="safina-vapid-", delete=False) as key_file:
@@ -127,11 +134,32 @@ def main():
         key_path = key_file.name
 
     try:
-        for movement in requests:
-            movement_id = str(movement["id"])
+        for notification in notifications:
+            notification_id = str(notification["id"])
+            if notification.get("kind") == "wishlist":
+                title = "Nový požadavek ve Wishlistu"
+                body_text = f"{notification.get('requestedBy', 'Uživatel')} žádá: {notification.get('partName', 'náhradní díl')}"
+            else:
+                movement_type = notification.get("type")
+                if movement_type == "in":
+                    action = "Příjem"
+                elif movement_type == "out":
+                    action = "Výdej"
+                elif movement_type == "order":
+                    action = "Objednávka"
+                else:
+                    action = "Skladový pohyb"
+                title = "Požadavek ke schválení"
+                body_text = f"{action}: {notification.get('partName', 'náhradní díl')} · {notification.get('requestedBy', 'Supervisor')}"
+            payload = json.dumps({
+                "title": title,
+                "body": body_text,
+                "url": app_url,
+                "tag": f"safina-warehouse-{notification_id}",
+            }, ensure_ascii=False)
             for subscription in subscriptions:
                 endpoint = subscription["endpoint"]
-                delivery_key = fingerprint(f"{movement_id}\0{endpoint}")
+                delivery_key = fingerprint(f"{notification_id}\0{endpoint}")
                 if delivery_key in attempted:
                     continue
                 try:

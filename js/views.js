@@ -497,30 +497,8 @@ function renderHistory() {
   const q=$("searchInput").value;
   const now=new Date();
 
-  const knownRequestIds=new Set(historyItems.map(item=>item.requestId).filter(Boolean));
-  const pendingRows=canReviewMovementRequests()
-    ? movementRequests
-      .filter(request=>
-        request.status==="pending"&&
-        (request.type==="in"||request.type==="out")&&
-        !knownRequestIds.has(request.id)
-      )
-      .map(request=>({
-        requestId:request.id,
-        status:"pending",
-        at:request.requestedAt,
-        user:request.requestedBy,
-        type:request.type,
-        partId:request.partId,
-        partName:request.partName,
-        location:formatLocation(request.location),
-        qty:request.qty,
-        unit:request.unit||partUnit(parts.find(part=>part.id===request.partId))
-      }))
-    : [];
-
   const partsById=new Map(parts.map(part=>[part.id,part]));
-  const rows=[...historyItems,...pendingRows]
+  const rows=[...historyItems]
     .map((h,index)=>({
       ...h,
       _selectionKey:String(h.id||h.requestId||JSON.stringify([h.at,h.type,h.partId,h.location,h.qty,h.user,index]))
@@ -547,7 +525,6 @@ function renderHistory() {
       const sign=h.type==="in"?"+":"−";
       const selected=selectedHistoryKey===h._selectionKey;
       const row=$("list-history").content.firstElementChild.cloneNode(true);
-      row.classList.toggle("movement-pending",h.status==="pending");
       row.classList.toggle("selected",selected);
       row.dataset.historyKey=h._selectionKey;
       row.dataset.partId=h.partId||"";
@@ -572,7 +549,6 @@ function renderHistory() {
       const sign=h.type==="in"?"+":"−";
       const selected=selectedHistoryKey===h._selectionKey;
       const row=$("list-history-desktop").content.firstElementChild.cloneNode(true);
-      row.classList.toggle("movement-pending",h.status==="pending");
       row.classList.toggle("selected",selected);
       row.dataset.historyKey=h._selectionKey;
       row.dataset.partId=h.partId||"";
@@ -1377,26 +1353,31 @@ function renderWishlist() {
 function renderNotifications() {
   const list=$("notificationsList");
   if(!list) return;
-  const pending=movementRequests
+  const pendingMovements=movementRequests
     .filter(request=>request.status==="pending")
     .slice()
     .sort((a,b)=>String(a.requestedAt||"").localeCompare(String(b.requestedAt||"")));
-  if(notificationBatchActive) pending.forEach(request=>notificationBatchIds.add(request.id));
+  const activeWishlist=wishlistNotifications
+    .filter(item=>item.status!=="resolved")
+    .filter(item=>wishlistItems.some(wish=>String(wish.id)===String(item.wishlistItemId)))
+    .slice()
+    .sort((a,b)=>String(a.requestedAt||a.at||"").localeCompare(String(b.requestedAt||b.at||"")));
+  const pending=[...pendingMovements,...activeWishlist]
+    .sort((a,b)=>String(a.requestedAt||a.at||"").localeCompare(String(b.requestedAt||b.at||"")));
+  if(notificationBatchActive) pendingMovements.forEach(request=>notificationBatchIds.add(request.id));
 
   const partsById=new Map(parts.map(part=>[part.id,part]));
-  const remainingByPart=new Map();
-  const remainderByRequest=new Map();
-  pending.filter(request=>request.type==="in"||request.type==="out").forEach(request=>{
-    const part=partsById.get(request.partId);
-    let remaining=remainingByPart.has(request.partId)
-      ? remainingByPart.get(request.partId)
-      : part?total(part):0;
-    remaining+=request.type==="in"?(Number(request.qty)||0):-(Number(request.qty)||0);
-    remainingByPart.set(request.partId,remaining);
-    remainderByRequest.set(request.id,Math.max(0,remaining));
-  });
 
   renderListInBatches(list,pending,request=>{
+    if(request.kind==="wishlist") {
+      return `
+        <article class="user-row movement-request-row movement-request-row--wishlist" data-request-detail="${esc(request.partId)}" data-notification-id="${esc(request.id)}" tabindex="0" role="button" aria-label="Otevřít díl požadovaný do Wishlistu: ${esc(request.partName||"")}">
+          <span class="user-row-info">
+            <strong>Wishlist: ${esc(request.partName||"—")}</strong>
+            <small>Požadavek od ${esc(request.requestedBy||"—")} · ${dateTimeText(request.requestedAt||request.at)}</small>
+          </span>
+        </article>`;
+    }
     if(request.type==="order") {
       return `
         <article class="user-row movement-request-row movement-request-row--order">
@@ -1410,17 +1391,22 @@ function renderNotifications() {
 
     const qty=Number(request.qty)||0;
     const delta=request.type==="in"?`+${qty}`:`−${qty}`;
-    const remainder=remainderByRequest.get(request.id)||0;
+    const part=partsById.get(request.partId);
+    const location=part?.locations?.find(item=>
+      String(item.rack||"").toLocaleLowerCase("cs-CZ")===String(request.location?.rack||"").toLocaleLowerCase("cs-CZ")&&
+      String(item.box||"").toLocaleLowerCase("cs-CZ")===String(request.location?.box||"").toLocaleLowerCase("cs-CZ")
+    );
+    const remaining=location?Number(location.qty)||0:0;
     const operation=request.type==="in"?"Naskladnění":"Vyskladnění";
     return `
       <article class="user-row movement-request-row" data-request-detail="${esc(request.partId)}" data-request-id="${esc(request.id)}" tabindex="0" role="button" aria-label="Otevřít detail dílu ${esc(request.partName||"")}">
         <span class="user-row-info">
           <strong>${esc(request.partName||"—")}</strong>
           <small><span class="movement-request-light ${request.type==="in"?"movement-request-light--in":"movement-request-light--out"}" aria-hidden="true"></span>${operation} | ${esc(request.requestedBy||"—")} · ${dateTimeText(request.requestedAt)}</small>
-          <small>${esc(formatLocation(request.location)||"—")} · ${delta} ${esc(request.unit||partUnit(parts.find(part=>part.id===request.partId)))} (celkem zůstane ${Math.max(0,remainder)} ${esc(request.unit||partUnit(parts.find(part=>part.id===request.partId)))})</small>
+          <small>${esc(formatLocation(request.location)||"—")} · ${delta} ${esc(request.unit||partUnit(part))} (nyní ${remaining} ${esc(request.unit||partUnit(part))})</small>
         </span>
       </article>`;
-  },'<p class="muted">Žádné požadavky nečekají na schválení.</p>');
+  },'<p class="muted">Žádná nová oznámení.</p>');
 
   const status=$("notificationsStatus");
   if(status) status.textContent="";
@@ -1432,12 +1418,14 @@ function updateNotificationBadge() {
   const count=$("notificationsCount");
   const icon=$("notificationsIcon");
   if(!button||!count||!icon) return;
-  const pending=movementRequests.filter(request=>request.status==="pending").length;
+  const pending=movementRequests.filter(request=>request.status==="pending").length+
+    wishlistNotifications.filter(item=>item.status!=="resolved"&&
+      wishlistItems.some(wish=>String(wish.id)===String(item.wishlistItemId))).length;
   count.textContent=pending>99?"99+":String(pending);
   count.classList.toggle("hidden",pending===0);
   icon.src=pending>0||pushNotificationsEnabled?"assets/icons/bell-ring.svg":"assets/icons/bell.svg";
   button.classList.toggle("push-enabled",pushNotificationsEnabled);
-  button.setAttribute("aria-label",pending?`Notifikace, čeká ${pending} požadavků`:"Notifikace");
+  button.setAttribute("aria-label",pending?`Notifikace, čeká ${pending} oznámení`:"Notifikace");
 }
 
 

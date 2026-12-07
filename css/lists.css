@@ -567,17 +567,6 @@ tbody > tr.list-load-sentinel > td {
     white-space: nowrap;
 }
 
-.history-row.movement-pending {
-    background: #fff0f0;
-    color: #8f2525;
-}
-
-.movement-pending > td {
-    background: #fff0f0 !important;
-    color: #8f2525;
-}
-
-
 .notification-actions {
     display: flex;
     align-items: center;

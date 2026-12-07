@@ -786,7 +786,7 @@ async function saveCatalogManager() {
           await saveMovementRequestsNow(items=>items.map(item=>
             updateMovementRequestReference(item,changes,sourceParts,projectedSourceParts)
           ));
-          if(JSON.stringify(movementRequests)!==before) savedPaths.push("movement-requests.json");
+          if(JSON.stringify(movementRequests)!==before) savedPaths.push("notifications.json");
         }
         if(historyChanged) {
           fileState.history=await writeFile("history.json",JSON.stringify({items:nextHistory},null,2),fileState.history);

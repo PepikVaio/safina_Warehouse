@@ -18,17 +18,17 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check out application
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Install Web Push sender
         run: python -m pip install --disable-pip-version-check -r .github/workflows/push-requirements.txt
 
-      - name: Send pending approval notifications
+      - name: Send pending warehouse notifications
         env:
           WAREHOUSE_READ_TOKEN: ${{ secrets.WAREHOUSE_READ_TOKEN }}
           SAFINA_VAPID_PRIVATE_KEY: ${{ secrets.SAFINA_VAPID_PRIVATE_KEY }}

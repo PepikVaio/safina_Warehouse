@@ -477,18 +477,35 @@ function addToWishlist() {
   );
 
   if(!alreadyRequestedToday) {
-    wishlistItems=[...wishlistItems,{
+    const wishlistItem={
       id:crypto.randomUUID?.()||`W-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       at:new Date().toISOString(),
       user,
+      requestedByRole:currentRole,
       partId:p.id,
       partName:p.name,
       totalQty:total(p),
       locations
-    }];
+    };
+    wishlistItems=[...wishlistItems,wishlistItem];
 
     renderWishlist();
-    queueWishlistSave();
+    updateNotificationBadge();
+    const shouldNotifyReviewers=currentRole==="read"||currentRole==="supervisor";
+    const notification=shouldNotifyReviewers?{
+      id:`W-${wishlistItem.id}`,
+      kind:"wishlist",
+      status:"active",
+      wishlistItemId:wishlistItem.id,
+      partId:p.id,
+      partName:p.name,
+      requestedBy:user,
+      requestedAt:wishlistItem.at
+    }:null;
+    void enqueueCommit(async()=>{
+      await saveWishlistNow();
+      if(notification) await saveWishlistNotification(notification);
+    }).catch(error=>toast(`Wishlist se nepodařilo kompletně uložit: ${error.message}`));
   }
   $("detailDialog").close();
 

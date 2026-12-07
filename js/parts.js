@@ -124,13 +124,18 @@ function savePartWishlist(part,updatedItems) {
     return;
   }
 
+  const removedItems=existingForPart.filter(item=>removedKeys.has(wishlistEventKey(item)));
   removedKeys.forEach(key=>wishlistDeletedEventKeys.add(key));
   partWishlistRemovedEventKeys=new Set();
   wishlistItems=[...wishlistItems.filter(item=>
     item.partId!==part.id&&!wishlistDeletedEventKeys.has(wishlistEventKey(item))
   ),...updatedItems];
   renderWishlist();
-  queueWishlistSave();
+  updateNotificationBadge();
+  void enqueueCommit(async()=>{
+    await saveWishlistNow();
+    await removeWishlistNotificationsForItems(removedItems);
+  }).catch(error=>toast(`Wishlist se nepodařilo aktualizovat: ${error.message}`));
 }
 
 function nextId() {

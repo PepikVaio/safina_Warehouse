@@ -60,10 +60,12 @@ document.documentElement.classList.toggle("mobile-device",isMobileDevice());
 let parts = [], historyItems = [], wishlistItems = [], orderItems = [], selectedPartId = null, selectedHistoryKey = null, movementMode = "in", currentDetailId = null;
 let wishlistDeletedPartIds = new Set();
 let wishlistDeletedEventKeys = new Set();
-let fileState = { data: null, history: null, wishlist: null, orders: null, movementRequests: null, pushSubscriptions: null, catalogs: null };
+let fileState = { data: null, history: null, wishlist: null, orders: null, notifications: null, pushSubscriptions: null, catalogs: null };
 let catalogsData = { costCenters: [], devices: [], types: [], suppliers: [], racks: [], currencies: [], units: [] };
 let movementRequests = [];
 let movementRequestsRevision = 0;
+let wishlistNotifications = [];
+let notificationItems = [];
 let pushSubscriptionItems = [];
 let movementRequestApprovalPending = new Set();
 let notificationBatchIds = new Set();
@@ -134,6 +136,9 @@ const wishlistEventKey = item => {
     ? JSON.stringify([item.partId,item.user,day])
     : JSON.stringify([item.id,item.partId,item.user,item.at]);
 };
+
+const isMovementNotification = item =>
+  item?.kind === "movement" || item?.kind === "order" || ["in", "out", "order"].includes(item?.type);
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({
   "&":"&amp;",
